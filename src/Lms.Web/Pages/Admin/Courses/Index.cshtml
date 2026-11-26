@@ -1,0 +1,36 @@
+@page
+@model IndexModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Quản lý khoá học"; }
+<div class="lms-page-header">
+    <div><h1>Khoá học</h1><p class="text-muted mb-0">Soạn bài giảng, xuất bản, theo dõi học viên</p></div>
+    <a class="btn btn-primary" asp-page="Edit"><i class="bi bi-plus-lg me-1"></i>Tạo khoá học</a>
+</div>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5"><input class="form-control" name="q" value="@Model.Q" placeholder="Tìm theo tên hoặc mã" /></div>
+    <div class="col-md-3"><select class="form-select" name="status"><option value="">Nháp + Đã xuất bản</option>
+        @foreach (var s in Enum.GetValues<CourseStatus>()) { <option value="@s" selected="@(s == Model.Status)">@Labels.Of(s)</option> }</select></div>
+    <div class="col-md-2"><select class="form-select" name="categoryId"><option value="">Mọi danh mục</option>
+        @foreach (var c in Model.Categories) { <option value="@c.Id" selected="@(c.Id == Model.CategoryId)">@c.Name</option> }</select></div>
+    <div class="col-md-2"><button class="btn btn-outline-primary w-100">Lọc</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Mã</th><th>Tên khoá học</th><th>Danh mục</th><th class="text-end">Bài</th><th class="text-end">Học viên</th><th class="text-end">Hoàn thành</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+    <tbody>
+    @if (Model.Result.Items.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa có khoá học.</td></tr> }
+    @foreach (var c in Model.Result.Items)
+    {
+        <tr>
+            <td class="small text-muted">@c.Code</td>
+            <td><a class="fw-medium" asp-page="Edit" asp-route-id="@c.Id">@c.Title</a></td>
+            <td class="small">@c.Category</td>
+            <td class="text-end">@c.LessonCount</td>
+            <td class="text-end"><a asp-page="Enrollments" asp-route-id="@c.Id">@c.EnrollmentCount</a></td>
+            <td class="text-end">@c.CompletedCount</td>
+            <td>@Labels.Badge(c.Status)</td>
+            <td class="small text-muted">@Time.Date(c.UpdatedAt)</td>
+        </tr>
+    }
+    </tbody>
+</table></div></div>
+<partial name="_Pager" model="@((Model.Result.Page, Model.Result.TotalPages, Model.Result.Total))" />

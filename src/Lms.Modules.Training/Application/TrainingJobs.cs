@@ -1,0 +1,137 @@
+using Lms.Modules.Learning.Application;
+using Lms.Modules.Organization.Application;
+using Lms.Modules.Training.Domain;
+using Lms.SharedKernel.Abstractions;
+using Lms.SharedKernel.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Lms.Modules.Training.Application;
+
+public sealed record JobRunSummary(int Synced, int Renewed, int Reminders, int SessionReminders);
+
+/// <summary>Việc chạy nền theo từng doanh nghiệp (gọi từ worker ở Infrastructure, đã đặt tenant).</summary>
+public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService assignments, EnrollmentService enrollments, UserDirectory directory,
+    INotificationService notifications, ITenantContext tenantContext, ILogger<TrainingJobs> logger)
+{
+    public static readonly TimeSpan SyncInterval = TimeSpan.FromHours(1);
+
+    public async Task<JobRunSummary> RunAsync(CancellationToken ct)
+    {
+        var synced = await AutoSyncAsync(ct);
+        var renewed = await RenewRecurringAsync(ct);
+        var reminders = await SendRemindersAsync(ct);
+        var sessions = await SessionRemindersAsync(ct);
+        return new JobRunSummary(synced, renewed, reminders, sessions);
+    }
+
+    private async Task<int> AutoSyncAsync(CancellationToken ct)
+    {
+        var threshold = clock.UtcNow - SyncInterval;
+        var ids = await db.Set<TrainingAssignment>()
+            .Where(a => a.Status == AssignmentStatus.Active && a.AutoAssignNewUsers && (a.LastSyncedAt == null || a.LastSyncedAt < threshold))
+            .Select(a => a.Id).ToListAsync(ct);
+        var added = 0;
+        foreach (var id in ids)
+        {
+            try { added += (await assignments.SyncAsync(id, ct)).Added; }
+            catch (Exception ex) { logger.LogWarning(ex, "Đồng bộ đợt giao {Id} lỗi", id); }
+        }
+        return added;
+    }
+
+    private async Task<int> RenewRecurringAsync(CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var recurring = await db.Set<TrainingAssignment>().Where(a => a.Status == AssignmentStatus.Active && a.RecurrenceMonths != null).ToListAsync(ct);
+        var count = 0;
+        foreach (var a in recurring)
+        {
+            var targets = await db.Set<AssignmentTarget>().Where(t => t.AssignmentId == a.Id && t.Status == TargetStatus.Completed).ToListAsync(ct);
+            foreach (var t in targets.Where(t => RecurrencePolicy.ShouldRenew(t.CompletedAt, a.RecurrenceMonths, now)))
+            {
+                var due = RecurrencePolicy.NextDue(t.CompletedAt!.Value, a.RecurrenceMonths!.Value);
+                t.Cycle++;
+                t.Status = TargetStatus.Assigned;
+                t.AssignedAt = now;
+                t.DueAt = due;
+                t.CompletedAt = null;
+                if (t.EnrollmentId is { } eid) await enrollments.ResetForNewCycleAsync(eid, due, ct);
+                await db.SaveChangesAsync(ct);
+                await notifications.NotifyAsync(t.UserId, "Đến kỳ đào tạo lại", $"\"{a.Title}\" cần hoàn thành lại trước {due:dd/MM/yyyy}.", $"/Learn/Course?id={a.CourseId}", true, ct);
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private async Task<int> SendRemindersAsync(CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var horizon = now.AddDays(31);
+        var rows = await (from t in db.Set<AssignmentTarget>()
+                          join a in db.Set<TrainingAssignment>() on t.AssignmentId equals a.Id
+                          where a.Status == AssignmentStatus.Active && t.Status == TargetStatus.Assigned && t.DueAt != null && t.DueAt < horizon
+                          select new { Target = t, Assignment = a }).ToListAsync(ct);
+        if (rows.Count == 0) return 0;
+        var users = (await directory.GetManyAsync(rows.Select(r => r.Target.UserId), ct)).ToDictionary(u => u.Id);
+        var sentKeys = (await db.Set<ReminderLog>().Where(l => l.SentAt > now.AddDays(-400)).Select(l => l.DedupKey).ToListAsync(ct)).ToHashSet();
+        var sent = 0;
+        foreach (var r in rows)
+        {
+            if (!users.TryGetValue(r.Target.UserId, out var user) || !user.IsActive) continue;
+            var policy = new ReminderPolicy(TextUtil.ParseIntList(r.Assignment.ReminderDaysBefore), r.Assignment.OverdueReminderEveryDays, r.Assignment.EscalateToManager);
+            foreach (var d in ReminderPlanner.Plan(new TargetSnapshot(r.Target.Id, r.Target.Cycle, r.Target.DueAt, false), policy, now))
+            {
+                if (sentKeys.Contains(d.DedupKey)) continue;
+                var link = r.Assignment.CourseId is { } c ? $"/Learn/Course?id={c}" : $"/Learn/Paths?id={r.Assignment.LearningPathId}";
+                var due = r.Target.DueAt!.Value;
+                Guid recipient = user.Id;
+                switch (d.Kind)
+                {
+                    case ReminderKind.DueSoon:
+                        await notifications.NotifyAsync(user.Id, "Sắp đến hạn đào tạo", $"\"{r.Assignment.Title}\" cần hoàn thành trước {due:dd/MM/yyyy}.", link, true, ct);
+                        break;
+                    case ReminderKind.Overdue:
+                        await notifications.NotifyAsync(user.Id, "Đã quá hạn đào tạo", $"\"{r.Assignment.Title}\" đã quá hạn từ {due:dd/MM/yyyy}. Vui lòng hoàn thành sớm.", link, true, ct);
+                        break;
+                    case ReminderKind.ManagerEscalation:
+                        if (user.ManagerId is not { } manager) continue;
+                        recipient = manager;
+                        await notifications.NotifyAsync(manager, "Nhân viên quá hạn đào tạo",
+                            $"{user.FullName} chưa hoàn thành \"{r.Assignment.Title}\" (hạn {due:dd/MM/yyyy}).", "/Reports/Team", true, ct);
+                        break;
+                }
+                db.Add(new ReminderLog { TargetId = r.Target.Id, Kind = d.Kind, DedupKey = d.DedupKey, SentAt = now, RecipientUserId = recipient });
+                sentKeys.Add(d.DedupKey);
+                sent++;
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        return sent;
+    }
+
+    private async Task<int> SessionRemindersAsync(CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var sessions = await db.Set<VirtualSession>().Include(s => s.Attendees)
+            .Where(s => s.Status == SessionStatus.Scheduled && s.StartAt > now && s.StartAt < now.AddHours(24)).ToListAsync(ct);
+        var sent = 0;
+        var tenant = await db.Set<Lms.Modules.Organization.Domain.Tenant>().FirstOrDefaultAsync(t => t.Id == tenantContext.TenantId, ct);
+        TimeZoneInfo tz;
+        try { tz = TimeZoneInfo.FindSystemTimeZoneById(tenant?.TimeZoneId ?? "Asia/Ho_Chi_Minh"); } catch { tz = TimeZoneInfo.Utc; }
+        foreach (var s in sessions)
+        {
+            foreach (var a in s.Attendees)
+            {
+                var key = $"session:{s.Id:N}:{a.UserId:N}:24h";
+                if (await db.Set<ReminderLog>().AnyAsync(l => l.DedupKey == key, ct)) continue;
+                await notifications.NotifyAsync(a.UserId, "Lớp học trực tuyến sắp diễn ra", $"\"{s.Title}\" bắt đầu lúc {TimeZoneInfo.ConvertTimeFromUtc(s.StartAt, tz):HH:mm dd/MM/yyyy}.", "/Learn/Sessions", true, ct);
+                db.Add(new ReminderLog { Kind = ReminderKind.SessionUpcoming, DedupKey = key, SentAt = now, RecipientUserId = a.UserId });
+                sent++;
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        return sent;
+    }
+}

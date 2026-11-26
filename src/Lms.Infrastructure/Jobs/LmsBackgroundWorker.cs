@@ -1,0 +1,64 @@
+using Lms.Infrastructure.Context;
+using Lms.Modules.Assessment.Application;
+using Lms.Modules.Organization.Domain;
+using Lms.Modules.Training.Application;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace Lms.Infrastructure.Jobs;
+
+/// <summary>
+/// Job nền chạy định kỳ (Jobs:IntervalSeconds, mặc định 300s) cho từng doanh nghiệp:
+/// tự giao đào tạo cho nhân viên mới, mở chu kỳ đào tạo lại, gửi nhắc hạn/quá hạn, nhắc lớp học, nộp bài thi quá giờ.
+/// Lưu ý khi chạy nhiều instance: xem docs/ROADMAP.md (khoá phân tán).
+/// </summary>
+public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IConfiguration config, ILogger<LmsBackgroundWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (string.Equals(config["Jobs:Enabled"], "false", StringComparison.OrdinalIgnoreCase)) return;
+        var interval = TimeSpan.FromSeconds(Math.Max(30, int.TryParse(config["Jobs:IntervalSeconds"], out var s) ? s : 300));
+        try { await Task.Delay(TimeSpan.FromSeconds(20), stoppingToken); } catch (OperationCanceledException) { return; }
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            await RunOnceAsync(stoppingToken);
+            try { await Task.Delay(interval, stoppingToken); } catch (OperationCanceledException) { return; }
+        }
+    }
+
+    public async Task RunOnceAsync(CancellationToken ct)
+    {
+        List<Guid> tenantIds;
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DbContext>();
+            tenantIds = await db.Set<Tenant>().Where(t => t.IsActive).Select(t => t.Id).ToListAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Job nền: không đọc được danh sách doanh nghiệp");
+            return;
+        }
+        foreach (var tenantId in tenantIds)
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                scope.ServiceProvider.GetRequiredService<RequestContext>().SetTenant(tenantId);
+                var submitted = await scope.ServiceProvider.GetRequiredService<AttemptService>().AutoSubmitExpiredAsync(ct);
+                var summary = await scope.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(ct);
+                if (submitted + summary.Synced + summary.Renewed + summary.Reminders + summary.SessionReminders > 0)
+                    logger.LogInformation("Tenant {Tenant}: giao mới {Synced}, đào tạo lại {Renewed}, nhắc {Reminders}, nhắc lớp {Sessions}, tự nộp bài {Submitted}",
+                        tenantId, summary.Synced, summary.Renewed, summary.Reminders, summary.SessionReminders, submitted);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Job nền lỗi ở tenant {Tenant}", tenantId);
+            }
+        }
+    }
+}

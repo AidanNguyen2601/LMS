@@ -1,0 +1,12 @@
+@{
+    var ok = TempData["Flash"] as string;
+    var err = TempData["FlashError"] as string;
+}
+@if (!string.IsNullOrEmpty(ok))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert"><i class="bi bi-check-circle me-2"></i>@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (!string.IsNullOrEmpty(err))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}

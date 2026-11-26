@@ -1,0 +1,7 @@
+@model (string Title, string? Subtitle)
+<div class="lms-page-header">
+    <div>
+        <h1>@Model.Title</h1>
+        @if (!string.IsNullOrEmpty(Model.Subtitle)) { <p class="text-muted mb-0">@Model.Subtitle</p> }
+    </div>
+</div>

@@ -1,0 +1,47 @@
+using Lms.Modules.Organization.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lms.Modules.Organization.Application;
+
+/// <summary>Cổng đọc thông tin nhân sự cho các module khác (Đào tạo, Báo cáo, Thông báo) — chỉ đọc.</summary>
+public sealed class UserDirectory(DbContext db)
+{
+    public Task<List<UserOrgInfo>> GetAllAsync(bool activeOnly = true, CancellationToken ct = default) =>
+        Query(db.Set<User>().Where(u => !activeOnly || u.Status == UserStatus.Active)).ToListAsync(ct);
+
+    public Task<List<UserOrgInfo>> GetManyAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        var list = ids.Distinct().ToList();
+        return Query(db.Set<User>().Where(u => list.Contains(u.Id))).ToListAsync(ct);
+    }
+
+    public Task<UserOrgInfo?> GetAsync(Guid id, CancellationToken ct = default) =>
+        Query(db.Set<User>().Where(u => u.Id == id)).FirstOrDefaultAsync(ct);
+
+    /// <summary>Nhân viên cấp dưới trực tiếp và gián tiếp (tối đa 10 cấp).</summary>
+    public async Task<List<Guid>> GetReportIdsAsync(Guid managerId, CancellationToken ct = default)
+    {
+        var pairs = await db.Set<User>().Where(u => u.ManagerId != null).Select(u => new { u.Id, u.ManagerId }).ToListAsync(ct);
+        var result = new HashSet<Guid>();
+        var frontier = new List<Guid> { managerId };
+        for (var level = 0; level < 10 && frontier.Count > 0; level++)
+        {
+            frontier = pairs.Where(p => frontier.Contains(p.ManagerId!.Value) && result.Add(p.Id)).Select(p => p.Id).ToList();
+        }
+        result.Remove(managerId);
+        return result.ToList();
+    }
+
+    public Task<Dictionary<Guid, Guid?>> GetDepartmentParentsAsync(CancellationToken ct = default) =>
+        db.Set<Department>().ToDictionaryAsync(d => d.Id, d => d.ParentId, ct);
+
+    public Task<List<LookupItem>> DepartmentsAsync(CancellationToken ct = default) =>
+        db.Set<Department>().Where(d => d.IsActive).OrderBy(d => d.Name).Select(d => new LookupItem(d.Id, d.Name)).ToListAsync(ct);
+
+    public Task<List<LookupItem>> JobTitlesAsync(CancellationToken ct = default) =>
+        db.Set<JobTitle>().Where(d => d.IsActive).OrderBy(d => d.Name).Select(d => new LookupItem(d.Id, d.Name)).ToListAsync(ct);
+
+    private static IQueryable<UserOrgInfo> Query(IQueryable<User> q) =>
+        q.Select(u => new UserOrgInfo(u.Id, u.FullName, u.Email, u.DepartmentId, u.JobTitleId, u.ManagerId, u.HireDate,
+            u.Status == UserStatus.Active, u.Department != null ? u.Department.Name : null, u.EmployeeCode));
+}

@@ -1,0 +1,19 @@
+@page
+@model GradingModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Chấm bài tự luận"; }
+<div class="lms-page-header"><div><h1>Chấm bài tự luận</h1><p class="text-muted mb-0">@Model.Items.Count câu trả lời đang chờ chấm</p></div></div>
+@if (Model.Items.Count == 0) { <div class="text-center text-muted py-5"><i class="bi bi-check2-circle fs-2 d-block mb-2"></i>Không có bài nào chờ chấm.</div> }
+@foreach (var i in Model.Items)
+{
+    <div class="card mb-3"><div class="card-body">
+        <div class="small text-muted mb-1">@i.ExamTitle · @(Model.Names.GetValueOrDefault(i.UserId) ?? "?") · nộp @Time.Format(i.SubmittedAt)</div>
+        <div class="fw-medium mb-2 lms-prose">@i.QuestionText</div>
+        <div class="border rounded p-3 bg-body-tertiary lms-prose mb-3">@(i.Answer ?? "(bỏ trống)")</div>
+        <form method="post" asp-route-id="@i.AttemptQuestionId" class="row g-2 align-items-end">
+            <div class="col-md-2"><label class="form-label small">Điểm (tối đa @i.Points.ToString("0.##"))</label><input class="form-control" type="number" name="points" min="0" max="@i.Points" step="0.25" required /></div>
+            <div class="col-md-8"><label class="form-label small">Nhận xét</label><input class="form-control" name="comment" /></div>
+            <div class="col-md-2"><button class="btn btn-primary w-100">Lưu điểm</button></div>
+        </form>
+    </div></div>
+}

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module Thi & đánh giá: ngân hàng câu hỏi, đề thi, lượt thi, chấm điểm, chứng chỉ -->
+  <ItemGroup>
+    <ProjectReference Include="..\Lms.SharedKernel\Lms.SharedKernel.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Organization\Lms.Modules.Organization.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Learning\Lms.Modules.Learning.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+</Project>

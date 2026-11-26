@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hạ tầng: DbContext PostgreSQL, audit, email, lưu file, PDF chứng chỉ, Zoom/Teams, job nền -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lms.Modules.Organization\Lms.Modules.Organization.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Learning\Lms.Modules.Learning.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Assessment\Lms.Modules.Assessment.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Training\Lms.Modules.Training.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Engagement\Lms.Modules.Engagement.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <InternalsVisibleTo Include="Lms.UnitTests" />
+  </ItemGroup>
+</Project>

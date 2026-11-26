@@ -1,0 +1,41 @@
+@page
+@model CatalogModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Thư viện khoá học"; }
+<div class="lms-page-header"><div><h1>Thư viện khoá học</h1><p class="text-muted mb-0">Khoá học mở cho toàn công ty và khoá học bạn được giao</p></div></div>
+<form method="get" class="row g-2 mb-4">
+    <div class="col-md-6"><input class="form-control" name="q" value="@Model.Q" placeholder="Tìm theo tên, mã, thẻ..." /></div>
+    <div class="col-md-4">
+        <select class="form-select" name="categoryId" onchange="this.form.submit()">
+            <option value="">Tất cả danh mục</option>
+            @foreach (var c in Model.Categories) { <option value="@c.Id" selected="@(c.Id == Model.CategoryId)">@c.Name</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Tìm</button></div>
+</form>
+@if (Model.Result.Items.Count == 0) { <div class="text-center text-muted py-5">Không có khoá học phù hợp.</div> }
+<div class="row g-4">
+    @foreach (var c in Model.Result.Items)
+    {
+        <div class="col-sm-6 col-xl-4">
+            <a class="card lms-course-card h-100 text-decoration-none" asp-page="/Learn/Course" asp-route-id="@c.Id">
+                <div class="lms-course-thumb" style="@(c.ThumbnailKey is null ? "" : $"background-image:url('/files/thumbnail/{c.Id}')")">
+                    @if (c.ThumbnailKey is null) { <i class="bi bi-journal-bookmark"></i> }
+                    @if (c.MyStatus is { } st) { <span class="lms-thumb-badge">@Labels.Badge(st)</span> }
+                </div>
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@c.Category · @Labels.Of(c.Level)</div>
+                    <h2 class="h6 text-body">@c.Title</h2>
+                    <p class="small text-muted mb-2 lms-clamp-2">@c.Summary</p>
+                    <div class="small text-muted"><i class="bi bi-collection me-1"></i>@c.LessonCount bài @if (c.EstimatedMinutes > 0) { <span>· <i class="bi bi-clock me-1"></i>@Labels.Minutes(c.EstimatedMinutes)</span> }</div>
+                    @if (c.MyStatus is not null)
+                    {
+                        <div class="progress mt-2" style="height:6px"><div class="progress-bar" style="width:@(c.MyProgress)%"></div></div>
+                    }
+                    @if (c.DueAt is not null && c.MyStatus != EnrollmentStatus.Completed) { <div class="small mt-2 @(c.DueAt < DateTime.UtcNow ? "text-danger" : "text-muted")">Hạn: @Time.Date(c.DueAt)</div> }
+                </div>
+            </a>
+        </div>
+    }
+</div>
+<partial name="_Pager" model="@((Model.Result.Page, Model.Result.TotalPages, Model.Result.Total))" />

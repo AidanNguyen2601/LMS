@@ -1,0 +1,50 @@
+@model Lms.Modules.Training.Application.ComplianceReport
+@inject TenantTime Time
+@{ var t = Model.Totals; }
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="lms-stat"><i class="bi bi-people"></i><div><div class="lms-stat-value">@t.Total</div><div class="lms-stat-label">Lượt được giao</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat success"><i class="bi bi-shield-check"></i><div><div class="lms-stat-value">@t.Rate.ToString("0.#")%</div><div class="lms-stat-label">Tỷ lệ tuân thủ</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat danger"><i class="bi bi-alarm"></i><div><div class="lms-stat-value">@t.Overdue</div><div class="lms-stat-label">Quá hạn</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat warning"><i class="bi bi-hourglass-split"></i><div><div class="lms-stat-value">@(t.InProgress + t.NotStarted)</div><div class="lms-stat-label">Chưa hoàn thành, còn hạn</div></div></div></div>
+</div>
+<div class="row g-4 mb-4">
+    <div class="col-xl-7"><div class="card h-100"><div class="card-header">Theo phòng ban</div><div class="card-body"><canvas id="deptChart" height="@(Math.Max(160, Model.ByDepartment.Count * 34))"></canvas></div></div></div>
+    <div class="col-xl-5"><div class="card h-100"><div class="card-header">Theo đợt giao</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Đợt giao</th><th class="text-end">Tổng</th><th class="text-end">Quá hạn</th><th class="text-end">Tuân thủ</th></tr></thead><tbody>
+        @foreach (var g in Model.ByAssignment) { <tr><td class="small">@g.Name</td><td class="text-end">@g.Total</td><td class="text-end text-danger">@g.Overdue</td><td class="text-end fw-semibold">@g.Rate.ToString("0.#")%</td></tr> }
+        </tbody></table></div></div></div>
+</div>
+<div class="card mb-4"><div class="card-header">Chi tiết phòng ban</div><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Phòng ban</th><th class="text-end">Tổng</th><th class="text-end">Đúng hạn</th><th class="text-end">Trễ hạn</th><th class="text-end">Đang học</th><th class="text-end">Chưa học</th><th class="text-end">Quá hạn</th><th class="text-end">Miễn</th><th class="text-end">Tuân thủ</th></tr></thead>
+    <tbody>
+    @foreach (var g in Model.ByDepartment)
+    {
+        <tr><td class="fw-medium">@g.Name</td><td class="text-end">@g.Total</td><td class="text-end">@g.CompletedOnTime</td><td class="text-end">@g.CompletedLate</td><td class="text-end">@g.InProgress</td>
+            <td class="text-end">@g.NotStarted</td><td class="text-end text-danger">@g.Overdue</td><td class="text-end">@g.Exempt</td>
+            <td class="text-end"><span class="badge text-bg-@(g.Rate >= 90 ? "success" : g.Rate >= 70 ? "warning" : "danger")">@g.Rate.ToString("0.#")%</span></td></tr>
+    }
+    </tbody>
+</table></div></div>
+<div class="card"><div class="card-header">Nhân viên chưa hoàn thành</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Nhân viên</th><th>Phòng ban</th><th>Đợt giao</th><th>Hạn</th><th>Tiến độ</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows.Where(r => r.Target.State is Lms.Modules.Training.Application.ComplianceState.Overdue or Lms.Modules.Training.Application.ComplianceState.InProgress or Lms.Modules.Training.Application.ComplianceState.NotStarted).OrderBy(r => r.Target.DueAt).Take(300))
+    {
+        <tr><td>@r.Target.FullName</td><td class="small">@r.Target.Department</td><td class="small">@r.AssignmentTitle</td><td class="small">@Time.Date(r.Target.DueAt)</td><td>@r.Target.ProgressPercent%</td><td>@Labels.Badge(r.Target.State)</td></tr>
+    }
+    </tbody>
+</table></div></div>
+<script src="~/lib/chartjs/chart.umd.min.js"></script>
+<script>
+(function () {
+    const data = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByDepartment.Select(g => new { g.Name, done = g.CompletedOnTime + g.CompletedLate, progress = g.InProgress + g.NotStarted, g.Overdue })));
+    new Chart(document.getElementById('deptChart'), {
+        type: 'bar',
+        data: { labels: data.map(d => d.Name), datasets: [
+            { label: 'Hoàn thành', data: data.map(d => d.done), backgroundColor: '#2f9e44' },
+            { label: 'Đang/chưa học (còn hạn)', data: data.map(d => d.progress), backgroundColor: '#74c0fc' },
+            { label: 'Quá hạn', data: data.map(d => d.Overdue), backgroundColor: '#e03131' } ] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true, ticks: { precision: 0 } }, y: { stacked: true } }, plugins: { legend: { position: 'bottom' } } }
+    });
+})();
+</script>

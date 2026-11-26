@@ -1,0 +1,13 @@
+@page
+@model ComplianceModel
+@{ ViewData["Title"] = "Báo cáo tuân thủ đào tạo"; }
+<div class="lms-page-header"><div><h1>Tuân thủ đào tạo</h1><p class="text-muted mb-0">Đào tạo bắt buộc theo phòng ban và đợt giao</p></div>
+    <a class="btn btn-outline-secondary" asp-page-handler="Csv" asp-route-assignmentId="@Model.AssignmentId" asp-route-departmentId="@Model.DepartmentId"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a></div>
+<form method="get" class="row g-2 mb-4">
+    <div class="col-md-5"><select class="form-select" name="assignmentId"><option value="">Mọi đợt giao bắt buộc</option>
+        @foreach (var a in Model.Assignments) { <option value="@a.Id" selected="@(a.Id == Model.AssignmentId)">@a.Title</option> }</select></div>
+    <div class="col-md-5"><select class="form-select" name="departmentId"><option value="">Mọi phòng ban</option>
+        @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.DepartmentId)">@d.Name</option> }</select></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Xem</button></div>
+</form>
+<partial name="_ComplianceBody" model="Model.Report" />

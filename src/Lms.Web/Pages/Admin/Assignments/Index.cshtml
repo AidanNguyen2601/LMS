@@ -1,0 +1,22 @@
+@page
+@model IndexModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Giao đào tạo"; }
+<div class="lms-page-header"><div><h1>Giao đào tạo</h1><p class="text-muted mb-0">Giao khoá học/lộ trình bắt buộc theo phòng ban, chức danh; nhắc hạn tự động; đào tạo lại định kỳ</p></div>
+    <a class="btn btn-primary" asp-page="Edit"><i class="bi bi-plus-lg me-1"></i>Tạo đợt giao</a></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Đợt giao</th><th>Nội dung</th><th class="text-end">Người được giao</th><th>Hoàn thành</th><th class="text-end">Quá hạn</th><th>Trạng thái</th><th>Đồng bộ</th></tr></thead>
+    <tbody>
+    @if (Model.Items.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">Chưa có đợt giao đào tạo.</td></tr> }
+    @foreach (var a in Model.Items)
+    {
+        var rate = a.Assigned == 0 ? 0 : a.Completed * 100 / a.Assigned;
+        <tr><td><a class="fw-medium" asp-page="Detail" asp-route-id="@a.Id">@a.Title</a> @if (a.IsMandatory) { <span class="badge text-bg-danger-subtle text-danger-emphasis">Bắt buộc</span> }</td>
+            <td class="small"><i class="bi bi-@(a.TargetType == AssignmentTargetType.Course ? "book" : "signpost-split") me-1"></i>@a.TargetName</td>
+            <td class="text-end">@a.Assigned</td>
+            <td style="min-width:150px"><div class="progress" style="height:6px"><div class="progress-bar bg-success" style="width:@(rate)%"></div></div><small>@a.Completed/@a.Assigned (@rate%)</small></td>
+            <td class="text-end @(a.Overdue > 0 ? "text-danger fw-semibold" : "")">@a.Overdue</td>
+            <td>@Labels.Badge(a.Status)</td><td class="small text-muted">@Time.Format(a.LastSyncedAt)</td></tr>
+    }
+    </tbody>
+</table></div></div>

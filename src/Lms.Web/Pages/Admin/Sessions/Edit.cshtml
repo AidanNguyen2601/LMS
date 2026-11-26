@@ -1,0 +1,58 @@
+@page
+@model EditModel
+@inject TenantTime Time
+@{ var s = Model.Session; ViewData["Title"] = s?.Title ?? "Tạo lớp học"; }
+<div class="small text-muted mb-1"><a asp-page="Index">Lớp học trực tuyến</a></div>
+<div class="lms-page-header"><h1>@(s?.Title ?? "Tạo lớp học")</h1>
+    @if (s is not null && s.Status != SessionStatus.Cancelled) { <form method="post" asp-page-handler="Cancel" asp-route-id="@s.Id" onsubmit="return confirm('Huỷ lớp và thông báo học viên?')"><button class="btn btn-outline-danger">Huỷ lớp</button></form> }</div>
+<div class="row g-4">
+    <div class="col-xl-5"><div class="card"><div class="card-body">
+        <form method="post" asp-page-handler="Save" asp-route-id="@s?.Id" class="row g-3">
+            <div asp-validation-summary="All" class="text-danger small col-12"></div>
+            <div class="col-12"><label class="form-label">Tên lớp *</label><input class="form-control" asp-for="Input.Title" required /></div>
+            <div class="col-12"><label class="form-label">Mô tả</label><textarea class="form-control" asp-for="Input.Description" rows="2"></textarea></div>
+            <div class="col-md-7"><label class="form-label">Bắt đầu</label><input class="form-control" type="datetime-local" name="StartLocal" value="@Time.Input(s?.StartAt ?? Model.DefaultStart)" required /></div>
+            <div class="col-md-5"><label class="form-label">Thời lượng (phút)</label><input class="form-control" asp-for="Input.DurationMinutes" type="number" min="1" /></div>
+            <div class="col-md-6"><label class="form-label">Hình thức</label><select class="form-select" name="Input.Provider" id="provider">
+                @foreach (var p in Model.Providers) { <option value="@p" selected="@(p == Model.Input.Provider)">@Labels.Of(p)</option> }</select>
+                @if (Model.Providers.Count == 1) { <div class="form-text">Cấu hình Zoom/Teams trong biến môi trường để tạo phòng tự động.</div> }</div>
+            <div class="col-md-6"><label class="form-label">Sức chứa</label><input class="form-control" asp-for="Input.Capacity" type="number" min="1" placeholder="Không giới hạn" /></div>
+            <div class="col-12" id="joinUrl"><label class="form-label">Link tham gia</label><input class="form-control" asp-for="Input.JoinUrl" placeholder="https://zoom.us/j/... hoặc https://teams.microsoft.com/..." /></div>
+            <div class="col-12"><label class="form-label">Địa điểm (nếu học tập trung)</label><input class="form-control" asp-for="Input.Location" /></div>
+            <div class="col-md-6"><label class="form-label">Khoá học liên quan</label><select class="form-select" name="Input.CourseId"><option value="">(Không)</option>
+                @foreach (var c in Model.Courses) { <option value="@c.Id" selected="@(c.Id == Model.Input.CourseId)">@c.Name</option> }</select></div>
+            <div class="col-md-6"><label class="form-label">Giảng viên</label><select class="form-select" name="Input.InstructorId"><option value="">(Chọn)</option>
+                @foreach (var u in Model.Users) { <option value="@u.Id" selected="@(u.Id == Model.Input.InstructorId)">@u.Name</option> }</select></div>
+            <div class="col-12"><button class="btn btn-primary">Lưu lớp học</button></div>
+        </form>
+        @if (s?.JoinUrl is { } url) { <hr /><div class="small">Link tham gia: <a href="@url" target="_blank" rel="noopener">@url</a></div> }
+        @if (s?.HostUrl is { } host) { <div class="small">Link chủ phòng: <a href="@host" target="_blank" rel="noopener">Mở (chỉ giảng viên)</a></div> }
+    </div></div></div>
+    @if (s is not null)
+    {
+        <div class="col-xl-7"><div class="card"><div class="card-header d-flex justify-content-between"><span>Học viên & điểm danh (@Model.Attendees.Count)</span>
+            @if (s.CourseId is not null) { <form method="post" asp-page-handler="InviteCourse" asp-route-id="@s.Id"><button class="btn btn-sm btn-outline-primary">Mời học viên của khoá</button></form> }</div>
+            <div class="card-body border-bottom">
+                <form method="post" asp-page-handler="AddAttendees" asp-route-id="@s.Id" class="d-flex gap-2">
+                    <select class="form-select" name="userIds" multiple size="4">@foreach (var u in Model.Users.Where(u => Model.Attendees.All(a => a.UserId != u.Id))) { <option value="@u.Id">@u.Name</option> }</select>
+                    <button class="btn btn-outline-primary align-self-start text-nowrap">Thêm</button>
+                </form>
+            </div>
+            <form method="post" asp-page-handler="Attendance" asp-route-id="@s.Id">
+                <div class="list-group list-group-flush">
+                    @foreach (var a in Model.Attendees)
+                    {
+                        <label class="list-group-item d-flex gap-3 align-items-center">
+                            <input class="form-check-input" type="checkbox" name="present" value="@a.UserId" checked="@a.Attended" />
+                            <span class="flex-grow-1">@a.FullName <span class="small text-muted">@a.Department</span></span>
+                            <button class="btn btn-sm btn-light text-danger" formaction="?handler=RemoveAttendee&id=@s.Id&userId=@a.UserId" title="Bỏ khỏi lớp"><i class="bi bi-x-lg"></i></button>
+                        </label>
+                    }
+                </div>
+                @if (Model.Attendees.Count > 0) { <div class="card-body"><button class="btn btn-success"><i class="bi bi-check2-square me-1"></i>Lưu điểm danh</button>
+                    <span class="small text-muted ms-2">Người có mặt được tính hoàn thành bài "Lớp trực tuyến".</span></div> }
+            </form>
+        </div></div>
+    }
+</div>
+@section Scripts { <script>(function(){const p=document.getElementById('provider'),j=document.getElementById('joinUrl');function s(){j.hidden=p.value!=='Manual';}p.addEventListener('change',s);s();})();</script> }

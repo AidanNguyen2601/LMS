@@ -1,0 +1,46 @@
+@page
+@model DetailModel
+@{ ViewData["Title"] = Model.Bank!.Name; }
+<div class="small text-muted mb-1"><a asp-page="Index">Ngân hàng câu hỏi</a></div>
+<div class="lms-page-header">
+    <div><h1>@Model.Bank.Name</h1><p class="text-muted mb-0">@Model.Questions.Count(q => q.IsActive) câu đang dùng</p></div>
+    <a class="btn btn-primary" asp-page="Question" asp-route-bankId="@Model.Bank.Id"><i class="bi bi-plus-lg me-1"></i>Thêm câu hỏi</a>
+</div>
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form method="get" class="row g-2 mb-3"><input type="hidden" name="id" value="@Model.Bank.Id" />
+            <div class="col-md-7"><input class="form-control" name="q" value="@Model.Q" placeholder="Tìm nội dung câu hỏi" /></div>
+            <div class="col-md-3"><select class="form-select" name="difficulty"><option value="">Mọi độ khó</option>
+                @foreach (var d in Enum.GetValues<Difficulty>()) { <option value="@d" selected="@(d == Model.Difficulty)">@Labels.Of(d)</option> }</select></div>
+            <div class="col-md-2"><button class="btn btn-outline-primary w-100">Lọc</button></div>
+        </form>
+        <div class="card"><div class="list-group list-group-flush">
+            @if (Model.Questions.Count == 0) { <div class="p-4 text-center text-muted">Chưa có câu hỏi.</div> }
+            @foreach (var (q, i) in Model.Questions.Select((q, i) => (q, i + 1)))
+            {
+                <div class="list-group-item @(q.IsActive ? "" : "opacity-50")">
+                    <div class="d-flex gap-2">
+                        <span class="text-muted small">@i.</span>
+                        <div class="flex-grow-1">
+                            <a class="fw-medium text-body" asp-page="Question" asp-route-bankId="@Model.Bank.Id" asp-route-id="@q.Id">@q.Text</a>
+                            <div class="small text-muted">@Labels.Of(q.Type) · @Labels.Of(q.Difficulty) · @q.Points.ToString("0.##") điểm @(q.IsActive ? "" : "· ngưng dùng")</div>
+                            @if (q.Options.Count > 0) { <div class="small mt-1">@foreach (var o in q.Options.OrderBy(o => o.SortOrder)) { <span class="me-3 @(o.IsCorrect ? "text-success fw-semibold" : "text-muted")">@(o.IsCorrect ? "✓" : "○") @o.Text</span> }</div> }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div></div>
+    </div>
+    <div class="col-xl-4"><div class="card"><div class="card-header">Nhập từ file CSV</div><div class="card-body">
+        <form method="post" asp-page-handler="Import" asp-route-id="@Model.Bank.Id" enctype="multipart/form-data" class="vstack gap-2">
+            <input class="form-control" type="file" name="file" accept=".csv,.txt" required />
+            <button class="btn btn-outline-primary">Nhập câu hỏi</button>
+        </form>
+        <a class="small d-inline-block mt-2" asp-page-handler="Template" asp-route-id="@Model.Bank.Id"><i class="bi bi-download me-1"></i>Tải file mẫu</a>
+        <div class="form-text">Cột: Loai (mot/nhieu/dungsai/dien/tuluan), CauHoi, DapAn (phân cách bằng |, đáp án đúng có * ở đầu), Diem, DoKho (de/tb/kho), GiaiThich. Lưu file UTF-8.</div>
+        @if (Model.ImportErrors.Count > 0)
+        {
+            <div class="alert alert-warning small mt-3 mb-0"><strong>Dòng bị bỏ qua:</strong><ul class="mb-0">@foreach (var e in Model.ImportErrors.Take(30)) { <li>@e</li> }</ul></div>
+        }
+    </div></div></div>
+</div>

@@ -1,0 +1,57 @@
+using Lms.SharedKernel.Abstractions;
+using Lms.SharedKernel.Security;
+
+namespace Lms.Web.Infrastructure;
+
+public sealed record NavItem(string Title, string Page, string Icon, string? Permission = null, bool PlatformOnly = false);
+public sealed record NavGroup(string Title, IReadOnlyList<NavItem> Items);
+
+/// <summary>Menu bên trái. Trang mới → thêm vào đây (mục chỉ hiện khi có quyền).</summary>
+public static class NavMenu
+{
+    public static readonly IReadOnlyList<NavGroup> Groups =
+    [
+        new("Học tập",
+        [
+            new("Tổng quan", "/Index", "house"),
+            new("Thư viện khoá học", "/Learn/Catalog", "collection-play"),
+            new("Học tập của tôi", "/Learn/MyLearning", "mortarboard"),
+            new("Lộ trình", "/Learn/Paths", "signpost-split"),
+            new("Lớp trực tuyến", "/Learn/Sessions", "camera-video"),
+            new("Bảng xếp hạng", "/Learn/Leaderboard", "trophy"),
+        ]),
+        new("Quản lý đào tạo",
+        [
+            new("Khoá học", "/Admin/Courses/Index", "book", Permissions.CoursesManage),
+            new("Danh mục", "/Admin/Categories", "tags", Permissions.CoursesManage),
+            new("Lộ trình", "/Admin/Paths/Index", "diagram-3", Permissions.CoursesManage),
+            new("Gói SCORM/xAPI", "/Admin/Packages", "box-seam", Permissions.CoursesManage),
+            new("Ngân hàng câu hỏi", "/Admin/QuestionBanks/Index", "question-square", Permissions.AssessmentsManage),
+            new("Đề thi", "/Admin/Exams/Index", "clipboard-check", Permissions.AssessmentsManage),
+            new("Chấm bài tự luận", "/Admin/Grading", "pencil-square", Permissions.AssessmentsGrade),
+            new("Giao đào tạo", "/Admin/Assignments/Index", "send-check", Permissions.TrainingManage),
+            new("Lớp học trực tuyến", "/Admin/Sessions/Index", "calendar-event", Permissions.SessionsManage),
+            new("Huy hiệu", "/Admin/Badges", "award", Permissions.GamificationManage),
+        ]),
+        new("Báo cáo",
+        [
+            new("Tuân thủ đào tạo", "/Reports/Compliance", "clipboard-data", Permissions.ReportsView),
+            new("Thống kê khoá học", "/Reports/Courses", "bar-chart", Permissions.ReportsView),
+            new("Nhân viên của tôi", "/Reports/Team", "people", Permissions.ReportsTeam),
+        ]),
+        new("Hệ thống",
+        [
+            new("Người dùng", "/Admin/Users/Index", "person-gear", Permissions.UsersManage),
+            new("Phòng ban", "/Admin/Departments", "diagram-2", Permissions.OrgManage),
+            new("Chức danh", "/Admin/JobTitles", "person-badge", Permissions.OrgManage),
+            new("Vai trò & quyền", "/Admin/Roles", "shield-lock", Permissions.RolesManage),
+            new("Cấu hình", "/Admin/Settings", "gear", Permissions.SettingsManage),
+            new("Nhật ký thao tác", "/Admin/Audit", "journal-check", Permissions.AuditView),
+            new("Doanh nghiệp (nền tảng)", "/Platform/Tenants", "buildings", null, true),
+        ]),
+    ];
+
+    public static IEnumerable<NavGroup> For(ICurrentUser user) =>
+        Groups.Select(g => new NavGroup(g.Title, g.Items.Where(i => i.PlatformOnly ? user.IsPlatformAdmin : i.Permission is null || user.HasPermission(i.Permission)).ToList()))
+            .Where(g => g.Items.Count > 0);
+}

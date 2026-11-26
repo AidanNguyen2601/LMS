@@ -1,0 +1,18 @@
+# Bí mật & dữ liệu
+.env
+*.bak
+data/
+# Build
+bin/
+obj/
+publish/
+# IDE
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.user
+*.suo
+.idea/
+# OS
+.DS_Store
+Thumbs.db

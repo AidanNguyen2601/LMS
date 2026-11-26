@@ -1,0 +1,30 @@
+@page
+@model VerifyModel
+@{ ViewData["Title"] = "Tra cứu chứng chỉ"; Layout = "_AuthLayout"; }
+<div class="text-center mb-3">
+    <div class="lms-auth-logo"><i class="bi bi-patch-check-fill"></i></div>
+    <h1 class="h5 mt-2">Tra cứu chứng chỉ</h1>
+</div>
+<form method="get" class="d-flex gap-2 mb-3">
+    <input class="form-control" name="code" value="@Model.Code" placeholder="VD: CERT-2026-ABCD2345" />
+    <button class="btn btn-primary">Tra cứu</button>
+</form>
+@if (Model.Searched)
+{
+    if (Model.Result is { } r)
+    {
+        var valid = !r.Cert.Revoked && (r.Cert.ExpiresAt is null || r.Cert.ExpiresAt > DateTime.UtcNow);
+        <div class="alert @(valid ? "alert-success" : "alert-warning")">
+            <div class="fw-semibold mb-1"><i class="bi bi-@(valid ? "check-circle" : "exclamation-triangle") me-1"></i>@(valid ? "Chứng chỉ hợp lệ" : r.Cert.Revoked ? "Chứng chỉ đã bị thu hồi" : "Chứng chỉ đã hết hiệu lực")</div>
+            <div class="small">
+                <div><strong>@r.Cert.RecipientName</strong> — @r.Cert.Title</div>
+                <div>Đơn vị cấp: @r.OrganizationName</div>
+                <div>Ngày cấp: @r.Cert.IssuedAt.ToString("dd/MM/yyyy") @(r.Cert.ExpiresAt is { } e ? $"· Hiệu lực đến {e:dd/MM/yyyy}" : "")</div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-danger small mb-0">Không tìm thấy chứng chỉ với mã này.</div>
+    }
+}

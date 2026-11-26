@@ -1,0 +1,255 @@
+using System.Text.Json;
+using Lms.Modules.Assessment.Application;
+using Lms.Modules.Engagement.Application;
+using Lms.Modules.Learning.Application;
+using Lms.Modules.Learning.Packages;
+using Lms.Modules.Organization.Application;
+using Lms.Modules.Training.Application;
+using Lms.SharedKernel.Abstractions;
+using Lms.SharedKernel.Security;
+using Lms.Web.Infrastructure;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+
+namespace Lms.Web.Api;
+
+public sealed record TokenRequest(string Tenant, string Email, string Password);
+public sealed record RefreshRequest(string RefreshToken);
+public sealed record VideoProgressRequest(int Position, int Duration, int Watched);
+public sealed record TimeRequest(int Seconds);
+public sealed record AnswerRequest(List<Guid>? Selected, string? Text);
+public sealed record ReadRequest(Guid? Id);
+
+/// <summary>
+/// REST API v1 cho app mobile và tích hợp (HRM, BI). Xác thực: Bearer token (POST /api/v1/auth/token) hoặc cookie của web.
+/// Tài liệu OpenAPI: /openapi/v1.json
+/// </summary>
+public static class ApiEndpoints
+{
+    public static WebApplication MapLmsApi(this WebApplication app)
+    {
+        var api = app.MapGroup("/api/v1").AddEndpointFilter<CookieCsrfFilter>().WithTags("LMS API v1");
+        MapAuth(api);
+        var me = api.MapGroup("").RequireAuthorization();
+        MapLearner(me);
+        MapExams(me);
+        MapAdmin(me);
+        MapScormXapi(app, me);
+        FileEndpoints.Map(app);
+        return app;
+    }
+
+    private static void MapAuth(RouteGroupBuilder api)
+    {
+        api.MapPost("/auth/token", async (TokenRequest req, AuthService auth, CancellationToken ct) =>
+        {
+            var tenant = await auth.FindTenantByCodeAsync(req.Tenant, ct);
+            if (tenant is null) return Results.Problem("Mã doanh nghiệp không đúng.", statusCode: 400);
+            var result = await auth.PasswordSignInAsync(tenant, req.Email, req.Password, ct);
+            if (!result.Success) return Results.Problem(result.Error, statusCode: 400);
+            return Results.SignIn(LmsClaims.Build(result.User!, AuthSchemes.Bearer), authenticationScheme: AuthSchemes.Bearer);
+        }).AllowAnonymous().RequireRateLimiting("login");
+
+        api.MapPost("/auth/refresh", async (RefreshRequest req, IOptionsMonitor<BearerTokenOptions> options, UserContextCache cache, AuthService auth,
+            IClock clock, CancellationToken ct) =>
+        {
+            var ticket = options.Get(AuthSchemes.Bearer).RefreshTokenProtector.Unprotect(req.RefreshToken);
+            if (ticket?.Properties.ExpiresUtc is not { } exp || exp < DateTimeOffset.UtcNow || ticket.Principal.GetUserId() is not { } uid) return Results.Unauthorized();
+            cache.Invalidate(uid);
+            var sec = await cache.GetAsync(uid, ct);
+            if (sec is null || !sec.IsActive || !sec.TenantActive || sec.SecurityStamp != ticket.Principal.FindFirst(LmsClaims.Stamp)?.Value) return Results.Unauthorized();
+            return Results.SignIn(ticket.Principal, authenticationScheme: AuthSchemes.Bearer);
+        }).AllowAnonymous();
+    }
+
+    private static void MapLearner(RouteGroupBuilder me)
+    {
+        me.MapGet("/me", async (ICurrentUser user, GamificationService game, NotificationService notes, CancellationToken ct) =>
+        {
+            var uid = user.RequireUserId();
+            var g = await game.MineAsync(uid, ct);
+            return Results.Ok(new
+            {
+                user.UserId, user.TenantId, user.FullName, user.Email, user.IsPlatformAdmin, Permissions = user.Permissions.OrderBy(p => p),
+                Points = g.Points, g.Rank, Badges = g.Badges.Select(b => new { b.Badge.Name, b.Badge.Icon, b.AwardedAt }),
+                UnreadNotifications = await notes.UnreadCountAsync(uid, ct),
+            });
+        });
+        me.MapGet("/me/courses", (ICurrentUser u, LearnerService s, CancellationToken ct) => s.MyCoursesAsync(u.RequireUserId(), ct));
+        me.MapGet("/me/paths", (ICurrentUser u, LearnerService s, CancellationToken ct) => s.MyPathsAsync(u.RequireUserId(), ct));
+        me.MapGet("/me/transcript", (ICurrentUser u, LearnerService s, CancellationToken ct) => s.TranscriptAsync(u.RequireUserId(), ct));
+        me.MapGet("/me/certificates", async (ICurrentUser u, CertificateService s, CancellationToken ct) =>
+            (await s.MyCertificatesAsync(u.RequireUserId(), ct)).Select(c => new { c.Id, c.Code, c.Title, c.IssuedAt, c.ExpiresAt, c.Score, c.Revoked, Pdf = $"/certificates/{c.Id}/pdf" }));
+        me.MapGet("/me/sessions", async (ICurrentUser u, SessionService s, CancellationToken ct) =>
+            (await s.MySessionsAsync(u.RequireUserId(), ct)).Select(x => new { x.Session.Id, x.Session.Title, x.Session.StartAt, x.Session.DurationMinutes, x.Session.JoinUrl, x.Session.Status, x.Attended, x.CourseTitle }));
+
+        me.MapGet("/catalog", (ICurrentUser u, LearnerService s, string? q, Guid? categoryId, int? page, CancellationToken ct) =>
+            s.BrowseAsync(u.RequireUserId(), q, categoryId, page ?? 1, ct));
+        me.MapGet("/courses/{id:guid}", async (Guid id, ICurrentUser u, LearnerService s, CancellationToken ct) =>
+        {
+            var d = await s.GetCourseDetailAsync(u.RequireUserId(), id, u.HasPermission(Permissions.CoursesManage), ct);
+            if (d is null || !d.CanView) return Results.NotFound();
+            return Results.Ok(new
+            {
+                d.Course.Id, d.Course.Code, d.Course.Title, d.Course.Summary, d.Course.Description, Category = d.CategoryName, d.Course.Level, d.LessonCount, d.TotalMinutes,
+                d.CanEnroll, Enrollment = d.Enrollment is { } e ? new { e.Id, e.Status, e.ProgressPercent, e.DueAt, e.CompletedAt } : null,
+                Sections = d.Sections,
+            });
+        });
+        me.MapPost("/courses/{id:guid}/enroll", async (Guid id, ICurrentUser u, EnrollmentService s, CancellationToken ct) =>
+        {
+            var e = await s.EnrollSelfAsync(u.RequireUserId(), id, ct);
+            return Results.Ok(new { e.Id, e.Status });
+        });
+        me.MapGet("/courses/{courseId:guid}/lessons/{lessonId:guid}", async (Guid courseId, Guid lessonId, ICurrentUser u, ProgressService s, CancellationToken ct) =>
+        {
+            var m = await s.OpenLessonAsync(u.RequireUserId(), courseId, lessonId, u.HasPermission(Permissions.CoursesManage), ct);
+            var l = m.Lesson;
+            return Results.Ok(new
+            {
+                l.Id, l.Title, l.Type, l.DurationMinutes, l.Body, l.MediaUrl, l.ExternalUrl, l.ExamId, l.SessionId, l.MinWatchPercent,
+                FileUrl = l.FileKey is null ? null : $"/files/lesson/{l.Id}",
+                PackageLaunchUrl = m.Package is { } p ? $"/content/{p.Id}/{p.LaunchPath}" : null,
+                Progress = m.Progress is { } pr ? new { pr.Status, pr.ProgressPercent, pr.PositionSeconds } : null,
+                m.PreviousLessonId, m.NextLessonId,
+            });
+        });
+        me.MapPost("/lessons/{id:guid}/video-progress", async (Guid id, VideoProgressRequest r, ICurrentUser u, ProgressService s, CancellationToken ct) =>
+            Results.Ok(new { percent = await s.RecordVideoAsync(u.RequireUserId(), id, r.Position, r.Duration, r.Watched, ct) }));
+        me.MapPost("/lessons/{id:guid}/complete", async (Guid id, ICurrentUser u, ProgressService s, CancellationToken ct) =>
+        {
+            await s.MarkCompleteAsync(u.RequireUserId(), id, ct);
+            return Results.NoContent();
+        });
+        me.MapPost("/lessons/{id:guid}/time", async (Guid id, TimeRequest r, ICurrentUser u, ProgressService s, CancellationToken ct) =>
+        {
+            await s.AddTimeAsync(u.RequireUserId(), id, r.Seconds, ct);
+            return Results.NoContent();
+        });
+
+        me.MapGet("/notifications", async (ICurrentUser u, NotificationService s, CancellationToken ct) =>
+            (await s.RecentAsync(u.RequireUserId(), 50, ct)).Select(n => new { n.Id, n.Title, n.Message, n.Link, n.IsRead, n.CreatedAt }));
+        me.MapPost("/notifications/read", async (ReadRequest r, ICurrentUser u, NotificationService s, CancellationToken ct) =>
+        {
+            await s.MarkReadAsync(u.RequireUserId(), r.Id, ct);
+            return Results.NoContent();
+        });
+        me.MapGet("/leaderboard", (GamificationService s, bool? month, Guid? departmentId, CancellationToken ct) => s.LeaderboardAsync(month ?? false, departmentId, 50, ct));
+    }
+
+    private static void MapExams(RouteGroupBuilder me)
+    {
+        me.MapGet("/exams/{id:guid}", async (Guid id, ICurrentUser u, AttemptService s, CancellationToken ct) =>
+        {
+            var i = await s.GetInfoAsync(u.RequireUserId(), id, ct);
+            return Results.Ok(new
+            {
+                i.Exam.Id, i.Exam.Title, i.Exam.Description, i.Exam.TimeLimitMinutes, i.Exam.PassScorePercent, i.Exam.MaxAttempts, i.QuestionCount,
+                i.AttemptsUsed, i.BestPercent, i.Passed, i.CanStart, i.Reason, i.InProgressAttemptId,
+            });
+        });
+        me.MapPost("/exams/{id:guid}/attempts", async (Guid id, ICurrentUser u, AttemptService s, CancellationToken ct) =>
+        {
+            var a = await s.StartAsync(u.RequireUserId(), id, ct);
+            return Results.Ok(new { a.Id, a.DeadlineAt });
+        });
+        me.MapGet("/attempts/{id:guid}", async (Guid id, ICurrentUser u, AttemptService s, CancellationToken ct) =>
+        {
+            var v = await s.GetTakeViewAsync(u.RequireUserId(), id, ct);
+            return Results.Ok(new { v.Attempt.Id, v.ExamTitle, v.RemainingSeconds, v.Attempt.DeadlineAt, v.Questions });
+        });
+        me.MapPut("/attempts/{id:guid}/answers/{questionId:guid}", async (Guid id, Guid questionId, AnswerRequest r, ICurrentUser u, AttemptService s, CancellationToken ct) =>
+        {
+            await s.SaveAnswerAsync(u.RequireUserId(), id, questionId, r.Selected ?? [], r.Text, ct);
+            return Results.NoContent();
+        });
+        me.MapPost("/attempts/{id:guid}/submit", async (Guid id, ICurrentUser u, AttemptService s, CancellationToken ct) =>
+        {
+            var a = await s.SubmitAsync(u.RequireUserId(), id, ct);
+            return Results.Ok(new { a.Id, a.Status, Result = $"/Learn/ExamResult?id={a.Id}" });
+        });
+        me.MapGet("/attempts/{id:guid}/result", async (Guid id, ICurrentUser u, AttemptService s, CancellationToken ct) =>
+        {
+            var r = await s.GetResultAsync(u.RequireUserId(), id, u.HasPermission(Permissions.AssessmentsGrade), ct);
+            return Results.Ok(new
+            {
+                r.Attempt.Id, r.Attempt.Status, Score = r.ShowScore ? r.Attempt.ScorePercent : (decimal?)null, Passed = r.ShowScore ? r.Attempt.Passed : (bool?)null,
+                Questions = r.ShowDetails ? r.Questions : null,
+            });
+        });
+    }
+
+    private static void MapAdmin(RouteGroupBuilder me)
+    {
+        var admin = me.MapGroup("/admin");
+        // Đồng bộ nhân sự từ HRM: body là CSV (cột như mẫu ở màn hình Nhập người dùng)
+        admin.MapPost("/users/import", async (HttpRequest req, UserService users, Guid? defaultRoleId, CancellationToken ct) =>
+        {
+            using var reader = new StreamReader(req.Body);
+            var csv = await reader.ReadToEndAsync(ct);
+            return Results.Ok(await users.ImportAsync(csv, defaultRoleId, ct));
+        }).RequirePermission(Permissions.UsersManage).Accepts<string>("text/csv");
+        admin.MapGet("/reports/compliance", async (ComplianceReportService reports, Guid? assignmentId, Guid? departmentId, string? format, CancellationToken ct) =>
+        {
+            var r = await reports.BuildAsync(new ComplianceFilter(assignmentId, departmentId), ct);
+            if (format == "csv") return Results.File(ComplianceReportService.ToCsv(r), "text/csv", $"tuan-thu-dao-tao-{DateTime.UtcNow:yyyyMMdd}.csv");
+            return Results.Ok(new { r.Totals, r.ByDepartment, r.ByAssignment, Rows = r.Rows.Select(x => new { x.AssignmentTitle, x.Target }) });
+        }).RequirePermission(Permissions.ReportsView);
+    }
+
+    private static void MapScormXapi(WebApplication app, RouteGroupBuilder me)
+    {
+        me.MapGet("/scorm/{lessonId:guid}/runtime", (Guid lessonId, ICurrentUser u, ScormRuntimeService s, CancellationToken ct) =>
+            s.GetDataAsync(u.RequireUserId(), lessonId, ct));
+        me.MapPost("/scorm/{lessonId:guid}/runtime", async (Guid lessonId, Dictionary<string, string> data, ICurrentUser u, ScormRuntimeService s, CancellationToken ct) =>
+        {
+            var o = await s.SaveAsync(u.RequireUserId(), lessonId, data, ct);
+            return Results.Ok(new { o.Completed, o.Passed, o.Score });
+        });
+
+        // xAPI LRS tối giản (gói xAPI chạy trong iframe cùng origin, xác thực bằng cookie phiên học)
+        var x = app.MapGroup("/xapi").RequireAuthorization().WithTags("xAPI");
+        x.MapGet("/about", () => Results.Ok(new { version = new[] { "1.0.3" } })).AllowAnonymous();
+        x.MapPost("/statements", async (HttpContext http, ICurrentUser u, XapiService s, CancellationToken ct) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync<JsonElement>(http.Request.Body, cancellationToken: ct);
+            http.Response.Headers["X-Experience-API-Version"] = "1.0.3";
+            return Results.Ok(await s.StoreAsync(u.UserId, body, null, ct));
+        });
+        x.MapPut("/statements", async (HttpContext http, Guid statementId, ICurrentUser u, XapiService s, CancellationToken ct) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync<JsonElement>(http.Request.Body, cancellationToken: ct);
+            await s.StoreAsync(u.UserId, body, statementId, ct);
+            http.Response.Headers["X-Experience-API-Version"] = "1.0.3";
+            return Results.NoContent();
+        });
+        x.MapGet("/statements", async (HttpContext http, Guid? statementId, string? activity, int? limit, ICurrentUser u, XapiService s, CancellationToken ct) =>
+        {
+            http.Response.Headers["X-Experience-API-Version"] = "1.0.3";
+            if (statementId is { } id) return await s.GetAsync(id, ct) is { } st && st.UserId == u.UserId ? Results.Text(st.Raw, "application/json") : Results.NotFound();
+            var list = await s.RecentAsync(u.UserId, activity, limit ?? 50, ct);
+            return Results.Text("{\"statements\":[" + string.Join(",", list.Select(l => l.Raw)) + "],\"more\":\"\"}", "application/json");
+        });
+        // State API tối giản: chấp nhận và bỏ qua để gói xAPI không báo lỗi (xem ROADMAP)
+        x.MapMethods("/activities/state", ["GET", "PUT", "POST", "DELETE"], () => Results.NoContent());
+    }
+}
+
+/// <summary>Request API dùng cookie (từ trang web) mà thay đổi dữ liệu → bắt buộc header X-CSRF-TOKEN. Request dùng Bearer không cần.</summary>
+public sealed class CookieCsrfFilter(IAntiforgery antiforgery) : IEndpointFilter
+{
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var http = context.HttpContext;
+        var unsafeMethod = !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method) && !HttpMethods.IsOptions(http.Request.Method);
+        var bearer = http.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+        if (unsafeMethod && !bearer && http.Request.Cookies.ContainsKey("lms.auth"))
+        {
+            if (!await antiforgery.IsRequestValidAsync(http)) return Results.Problem("Thiếu hoặc sai mã chống giả mạo (X-CSRF-TOKEN).", statusCode: 400);
+        }
+        return await next(context);
+    }
+}

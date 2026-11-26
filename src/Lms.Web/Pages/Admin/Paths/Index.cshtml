@@ -1,0 +1,16 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Lộ trình học"; }
+<div class="lms-page-header"><div><h1>Lộ trình học</h1><p class="text-muted mb-0">Ghép nhiều khoá học thành chương trình (hội nhập, phát triển quản lý...)</p></div>
+    <a class="btn btn-primary" asp-page="Edit"><i class="bi bi-plus-lg me-1"></i>Tạo lộ trình</a></div>
+<div class="card"><table class="table align-middle mb-0">
+    <thead><tr><th>Tên lộ trình</th><th>Số khoá</th><th>Tuần tự</th><th>Chứng chỉ</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+    @if (Model.Items.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">Chưa có lộ trình.</td></tr> }
+    @foreach (var p in Model.Items)
+    {
+        <tr><td><a class="fw-medium" asp-page="Edit" asp-route-id="@p.Id">@p.Title</a></td><td>@p.Items.Count</td><td>@(p.IsSequential ? "Có" : "Không")</td>
+            <td>@(p.CertificateEnabled ? "Có" : "Không")</td><td>@Labels.Badge(p.Status)</td></tr>
+    }
+    </tbody>
+</table></div>

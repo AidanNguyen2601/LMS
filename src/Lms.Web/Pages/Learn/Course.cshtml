@@ -1,0 +1,76 @@
+@page
+@model CourseModel
+@inject TenantTime Time
+@{
+    var d = Model.Detail!;
+    ViewData["Title"] = d.Course.Title;
+    var firstOpen = d.Enrollment?.LastLessonId ?? d.Sections.SelectMany(s => s.Lessons).FirstOrDefault(l => l.Unlocked && l.Status != EnrollmentStatus.Completed)?.Id
+                    ?? d.Sections.SelectMany(s => s.Lessons).FirstOrDefault()?.Id;
+}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="small text-muted mb-1"><a asp-page="/Learn/Catalog">Thư viện</a> / @d.CategoryName</div>
+        <h1 class="h3">@d.Course.Title</h1>
+        <p class="lead fs-6 text-muted">@d.Course.Summary</p>
+        <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+            <span><i class="bi bi-upc me-1"></i>@d.Course.Code</span>
+            <span><i class="bi bi-bar-chart me-1"></i>@Labels.Of(d.Course.Level)</span>
+            <span><i class="bi bi-collection me-1"></i>@d.LessonCount bài</span>
+            @if (d.TotalMinutes > 0) { <span><i class="bi bi-clock me-1"></i>@Labels.Minutes(d.TotalMinutes)</span> }
+            @if (d.Course.CertificateEnabled) { <span><i class="bi bi-award me-1"></i>Có chứng chỉ@(d.Course.CertificateValidityMonths is { } m ? $" (hiệu lực {m} tháng)" : "")</span> }
+            @if (d.Course.SequentialLessons) { <span><i class="bi bi-sort-numeric-down me-1"></i>Học tuần tự</span> }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(d.Course.Description)) { <div class="card mb-4"><div class="card-body lms-prose">@d.Course.Description</div></div> }
+        <h2 class="h5 mb-3">Nội dung khoá học</h2>
+        <div class="accordion" id="outline">
+            @foreach (var (s, i) in d.Sections.Select((s, i) => (s, i)))
+            {
+                <div class="accordion-item">
+                    <h3 class="accordion-header"><button class="accordion-button @(i > 0 ? "collapsed" : "")" type="button" data-bs-toggle="collapse" data-bs-target="@($"#sec{i}")">
+                        @s.Title <span class="ms-2 small text-muted">(@s.Lessons.Count bài)</span></button></h3>
+                    <div id="@($"sec{i}")" class="accordion-collapse collapse @(i == 0 ? "show" : "")">
+                        <div class="list-group list-group-flush">
+                            @foreach (var l in s.Lessons)
+                            {
+                                var canOpen = l.Unlocked && (d.Enrollment is not null || l.IsPreview || Model.CanManage);
+                                <div class="list-group-item d-flex align-items-center gap-3">
+                                    <i class="bi bi-@(l.Status == EnrollmentStatus.Completed ? "check-circle-fill text-success" : Labels.Icon(l.Type) + " text-muted")"></i>
+                                    <div class="flex-grow-1">
+                                        @if (canOpen) { <a asp-page="/Learn/Lesson" asp-route-courseId="@d.Course.Id" asp-route-lessonId="@l.Id">@l.Title</a> }
+                                        else { <span class="text-muted">@l.Title</span> }
+                                        <div class="small text-muted">@Labels.Of(l.Type) @(l.DurationMinutes > 0 ? "· " + Labels.Minutes(l.DurationMinutes) : "") @(l.IsRequired ? "" : "· Không bắt buộc") @(l.IsPreview && d.Enrollment is null ? "· Xem thử" : "")</div>
+                                    </div>
+                                    @if (!l.Unlocked) { <i class="bi bi-lock text-muted" title="Hoàn thành bài trước để mở"></i> }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card lms-sticky">
+            <div class="lms-course-thumb" style="@(d.Course.ThumbnailKey is null ? "" : $"background-image:url('/files/thumbnail/{d.Course.Id}')")">@if (d.Course.ThumbnailKey is null) { <i class="bi bi-journal-bookmark"></i> }</div>
+            <div class="card-body">
+                @if (d.Enrollment is { } e)
+                {
+                    <div class="d-flex justify-content-between small mb-1"><span>@Labels.Badge(e.Status)</span><span>@e.ProgressPercent%</span></div>
+                    <div class="progress mb-3" style="height:8px"><div class="progress-bar" style="width:@(e.ProgressPercent)%"></div></div>
+                    @if (e.DueAt is not null && e.Status != EnrollmentStatus.Completed) { <p class="small @(e.DueAt < DateTime.UtcNow ? "text-danger fw-semibold" : "text-muted")"><i class="bi bi-calendar-event me-1"></i>Hạn hoàn thành: @Time.Date(e.DueAt)</p> }
+                    @if (e.CompletedAt is not null) { <p class="small text-success"><i class="bi bi-patch-check me-1"></i>Hoàn thành ngày @Time.Date(e.CompletedAt)</p> }
+                    @if (firstOpen is not null) { <a class="btn btn-primary w-100" asp-page="/Learn/Lesson" asp-route-courseId="@d.Course.Id" asp-route-lessonId="@firstOpen">@(e.Status == EnrollmentStatus.NotStarted ? "Bắt đầu học" : e.Status == EnrollmentStatus.Completed ? "Xem lại" : "Học tiếp")</a> }
+                }
+                else if (d.CanEnroll)
+                {
+                    <form method="post" asp-page-handler="Enroll" asp-route-id="@d.Course.Id"><button class="btn btn-primary w-100"><i class="bi bi-plus-circle me-1"></i>Đăng ký học</button></form>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">Khoá học dành cho nhân viên được giao. Liên hệ bộ phận đào tạo nếu bạn cần tham gia.</p>
+                }
+                @if (Model.CanManage) { <a class="btn btn-outline-secondary w-100 mt-2" asp-page="/Admin/Courses/Edit" asp-route-id="@d.Course.Id"><i class="bi bi-pencil me-1"></i>Soạn khoá học</a> }
+            </div>
+        </div>
+    </div>
+</div>

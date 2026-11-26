@@ -1,0 +1,61 @@
+@page
+@model EditModel
+@inject TenantTime Time
+@{ ViewData["Title"] = Model.Id is null ? "Tạo đợt giao đào tạo" : "Sửa đợt giao"; var i = Model.Input; }
+<div class="small text-muted mb-1"><a asp-page="Index">Giao đào tạo</a></div>
+<div class="lms-page-header"><h1>@ViewData["Title"]</h1></div>
+<form method="post" asp-route-id="@Model.Id" class="row g-4">
+    <div class="col-12"><div asp-validation-summary="All" class="text-danger small"></div></div>
+    <div class="col-xl-7"><div class="card"><div class="card-header">Nội dung & hạn</div><div class="card-body row g-3">
+        <div class="col-12"><label class="form-label">Tên đợt giao *</label><input class="form-control" name="Input.Title" value="@i.Title" required placeholder="VD: An toàn lao động 2026" /></div>
+        <div class="col-12"><label class="form-label">Mô tả</label><textarea class="form-control" name="Input.Description" rows="2">@i.Description</textarea></div>
+        <div class="col-md-4"><label class="form-label">Loại</label><select class="form-select" name="Input.TargetType" id="targetType">
+            <option value="Course" selected="@(i.TargetType == AssignmentTargetType.Course)">Khoá học</option>
+            <option value="LearningPath" selected="@(i.TargetType == AssignmentTargetType.LearningPath)">Lộ trình</option></select></div>
+        <div class="col-md-8" data-target="Course"><label class="form-label">Khoá học (đã xuất bản)</label><select class="form-select" name="Input.CourseId"><option value="">(Chọn)</option>
+            @foreach (var c in Model.Courses) { <option value="@c.Id" selected="@(c.Id == i.CourseId)">@c.Name</option> }</select></div>
+        <div class="col-md-8" data-target="LearningPath"><label class="form-label">Lộ trình (đã xuất bản)</label><select class="form-select" name="Input.LearningPathId"><option value="">(Chọn)</option>
+            @foreach (var p in Model.Paths) { <option value="@p.Id" selected="@(p.Id == i.LearningPathId)">@p.Title</option> }</select></div>
+        <div class="col-md-4"><label class="form-label">Hạn hoàn thành</label><select class="form-select" name="Input.DueMode" id="dueMode">
+            @foreach (var m in Enum.GetValues<DueMode>()) { <option value="@m" selected="@(m == i.DueMode)">@Labels.Of(m)</option> }</select></div>
+        <div class="col-md-4" data-due="FixedDate"><label class="form-label">Ngày hạn</label><input class="form-control" type="date" name="DueDateLocal" value="@Time.InputDate(i.DueDate)" /></div>
+        <div class="col-md-4" data-due="DaysAfterAssigned"><label class="form-label">Số ngày</label><input class="form-control" type="number" min="1" name="Input.DueDays" value="@i.DueDays" /></div>
+        <div class="col-md-6"><label class="form-label">Đào tạo lại sau (tháng)</label><input class="form-control" type="number" min="1" name="Input.RecurrenceMonths" value="@i.RecurrenceMonths" placeholder="Để trống = không lặp lại" />
+            <div class="form-text">Mở chu kỳ mới trước hạn 30 ngày (chỉ áp dụng khoá học).</div></div>
+        <div class="col-md-6 pt-md-2">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="Input.IsMandatory" value="true" id="mand" checked="@i.IsMandatory" /><input type="hidden" name="Input.IsMandatory" value="false" /><label class="form-check-label" for="mand">Bắt buộc (tính vào báo cáo tuân thủ)</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="Input.AutoAssignNewUsers" value="true" id="auto" checked="@i.AutoAssignNewUsers" /><input type="hidden" name="Input.AutoAssignNewUsers" value="false" /><label class="form-check-label" for="auto">Tự giao cho nhân viên mới thuộc đối tượng</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="Input.NotifyOnAssign" value="true" id="notify" checked="@i.NotifyOnAssign" /><input type="hidden" name="Input.NotifyOnAssign" value="false" /><label class="form-check-label" for="notify">Gửi thông báo khi giao</label></div>
+        </div>
+    </div></div></div>
+    <div class="col-xl-5 vstack gap-4">
+        <div class="card"><div class="card-header">Đối tượng</div><div class="card-body">
+            <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="AllUsers" value="true" id="all" checked="@Model.AllUsers" /><label class="form-check-label fw-medium" for="all">Toàn công ty</label></div>
+            <label class="form-label small">Phòng ban (gồm phòng ban con)</label>
+            <select class="form-select mb-2" name="DepartmentIds" multiple size="5">@foreach (var d in Model.Departments) { <option value="@d.Id" selected="@Model.DepartmentIds.Contains(d.Id)">@d.Name</option> }</select>
+            <label class="form-label small">Chức danh</label>
+            <select class="form-select mb-2" name="JobTitleIds" multiple size="4">@foreach (var j in Model.JobTitles) { <option value="@j.Id" selected="@Model.JobTitleIds.Contains(j.Id)">@j.Name</option> }</select>
+            <label class="form-label small">Cá nhân</label>
+            <select class="form-select" name="UserIds" multiple size="5">@foreach (var u in Model.Users) { <option value="@u.Id" selected="@Model.UserIds.Contains(u.Id)">@u.Name</option> }</select>
+            <div class="form-text">Giữ Ctrl để chọn nhiều. Người thuộc bất kỳ điều kiện nào đều được giao.</div>
+        </div></div>
+        <div class="card"><div class="card-header">Nhắc nhở</div><div class="card-body row g-3">
+            <div class="col-6"><label class="form-label small">Nhắc trước hạn (ngày)</label><input class="form-control" name="Input.ReminderDaysBefore" value="@i.ReminderDaysBefore" placeholder="7,3,1" /></div>
+            <div class="col-6"><label class="form-label small">Quá hạn nhắc lại mỗi (ngày)</label><input class="form-control" type="number" min="1" name="Input.OverdueReminderEveryDays" value="@i.OverdueReminderEveryDays" /></div>
+            <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="Input.EscalateToManager" value="true" id="esc" checked="@i.EscalateToManager" /><input type="hidden" name="Input.EscalateToManager" value="false" /><label class="form-check-label" for="esc">Báo quản lý trực tiếp khi nhân viên quá hạn</label></div></div>
+        </div></div>
+    </div>
+    <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Lưu</button><button class="btn btn-success" name="sync" value="true">Lưu & giao ngay</button><a class="btn btn-link" asp-page="Index">Huỷ</a></div>
+</form>
+@section Scripts {
+<script>
+(function () {
+    const tt = document.getElementById('targetType'), dm = document.getElementById('dueMode');
+    function sync() {
+        document.querySelectorAll('[data-target]').forEach(e => e.hidden = e.dataset.target !== tt.value);
+        document.querySelectorAll('[data-due]').forEach(e => e.hidden = e.dataset.due !== dm.value);
+    }
+    tt.addEventListener('change', sync); dm.addEventListener('change', sync); sync();
+})();
+</script>
+}

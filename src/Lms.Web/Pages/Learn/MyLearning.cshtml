@@ -1,0 +1,79 @@
+@page
+@model MyLearningModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Học tập của tôi"; var tab = Model.Tab; }
+<div class="lms-page-header"><h1>Học tập của tôi</h1></div>
+<ul class="nav nav-tabs mb-3">
+    @foreach (var (key, label, count) in new[] { ("courses", "Khoá học", Model.Courses.Count), ("paths", "Lộ trình", Model.Paths.Count), ("transcript", "Bảng điểm", Model.Transcript.Count), ("certificates", "Chứng chỉ", Model.Certificates.Count) })
+    {
+        <li class="nav-item"><a class="nav-link @(tab == key ? "active" : "")" asp-route-tab="@key">@label <span class="badge text-bg-light">@count</span></a></li>
+    }
+</ul>
+@if (tab == "courses")
+{
+    <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Khoá học</th><th>Nguồn</th><th>Tiến độ</th><th>Hạn</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+        @if (Model.Courses.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">Bạn chưa có khoá học nào.</td></tr> }
+        @foreach (var c in Model.Courses)
+        {
+            <tr>
+                <td><a asp-page="/Learn/Course" asp-route-id="@c.CourseId" class="fw-medium">@c.Title</a></td>
+                <td class="small">@Labels.Of(c.Source)</td>
+                <td style="min-width:140px"><div class="progress" style="height:6px"><div class="progress-bar" style="width:@(c.ProgressPercent)%"></div></div><small>@c.ProgressPercent%</small></td>
+                <td class="small @(c.Status != EnrollmentStatus.Completed && c.DueAt < DateTime.UtcNow ? "text-danger fw-semibold" : "")">@Time.Date(c.DueAt)</td>
+                <td>@Labels.Badge(c.Status)</td>
+            </tr>
+        }
+        </tbody>
+    </table></div></div>
+}
+else if (tab == "paths")
+{
+    <div class="row g-3">
+        @if (Model.Paths.Count == 0) { <div class="text-muted">Bạn chưa tham gia lộ trình nào. <a asp-page="/Learn/Paths">Xem các lộ trình</a></div> }
+        @foreach (var p in Model.Paths)
+        {
+            <div class="col-md-6"><a class="card text-decoration-none h-100" asp-page="/Learn/Paths" asp-route-id="@p.PathId"><div class="card-body">
+                <div class="d-flex justify-content-between"><h2 class="h6 text-body">@p.Title</h2>@Labels.Badge(p.Status)</div>
+                <div class="small text-muted mb-2">@p.CourseCount khoá học @(p.DueAt is not null ? "· hạn " + Time.Date(p.DueAt) : "")</div>
+                <div class="progress" style="height:6px"><div class="progress-bar" style="width:@(p.ProgressPercent)%"></div></div>
+            </div></a></div>
+        }
+    </div>
+}
+else if (tab == "transcript")
+{
+    <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Khoá học</th><th>Hoàn thành</th><th>Điểm</th><th>Hiệu lực đến</th><th>Lần</th></tr></thead>
+        <tbody>
+        @if (Model.Transcript.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">Chưa có khoá học hoàn thành.</td></tr> }
+        @foreach (var t in Model.Transcript)
+        {
+            var expired = t.ExpiresAt < DateTime.UtcNow;
+            <tr><td>@t.CourseTitle</td><td>@Time.Date(t.CompletedAt)</td><td>@(t.Score?.ToString("0.##") ?? "—")</td>
+                <td class="@(expired ? "text-danger" : "")">@(t.ExpiresAt is null ? "Vĩnh viễn" : Time.Date(t.ExpiresAt))@(expired ? " (hết hạn)" : "")</td><td>@t.Cycle</td></tr>
+        }
+        </tbody>
+    </table></div></div>
+}
+else
+{
+    <div class="row g-3">
+        @if (Model.Certificates.Count == 0) { <div class="text-muted">Chưa có chứng chỉ.</div> }
+        @foreach (var c in Model.Certificates)
+        {
+            <div class="col-md-6 col-xl-4"><div class="card h-100 lms-cert"><div class="card-body">
+                <div class="small text-muted mb-1"><i class="bi bi-award"></i> @c.Code</div>
+                <h2 class="h6">@c.Title</h2>
+                <div class="small text-muted mb-3">Cấp ngày @Time.Date(c.IssuedAt) @(c.ExpiresAt is not null ? "· hiệu lực đến " + Time.Date(c.ExpiresAt) : "")</div>
+                @if (c.Revoked) { <span class="badge text-bg-danger">Đã thu hồi</span> }
+                else
+                {
+                    <a class="btn btn-sm btn-primary" href="/certificates/@c.Id/pdf" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Tải PDF</a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-page="/Verify" asp-route-code="@c.Code" target="_blank">Trang tra cứu</a>
+                }
+            </div></div></div>
+        }
+    </div>
+}

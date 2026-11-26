@@ -1,0 +1,116 @@
+@page
+@model EditModel
+@{
+    var isNew = Model.Course is null;
+    ViewData["Title"] = isNew ? "Tạo khoá học" : Model.Course!.Title;
+    var c = Model.Course;
+}
+<div class="small text-muted mb-1"><a asp-page="Index">Khoá học</a></div>
+<div class="lms-page-header">
+    <div><h1>@(isNew ? "Tạo khoá học mới" : c!.Title)</h1>@if (!isNew) { <div class="d-flex gap-2 align-items-center small">@Labels.Badge(c!.Status) <span class="text-muted">@c.Code</span></div> }</div>
+    @if (!isNew)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" asp-page="/Learn/Course" asp-route-id="@c!.Id"><i class="bi bi-eye me-1"></i>Xem như học viên</a>
+            <a class="btn btn-outline-secondary" asp-page="Enrollments" asp-route-id="@c.Id"><i class="bi bi-people me-1"></i>Học viên</a>
+            <form method="post" asp-page-handler="Status" asp-route-id="@c.Id" class="d-flex gap-2">
+                @if (c.Status != CourseStatus.Published) { <button class="btn btn-success" name="status" value="Published"><i class="bi bi-rocket-takeoff me-1"></i>Xuất bản</button> }
+                @if (c.Status == CourseStatus.Published) { <button class="btn btn-outline-warning" name="status" value="Draft">Chuyển về nháp</button> }
+                @if (c.Status != CourseStatus.Archived) { <button class="btn btn-outline-secondary" name="status" value="Archived">Lưu trữ</button> }
+            </form>
+            <div class="dropdown"><button class="btn btn-light" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
+                <div class="dropdown-menu dropdown-menu-end">
+                    <form method="post" asp-page-handler="Duplicate" asp-route-id="@c.Id"><button class="dropdown-item"><i class="bi bi-copy me-2"></i>Nhân bản</button></form>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" onsubmit="return confirm('Xoá khoá học này?')"><button class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Xoá</button></form>
+                </div></div>
+        </div>
+    }
+</div>
+<div class="row g-4">
+    <div class="@(isNew ? "col-lg-8" : "col-xl-5")">
+        <div class="card"><div class="card-header">Thông tin khoá học</div><div class="card-body">
+            <form method="post" asp-page-handler="Save" asp-route-id="@c?.Id" class="row g-3">
+                <div asp-validation-summary="All" class="text-danger small col-12"></div>
+                <div class="col-md-4"><label class="form-label">Mã *</label><input class="form-control text-uppercase" asp-for="Input.Code" required maxlength="50" /></div>
+                <div class="col-md-8"><label class="form-label">Tên khoá học *</label><input class="form-control" asp-for="Input.Title" required maxlength="300" /></div>
+                <div class="col-12"><label class="form-label">Tóm tắt</label><input class="form-control" asp-for="Input.Summary" maxlength="1000" /></div>
+                <div class="col-12"><label class="form-label">Mô tả</label><textarea class="form-control" asp-for="Input.Description" rows="4"></textarea></div>
+                <div class="col-md-6"><label class="form-label">Danh mục</label><select class="form-select" name="Input.CategoryId"><option value="">(Không)</option>
+                    @foreach (var cat in Model.Categories) { <option value="@cat.Id" selected="@(cat.Id == Model.Input.CategoryId)">@cat.Name</option> }</select></div>
+                <div class="col-md-3"><label class="form-label">Trình độ</label><select class="form-select" name="Input.Level">
+                    @foreach (var l in Enum.GetValues<CourseLevel>()) { <option value="@l" selected="@(l == Model.Input.Level)">@Labels.Of(l)</option> }</select></div>
+                <div class="col-md-3"><label class="form-label">Thời lượng (phút)</label><input class="form-control" asp-for="Input.EstimatedMinutes" type="number" min="0" /></div>
+                <div class="col-md-6"><label class="form-label">Hiển thị</label><select class="form-select" name="Input.Visibility">
+                    @foreach (var v in Enum.GetValues<CourseVisibility>()) { <option value="@v" selected="@(v == Model.Input.Visibility)">@Labels.Of(v)</option> }</select></div>
+                <div class="col-md-6"><label class="form-label">Thẻ (cách nhau dấu phẩy)</label><input class="form-control" asp-for="Input.Tags" /></div>
+                <div class="col-md-6">
+                    <div class="form-check"><input class="form-check-input" asp-for="Input.SelfEnrollAllowed" /><label class="form-check-label" asp-for="Input.SelfEnrollAllowed">Cho phép tự đăng ký</label></div>
+                    <div class="form-check"><input class="form-check-input" asp-for="Input.SequentialLessons" /><label class="form-check-label" asp-for="Input.SequentialLessons">Bắt buộc học tuần tự</label></div>
+                    <div class="form-check"><input class="form-check-input" asp-for="Input.CertificateEnabled" /><label class="form-check-label" asp-for="Input.CertificateEnabled">Cấp chứng chỉ khi hoàn thành</label></div>
+                </div>
+                <div class="col-md-6"><label class="form-label">Chứng chỉ hết hạn sau (tháng)</label><input class="form-control" asp-for="Input.CertificateValidityMonths" type="number" min="1" placeholder="Để trống = vĩnh viễn" /></div>
+                <div class="col-12"><button class="btn btn-primary">@(isNew ? "Tạo khoá học" : "Lưu thông tin")</button></div>
+            </form>
+            @if (!isNew)
+            {
+                <hr />
+                <form method="post" asp-page-handler="Thumbnail" asp-route-id="@c!.Id" enctype="multipart/form-data" class="d-flex gap-2 align-items-end">
+                    <div class="flex-grow-1"><label class="form-label small">Ảnh bìa (PNG/JPG/WEBP)</label><input class="form-control form-control-sm" type="file" name="file" accept=".png,.jpg,.jpeg,.webp" required /></div>
+                    <button class="btn btn-sm btn-outline-primary">Tải lên</button>
+                </form>
+            }
+        </div></div>
+    </div>
+    @if (!isNew)
+    {
+        <div class="col-xl-7">
+            <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><span>Nội dung (@c!.Lessons.Count bài)</span></div>
+            <div class="card-body vstack gap-3">
+                @foreach (var s in c.Sections)
+                {
+                    var lessons = c.Lessons.Where(l => l.SectionId == s.Id).OrderBy(l => l.SortOrder).ToList();
+                    <div class="lms-section">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <form method="post" asp-page-handler="RenameSection" asp-route-id="@c.Id" asp-route-sectionId="@s.Id" class="d-flex gap-2 flex-grow-1">
+                                <input class="form-control form-control-sm fw-semibold" name="title" value="@s.Title" />
+                                <button class="btn btn-sm btn-light" title="Lưu tên chương"><i class="bi bi-check2"></i></button>
+                            </form>
+                            <form method="post" asp-page-handler="MoveSection" asp-route-id="@c.Id" asp-route-sectionId="@s.Id" class="btn-group">
+                                <button class="btn btn-sm btn-light" name="direction" value="-1" title="Lên"><i class="bi bi-arrow-up"></i></button>
+                                <button class="btn btn-sm btn-light" name="direction" value="1" title="Xuống"><i class="bi bi-arrow-down"></i></button>
+                            </form>
+                            <form method="post" asp-page-handler="DeleteSection" asp-route-id="@c.Id" asp-route-sectionId="@s.Id" onsubmit="return confirm('Xoá chương?')"><button class="btn btn-sm btn-light text-danger" title="Xoá chương"><i class="bi bi-trash"></i></button></form>
+                        </div>
+                        <div class="list-group mb-2">
+                            @foreach (var l in lessons)
+                            {
+                                <div class="list-group-item d-flex align-items-center gap-2">
+                                    <i class="bi bi-@Labels.Icon(l.Type) text-muted"></i>
+                                    <a class="flex-grow-1" asp-page="Lesson" asp-route-courseId="@c.Id" asp-route-id="@l.Id">@l.Title</a>
+                                    <span class="small text-muted d-none d-md-inline">@Labels.Of(l.Type)@(l.IsRequired ? "" : " · tự chọn")@(l.IsPreview ? " · xem thử" : "")</span>
+                                    <form method="post" asp-page-handler="MoveLesson" asp-route-id="@c.Id" asp-route-lessonId="@l.Id" class="btn-group">
+                                        <button class="btn btn-sm btn-light" name="direction" value="-1"><i class="bi bi-arrow-up"></i></button>
+                                        <button class="btn btn-sm btn-light" name="direction" value="1"><i class="bi bi-arrow-down"></i></button>
+                                    </form>
+                                    <form method="post" asp-page-handler="DeleteLesson" asp-route-id="@c.Id" asp-route-lessonId="@l.Id" onsubmit="return confirm('Xoá bài này?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form>
+                                </div>
+                            }
+                        </div>
+                        <form method="post" asp-page-handler="AddLesson" asp-route-id="@c.Id" class="d-flex gap-2">
+                            <input type="hidden" name="sectionId" value="@s.Id" />
+                            <input class="form-control form-control-sm" name="title" placeholder="Tên bài mới" required />
+                            <select class="form-select form-select-sm" name="type" style="max-width:170px">
+                                @foreach (var t in Enum.GetValues<LessonType>()) { <option value="@t">@Labels.Of(t)</option> }
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-plus"></i> Thêm bài</button>
+                        </form>
+                    </div>
+                }
+                <form method="post" asp-page-handler="AddSection" asp-route-id="@c.Id" class="d-flex gap-2">
+                    <input class="form-control" name="title" placeholder="Tên chương mới" required />
+                    <button class="btn btn-outline-primary text-nowrap"><i class="bi bi-plus-lg"></i> Thêm chương</button>
+                </form>
+            </div></div>
+        </div>
+    }
+</div>

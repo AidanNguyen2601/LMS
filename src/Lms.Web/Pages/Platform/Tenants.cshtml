@@ -1,0 +1,37 @@
+@page
+@model TenantsModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Doanh nghiệp (nền tảng)"; }
+<div class="lms-page-header"><div><h1>Doanh nghiệp sử dụng nền tảng</h1><p class="text-muted mb-0">Mỗi doanh nghiệp có dữ liệu riêng biệt (multi-tenant)</p></div></div>
+<div class="row g-4">
+    <div class="col-xl-4"><div class="card"><div class="card-header">Tạo doanh nghiệp</div><div class="card-body">
+        <form method="post" asp-page-handler="Create" class="vstack gap-3">
+            <div asp-validation-summary="All" class="text-danger small"></div>
+            <div class="row g-2"><div class="col-5"><label class="form-label">Mã *</label><input class="form-control" name="code" required placeholder="congty-abc" /></div>
+                <div class="col-7"><label class="form-label">Tên *</label><input class="form-control" name="name" required /></div></div>
+            <div><label class="form-label">Giới hạn người dùng</label><input class="form-control" type="number" min="1" name="maxUsers" placeholder="Không giới hạn" /></div>
+            <hr class="my-1" /><div class="small text-muted">Tài khoản quản trị đầu tiên</div>
+            <div><label class="form-label">Họ tên *</label><input class="form-control" name="adminName" required /></div>
+            <div><label class="form-label">Email *</label><input class="form-control" type="email" name="adminEmail" required /></div>
+            <div><label class="form-label">Mật khẩu *</label><input class="form-control" type="password" name="adminPassword" autocomplete="new-password" required /></div>
+            <button class="btn btn-primary">Tạo doanh nghiệp</button>
+        </form>
+    </div></div></div>
+    <div class="col-xl-8"><div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Mã</th><th>Tên</th><th>Tên miền riêng</th><th class="text-end">Người dùng</th><th>Tạo</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var t in Model.Items)
+        {
+            <tr><td><code>@t.Code</code></td><td class="fw-medium">@t.Name</td>
+                <td colspan="5"><form method="post" asp-page-handler="Update" asp-route-id="@t.Id" class="d-flex gap-2 align-items-center">
+                    <input type="hidden" name="name" value="@t.Name" />
+                    <input class="form-control form-control-sm" name="hostname" value="@t.Hostname" placeholder="hoc.congty.vn" style="max-width:180px" />
+                    <span class="small text-nowrap ms-auto">@(t.UserCount + (t.MaxUsers is { } m ? "/" + m : ""))</span><input type="hidden" name="maxUsers" value="@t.MaxUsers" />
+                    <span class="small text-muted text-nowrap">@Time.Date(t.CreatedAt)</span>
+                    <select class="form-select form-select-sm" name="isActive" style="max-width:120px"><option value="true" selected="@t.IsActive">Hoạt động</option><option value="false" selected="@(!t.IsActive)">Tạm khoá</option></select>
+                    <button class="btn btn-sm btn-outline-primary">Lưu</button>
+                </form></td></tr>
+        }
+        </tbody>
+    </table></div></div></div>
+</div>

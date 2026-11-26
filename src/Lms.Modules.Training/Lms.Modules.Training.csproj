@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module Đào tạo doanh nghiệp: giao khoá học bắt buộc, hạn hoàn thành, nhắc nhở, báo cáo tuân thủ, lớp học trực tuyến -->
+  <ItemGroup>
+    <ProjectReference Include="..\Lms.SharedKernel\Lms.SharedKernel.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Organization\Lms.Modules.Organization.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Learning\Lms.Modules.Learning.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+</Project>

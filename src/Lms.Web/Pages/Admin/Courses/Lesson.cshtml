@@ -1,0 +1,58 @@
+@page
+@model LessonModel
+@{ var l = Model.Lesson!; ViewData["Title"] = "Sửa bài: " + l.Title; }
+<div class="small text-muted mb-1"><a asp-page="Index">Khoá học</a> / <a asp-page="Edit" asp-route-id="@Model.CourseId">@Model.CourseTitle</a></div>
+<div class="lms-page-header"><h1>Sửa bài giảng</h1>
+    <a class="btn btn-outline-secondary" asp-page="/Learn/Lesson" asp-route-courseId="@Model.CourseId" asp-route-lessonId="@l.Id"><i class="bi bi-eye me-1"></i>Xem thử</a></div>
+<div class="row g-4">
+    <div class="col-lg-8"><div class="card"><div class="card-body">
+        <form method="post" asp-page-handler="Save" asp-route-courseId="@Model.CourseId" asp-route-id="@l.Id" class="row g-3">
+            <div asp-validation-summary="All" class="text-danger small col-12"></div>
+            <div class="col-md-8"><label class="form-label">Tên bài *</label><input class="form-control" asp-for="Input.Title" required /></div>
+            <div class="col-md-4"><label class="form-label">Loại bài</label><select class="form-select" name="Input.Type" id="lessonType">
+                @foreach (var t in Enum.GetValues<LessonType>()) { <option value="@t" selected="@(t == Model.Input.Type)">@Labels.Of(t)</option> }</select></div>
+            <div class="col-md-6"><label class="form-label">Chương</label><select class="form-select" name="Input.SectionId">
+                @foreach (var s in Model.Sections) { <option value="@s.Id" selected="@(s.Id == Model.Input.SectionId)">@s.Title</option> }</select></div>
+            <div class="col-md-3"><label class="form-label">Thời lượng (phút)</label><input class="form-control" asp-for="Input.DurationMinutes" type="number" min="0" /></div>
+            <div class="col-md-3 pt-md-4">
+                <div class="form-check"><input class="form-check-input" asp-for="Input.IsRequired" /><label class="form-check-label" asp-for="Input.IsRequired">Bắt buộc</label></div>
+                <div class="form-check"><input class="form-check-input" asp-for="Input.IsPreview" /><label class="form-check-label" asp-for="Input.IsPreview">Cho xem thử</label></div>
+            </div>
+            <div class="col-12" data-for="Text Document ExternalLink Video Package Exam LiveSession"><label class="form-label">Nội dung / ghi chú</label><textarea class="form-control" asp-for="Input.Body" rows="8"></textarea>
+                <div class="form-text">Bài đọc hiển thị nguyên văn, giữ xuống dòng.</div></div>
+            <div class="col-md-8" data-for="Video"><label class="form-label">Link video (mp4, YouTube, Vimeo)</label><input class="form-control" asp-for="Input.MediaUrl" placeholder="https://..." />
+                <div class="form-text">Hoặc tải file video ở khung bên phải. YouTube/Vimeo không đo được % xem — đặt "Xem tối thiểu" = 0 để học viên tự đánh dấu hoàn thành.</div></div>
+            <div class="col-md-4" data-for="Video"><label class="form-label">Xem tối thiểu (%)</label><input class="form-control" asp-for="Input.MinWatchPercent" type="number" min="0" max="100" /></div>
+            <div class="col-12" data-for="ExternalLink"><label class="form-label">Liên kết</label><input class="form-control" asp-for="Input.ExternalUrl" placeholder="https://..." /></div>
+            <div class="col-12" data-for="Package"><label class="form-label">Gói SCORM / xAPI</label><select class="form-select" name="Input.PackageId"><option value="">(Chọn gói)</option>
+                @foreach (var p in Model.Packages) { <option value="@p.Id" selected="@(p.Id == Model.Input.PackageId)">@p.Title (@Labels.Of(p.Standard))</option> }</select>
+                <div class="form-text"><a asp-page="/Admin/Packages">Tải gói mới</a></div></div>
+            <div class="col-12" data-for="Exam"><label class="form-label">Đề thi</label><select class="form-select" name="Input.ExamId"><option value="">(Chọn đề thi)</option>
+                @foreach (var e in Model.Exams) { <option value="@e.Id" selected="@(e.Id == Model.Input.ExamId)">@e.Name</option> }</select>
+                <div class="form-text">Bài hoàn thành khi học viên thi đạt. <a asp-page="/Admin/Exams/Index">Quản lý đề thi</a></div></div>
+            <div class="col-12" data-for="LiveSession"><label class="form-label">Lớp học trực tuyến</label><select class="form-select" name="Input.SessionId"><option value="">(Chọn lớp)</option>
+                @foreach (var s in Model.Sessions2) { <option value="@s.Id" selected="@(s.Id == Model.Input.SessionId)">@s.Name</option> }</select>
+                <div class="form-text">Bài hoàn thành khi học viên được điểm danh. <a asp-page="/Admin/Sessions/Index">Quản lý lớp</a></div></div>
+            <div class="col-12"><button class="btn btn-primary">Lưu bài giảng</button> <a class="btn btn-link" asp-page="Edit" asp-route-id="@Model.CourseId">Quay lại khoá học</a></div>
+        </form>
+    </div></div></div>
+    <div class="col-lg-4" data-for="Video Document">
+        <div class="card"><div class="card-header">File đính kèm</div><div class="card-body">
+            @if (l.FileKey is not null) { <p class="small"><i class="bi bi-paperclip"></i> <a href="/files/lesson/@l.Id?download=true">@l.FileName</a></p> }
+            <form method="post" asp-page-handler="Upload" asp-route-courseId="@Model.CourseId" asp-route-id="@l.Id" enctype="multipart/form-data" class="vstack gap-2">
+                <input class="form-control" type="file" name="file" required accept=".mp4,.webm,.mp3,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.zip" />
+                <button class="btn btn-outline-primary">Tải lên</button>
+                <div class="form-text">Video: MP4/WEBM. Tài liệu: PDF (xem trực tiếp), Word, PowerPoint, Excel. Tối đa 2 GB.</div>
+            </form>
+        </div></div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const sel = document.getElementById('lessonType');
+    function sync() { document.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(sel.value)); }
+    sel.addEventListener('change', sync); sync();
+})();
+</script>
+}

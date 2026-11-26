@@ -1,0 +1,17 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Đề thi"; }
+<div class="lms-page-header"><div><h1>Đề thi</h1><p class="text-muted mb-0">Gắn vào bài giảng loại "Bài thi" để tính hoàn thành khoá học</p></div>
+    <a class="btn btn-primary" asp-page="Edit"><i class="bi bi-plus-lg me-1"></i>Tạo đề thi</a></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Tên đề</th><th class="text-end">Câu cố định</th><th class="text-end">Câu ngẫu nhiên</th><th>Thời gian</th><th>Điểm đạt</th><th class="text-end">Lượt thi</th><th class="text-end">Đạt</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+    @if (Model.Items.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa có đề thi.</td></tr> }
+    @foreach (var e in Model.Items)
+    {
+        <tr><td><a class="fw-medium" asp-page="Edit" asp-route-id="@e.Id">@e.Title</a></td><td class="text-end">@e.FixedCount</td><td class="text-end">@e.RandomCount</td>
+            <td>@(e.TimeLimitMinutes is { } m ? m + " phút" : "Không giới hạn")</td><td>@e.PassScorePercent.ToString("0.#")%</td>
+            <td class="text-end"><a asp-page="Attempts" asp-route-id="@e.Id">@e.AttemptCount</a></td><td class="text-end">@e.PassedCount</td><td>@Labels.Badge(e.Status)</td></tr>
+    }
+    </tbody>
+</table></div></div>

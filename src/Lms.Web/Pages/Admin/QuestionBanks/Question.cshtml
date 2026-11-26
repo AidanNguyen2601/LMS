@@ -1,0 +1,55 @@
+@page
+@model QuestionModel
+@{ ViewData["Title"] = Model.Id is null ? "Thêm câu hỏi" : "Sửa câu hỏi"; var opts = Model.Input.Options; while (opts.Count < 6) opts.Add(new()); }
+<div class="small text-muted mb-1"><a asp-page="Index">Ngân hàng câu hỏi</a> / <a asp-page="Detail" asp-route-id="@Model.BankId">@Model.BankName</a></div>
+<div class="lms-page-header"><h1>@ViewData["Title"]</h1></div>
+<div class="card" style="max-width:900px"><div class="card-body">
+    <form method="post" asp-route-bankId="@Model.BankId" asp-route-id="@Model.Id" class="row g-3">
+        <div asp-validation-summary="All" class="text-danger small col-12"></div>
+        <div class="col-md-4"><label class="form-label">Loại câu hỏi</label><select class="form-select" name="Input.Type" id="qType">
+            @foreach (var t in Enum.GetValues<QuestionType>()) { <option value="@t" selected="@(t == Model.Input.Type)">@Labels.Of(t)</option> }</select></div>
+        <div class="col-md-4"><label class="form-label">Độ khó</label><select class="form-select" name="Input.Difficulty">
+            @foreach (var d in Enum.GetValues<Difficulty>()) { <option value="@d" selected="@(d == Model.Input.Difficulty)">@Labels.Of(d)</option> }</select></div>
+        <div class="col-md-4"><label class="form-label">Điểm</label><input class="form-control" asp-for="Input.Points" type="number" step="0.25" min="0.25" /></div>
+        <div class="col-12"><label class="form-label">Nội dung câu hỏi *</label><textarea class="form-control" asp-for="Input.Text" rows="3" required></textarea></div>
+        <div class="col-12" id="tfBlock">
+            <label class="form-label">Đáp án đúng</label>
+            <div><label class="me-4"><input class="form-check-input me-1" type="radio" name="tfAnswer" value="true" checked="@Model.TrueIsCorrect" />Đúng</label>
+                <label><input class="form-check-input me-1" type="radio" name="tfAnswer" value="false" checked="@(!Model.TrueIsCorrect)" />Sai</label></div>
+        </div>
+        <div class="col-12" id="optionsBlock">
+            <label class="form-label" id="optLabel">Phương án (đánh dấu đáp án đúng)</label>
+            @for (var i = 0; i < opts.Count; i++)
+            {
+                <div class="input-group mb-2">
+                    <span class="input-group-text"><input class="form-check-input mt-0 opt-correct" type="checkbox" name="Input.Options[@i].IsCorrect" value="true" checked="@opts[i].IsCorrect" /></span>
+                    <input class="form-control" name="Input.Options[@i].Text" value="@opts[i].Text" placeholder="Phương án @(i + 1)" />
+                </div>
+            }
+            <div class="form-text" id="optHelp"></div>
+        </div>
+        <div class="col-12"><label class="form-label">Giải thích (hiện sau khi thi)</label><textarea class="form-control" asp-for="Input.Explanation" rows="2"></textarea></div>
+        <div class="col-md-8"><label class="form-label">Thẻ</label><input class="form-control" asp-for="Input.Tags" /></div>
+        <div class="col-md-4 pt-md-4"><div class="form-check"><input class="form-check-input" asp-for="Input.IsActive" /><label class="form-check-label" asp-for="Input.IsActive">Đang sử dụng</label></div></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Lưu câu hỏi</button>
+            <button class="btn btn-outline-primary" name="next" value="true">Lưu & thêm câu khác</button>
+            @if (Model.Id is not null) { <button class="btn btn-outline-danger ms-auto" asp-page-handler="Delete" onclick="return confirm('Xoá câu hỏi? (Câu đã dùng trong bài thi sẽ chuyển sang ngưng dùng)')">Xoá</button> }
+        </div>
+    </form>
+</div></div>
+@section Scripts {
+<script>
+(function () {
+    const tf = document.getElementById('tfBlock'), t = document.getElementById('qType'), block = document.getElementById('optionsBlock'), help = document.getElementById('optHelp'), label = document.getElementById('optLabel');
+    function sync() {
+        const v = t.value;
+        block.hidden = v === 'Essay' || v === 'TrueFalse';
+        tf.hidden = v !== 'TrueFalse';
+        label.textContent = v === 'FillBlank' ? 'Các đáp án được chấp nhận (không phân biệt hoa thường)' : 'Phương án (đánh dấu đáp án đúng)';
+        help.textContent = v === 'SingleChoice' ? 'Chỉ một đáp án đúng.' : v === 'MultipleChoice' ? 'Có thể nhiều đáp án đúng.' : '';
+        document.querySelectorAll('.opt-correct').forEach(c => c.closest('.input-group-text').hidden = v === 'FillBlank');
+    }
+    t.addEventListener('change', sync); sync();
+})();
+</script>
+}

@@ -1,0 +1,114 @@
+/* LMS Doanh nghiệp — giao diện dựa trên Bootstrap 5.3. Màu chủ đạo theo doanh nghiệp: biến --lms-accent (đặt ở _Layout). */
+:root {
+    --lms-accent: #0f6cbd;
+    --lms-sidebar-bg: #14213d;
+    --lms-sidebar-fg: #c9d3e6;
+    --lms-sidebar-w: 256px;
+    --lms-bg: #f4f6fa;
+    --bs-primary: var(--lms-accent);
+    --bs-link-color: var(--lms-accent);
+    --bs-link-hover-color: color-mix(in srgb, var(--lms-accent) 80%, #000);
+    --bs-body-font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+body { background: var(--lms-bg); font-size: .925rem; }
+.btn-primary { --bs-btn-bg: var(--lms-accent); --bs-btn-border-color: var(--lms-accent); --bs-btn-hover-bg: color-mix(in srgb, var(--lms-accent) 85%, #000);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--lms-accent) 85%, #000); --bs-btn-active-bg: color-mix(in srgb, var(--lms-accent) 75%, #000);
+    --bs-btn-disabled-bg: var(--lms-accent); --bs-btn-disabled-border-color: var(--lms-accent); }
+.btn-outline-primary { --bs-btn-color: var(--lms-accent); --bs-btn-border-color: var(--lms-accent); --bs-btn-hover-bg: var(--lms-accent);
+    --bs-btn-hover-border-color: var(--lms-accent); --bs-btn-active-bg: var(--lms-accent); --bs-btn-active-border-color: var(--lms-accent); }
+.progress-bar { background-color: var(--lms-accent); }
+.progress-bar.bg-success { background-color: var(--bs-success) !important; }
+.text-primary { color: var(--lms-accent) !important; }
+.nav-tabs .nav-link.active { color: var(--lms-accent); font-weight: 600; }
+.page-item.active .page-link { background: var(--lms-accent); border-color: var(--lms-accent); }
+.form-check-input:checked { background-color: var(--lms-accent); border-color: var(--lms-accent); }
+.min-w-0 { min-width: 0; }
+
+/* Khung trang */
+.lms-shell { display: flex; min-height: 100vh; }
+.lms-sidebar { width: var(--lms-sidebar-w); background: var(--lms-sidebar-bg) !important; color: var(--lms-sidebar-fg); flex-shrink: 0; }
+@media (min-width: 992px) { .lms-sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; } }
+.lms-brand { display: flex; align-items: center; gap: .75rem; padding: 1.1rem 1.25rem; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); }
+.lms-brand > i { font-size: 1.6rem; color: var(--lms-accent); background: #fff; border-radius: .5rem; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; }
+.lms-brand small { color: var(--lms-sidebar-fg); font-size: .75rem; }
+.lms-brand .text-truncate { max-width: 160px; }
+.lms-nav { padding: .5rem .75rem 2rem; }
+.lms-nav-group { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: #7d8ba6; padding: 1rem .75rem .35rem; }
+.lms-nav-link { display: flex; align-items: center; gap: .7rem; padding: .48rem .75rem; border-radius: .45rem; color: var(--lms-sidebar-fg); text-decoration: none; font-size: .88rem; }
+.lms-nav-link:hover { background: rgba(255,255,255,.06); color: #fff; }
+.lms-nav-link.active { background: var(--lms-accent); color: #fff; }
+.lms-nav-link i { font-size: 1.05rem; width: 1.2rem; text-align: center; }
+.lms-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lms-topbar { display: flex; align-items: center; gap: 1rem; padding: .6rem 1.5rem; background: #fff; border-bottom: 1px solid #e5e9f0; position: sticky; top: 0; z-index: 1020; }
+.lms-search { position: relative; align-items: center; width: min(420px, 50vw); }
+.lms-search i { position: absolute; left: .8rem; color: #8a94a6; }
+.lms-search input { padding-left: 2.2rem; background: var(--lms-bg); border-color: transparent; }
+.lms-avatar { width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--lms-accent); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: .85rem; }
+.lms-content { padding: 1.5rem; max-width: 1440px; width: 100%; }
+.lms-page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.25rem; }
+.lms-page-header h1 { font-size: 1.45rem; font-weight: 650; margin: 0; }
+.card { border-color: #e5e9f0; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.card-header { background: #fff; font-weight: 600; }
+.table > :not(caption) > * > * { padding: .6rem .75rem; }
+.table thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #6b7785; font-weight: 600; background: #fafbfc; }
+
+/* Thẻ số liệu */
+.lms-stat { display: flex; gap: 1rem; align-items: center; background: #fff; border: 1px solid #e5e9f0; border-radius: .75rem; padding: 1rem 1.1rem; height: 100%; }
+.lms-stat > i { font-size: 1.4rem; width: 2.8rem; height: 2.8rem; border-radius: .65rem; display: grid; place-items: center; color: var(--lms-accent); background: color-mix(in srgb, var(--lms-accent) 12%, #fff); }
+.lms-stat.success > i { color: #2f9e44; background: #ebfbee; } .lms-stat.danger > i { color: #e03131; background: #fff5f5; } .lms-stat.warning > i { color: #f08c00; background: #fff9db; }
+.lms-stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+.lms-stat-label { font-size: .8rem; color: #6b7785; }
+.lms-mini-stat { background: #fff; border: 1px solid #e5e9f0; border-radius: .6rem; padding: .6rem; text-align: center; color: inherit; }
+.lms-mini-stat > div { font-size: 1.25rem; font-weight: 700; }
+.lms-mini-stat small { color: #6b7785; }
+
+/* Khoá học */
+.lms-course-card { transition: transform .12s, box-shadow .12s; overflow: hidden; }
+.lms-course-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(16,24,40,.08); }
+.lms-course-thumb { position: relative; aspect-ratio: 16/8; background: linear-gradient(135deg, var(--lms-accent), color-mix(in srgb, var(--lms-accent) 45%, #7048e8)) center/cover; display: grid; place-items: center; color: rgba(255,255,255,.85); font-size: 2.4rem; }
+.lms-thumb-badge { position: absolute; top: .6rem; right: .6rem; font-size: .8rem; }
+.lms-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lms-prose { white-space: pre-line; line-height: 1.65; }
+.lms-sticky { position: sticky; top: 4.5rem; overflow: hidden; }
+.lms-section { border: 1px dashed #d5dbe5; border-radius: .6rem; padding: .75rem; background: #fcfdff; }
+
+/* Trình phát bài học */
+.lms-player { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.5rem; }
+@media (max-width: 1199px) { .lms-player { grid-template-columns: 1fr; } }
+.lms-player-outline { background: #fff; border: 1px solid #e5e9f0; border-radius: .75rem; padding: 1rem; align-self: start; position: sticky; top: 4.5rem; max-height: calc(100vh - 6rem); overflow: auto; }
+.lms-outline-item { display: flex; gap: .55rem; align-items: flex-start; padding: .4rem .5rem; border-radius: .4rem; color: inherit; text-decoration: none; font-size: .85rem; }
+.lms-outline-item:hover { background: var(--lms-bg); }
+.lms-outline-item.active { background: color-mix(in srgb, var(--lms-accent) 12%, #fff); color: var(--lms-accent); font-weight: 600; }
+.lms-frame { border: 1px solid #e5e9f0; border-radius: .6rem; overflow: hidden; background: #fff; }
+.lms-done-flag { color: #2f9e44; font-weight: 600; white-space: nowrap; }
+
+/* Bài thi */
+.lms-exam-bar { position: sticky; top: 3.6rem; z-index: 1010; display: flex; align-items: center; gap: 1rem; background: #fff; border: 1px solid #e5e9f0; border-radius: .75rem; padding: .7rem 1rem; margin-bottom: 1rem; box-shadow: 0 4px 12px rgba(16,24,40,.05); }
+.lms-timer { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.1rem; }
+.lms-timer.warn { color: #e03131; }
+.lms-option { display: flex; gap: .75rem; align-items: flex-start; padding: .6rem .8rem; border: 1px solid #e5e9f0; border-radius: .5rem; margin-bottom: .5rem; cursor: pointer; }
+.lms-option:hover { background: var(--lms-bg); }
+.lms-option:has(input:checked) { border-color: var(--lms-accent); background: color-mix(in srgb, var(--lms-accent) 7%, #fff); }
+.lms-score { font-size: 3.2rem; font-weight: 800; margin: .5rem 0; }
+.lms-score.pass { color: #2f9e44; } .lms-score.fail { color: #e03131; }
+
+/* Lộ trình */
+.lms-path { list-style: none; padding: 0; counter-reset: step; }
+.lms-path li { position: relative; padding-left: 3rem; margin-bottom: .9rem; counter-increment: step; }
+.lms-path li::before { content: counter(step); position: absolute; left: 0; top: .8rem; width: 2rem; height: 2rem; border-radius: 50%; background: #fff; border: 2px solid #ced4da; display: grid; place-items: center; font-weight: 700; color: #6b7785; }
+.lms-path li.done::before { content: "✓"; background: #2f9e44; border-color: #2f9e44; color: #fff; }
+.lms-path li:not(:last-child)::after { content: ""; position: absolute; left: .95rem; top: 2.9rem; bottom: -1rem; width: 2px; background: #dee2e6; }
+
+/* Huy hiệu */
+.lms-badge-chip { --chip: #f59f00; display: inline-flex; gap: .35rem; align-items: center; padding: .25rem .65rem; border-radius: 1rem; font-size: .8rem; font-weight: 600; color: var(--chip); background: color-mix(in srgb, var(--chip) 12%, #fff); border: 1px solid color-mix(in srgb, var(--chip) 35%, #fff); }
+.lms-badge-icon { --chip: #f59f00; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.2rem; color: #fff; background: var(--chip); flex-shrink: 0; }
+.lms-unread { background: color-mix(in srgb, var(--lms-accent) 5%, #fff); }
+.lms-cert { border-top: 3px solid var(--lms-accent); }
+
+/* Đăng nhập */
+.lms-auth { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; background: radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--lms-accent) 18%, #fff), var(--lms-bg) 60%); }
+.lms-auth-card { width: min(420px, 100%); background: #fff; border-radius: 1rem; padding: 2rem; box-shadow: 0 12px 40px rgba(16,24,40,.12); }
+.lms-auth-logo { width: 3.4rem; height: 3.4rem; margin: auto; border-radius: .9rem; background: var(--lms-accent); color: #fff; display: grid; place-items: center; font-size: 1.8rem; }
+.lms-divider { display: flex; align-items: center; gap: .75rem; color: #8a94a6; font-size: .8rem; margin: 1.25rem 0; }
+.lms-divider::before, .lms-divider::after { content: ""; flex: 1; height: 1px; background: #e5e9f0; }
+.validation-summary-valid { display: none; }

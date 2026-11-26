@@ -1,0 +1,50 @@
+using Lms.Modules.Organization.Application;
+using Lms.Modules.Organization.Domain;
+using Lms.SharedKernel.Abstractions;
+using Lms.SharedKernel.Security;
+using Lms.Web.Infrastructure;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Lms.Web.Pages.Admin;
+
+[HasPermission(Permissions.SettingsManage)]
+public sealed class SettingsModel(TenantService tenants, AuthService auth, ITenantSettings settings, IAuthenticationSchemeProvider schemes) : LmsPageModel
+{
+    private static readonly string[] EditableKeys =
+    [
+        SettingKeys.GamificationEnabled, SettingKeys.PointsLesson, SettingKeys.PointsCourse, SettingKeys.PointsExamPass, SettingKeys.PointsPerfectBonus,
+        SettingKeys.PointsPath, SettingKeys.CertificateSignerName, SettingKeys.CertificateSignerTitle,
+    ];
+
+    public Tenant? Tenant { get; private set; }
+    public Dictionary<string, string?> Values { get; } = [];
+    public List<string> SsoProviders { get; } = [];
+
+    public async Task OnGetAsync() => await LoadAsync();
+
+    public Task<IActionResult> OnPostProfileAsync(string name, string primaryColor, string timeZoneId, bool allowPasswordLogin, bool ssoAutoProvision, string? ssoEmailDomains) =>
+        RunAsync(() => tenants.UpdateProfileAsync(CurrentUser.TenantId!.Value, name, primaryColor, timeZoneId, allowPasswordLogin, ssoAutoProvision, ssoEmailDomains, Ct),
+            () => RedirectToPage(), "Đã lưu cấu hình.", LoadAsync);
+
+    public async Task<IActionResult> OnPostSettingsAsync(Dictionary<string, string?> values)
+    {
+        foreach (var key in EditableKeys)
+        {
+            if (!values.TryGetValue(key, out var v)) continue;
+            // Số không âm cho các khoá điểm
+            if (key.StartsWith("gamification.points") && (!int.TryParse(v, out var n) || n < 0)) v = "0";
+            await settings.SetAsync(key, v?.Trim(), Ct);
+        }
+        Flash = "Đã lưu cấu hình.";
+        return RedirectToPage();
+    }
+
+    private async Task LoadAsync()
+    {
+        Tenant = await auth.GetTenantAsync(CurrentUser.TenantId!.Value, Ct);
+        foreach (var key in EditableKeys) Values[key] = await settings.GetAsync(key, Ct);
+        foreach (var n in new[] { AuthSchemes.Microsoft, AuthSchemes.Google })
+            if (await schemes.GetSchemeAsync(n) is { } s) SsoProviders.Add(s.DisplayName ?? n);
+    }
+}

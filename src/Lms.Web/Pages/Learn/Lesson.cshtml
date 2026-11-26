@@ -1,0 +1,123 @@
+@page
+@model LessonModel
+@inject TenantTime Time
+@{
+    var m = Model.Player!;
+    var l = m.Lesson;
+    var d = m.Detail;
+    ViewData["Title"] = l.Title;
+    var done = m.Progress?.Status == EnrollmentStatus.Completed;
+    var videoSrc = l.FileKey is not null ? $"/files/lesson/{l.Id}" : l.MediaUrl;
+    var embed = LessonModel.EmbedUrl(l.MediaUrl);
+}
+<div class="lms-player" data-lesson="@l.Id" data-track="@(m.TrackProgress ? "1" : "0")">
+    <div class="lms-player-main">
+        <div class="d-flex align-items-start gap-2 mb-3">
+            <div class="flex-grow-1">
+                <div class="small text-muted"><a asp-page="/Learn/Course" asp-route-id="@d.Course.Id">@d.Course.Title</a></div>
+                <h1 class="h4 mb-0">@l.Title</h1>
+            </div>
+            <span class="lms-done-flag @(done ? "" : "d-none")" id="doneFlag"><i class="bi bi-check-circle-fill"></i> Đã hoàn thành</span>
+        </div>
+
+        @switch (l.Type)
+        {
+            case LessonType.Video:
+                if (embed is not null)
+                {
+                    <div class="ratio ratio-16x9 mb-3 lms-frame"><iframe src="@embed" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>
+                    <p class="small text-muted">Video nhúng từ dịch vụ ngoài — hệ thống không đo được thời lượng xem.</p>
+                }
+                else
+                {
+                    <video id="lessonVideo" class="w-100 rounded mb-3 bg-black" controls preload="metadata" src="@videoSrc"
+                           data-start="@(m.Progress?.PositionSeconds ?? 0)" data-min="@l.MinWatchPercent"></video>
+                    <div class="small text-muted mb-3">Xem tối thiểu @l.MinWatchPercent% video để hoàn thành bài. Đã xem: <strong id="videoPercent">@(m.Progress?.ProgressPercent ?? 0)%</strong></div>
+                }
+                break;
+            case LessonType.Document:
+                var isPdf = (l.FileName ?? "").EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+                if (isPdf) { <div class="lms-frame mb-3" style="height:75vh"><iframe src="/files/lesson/@l.Id" class="w-100 h-100 border-0"></iframe></div> }
+                <a class="btn btn-outline-primary mb-3" href="/files/lesson/@l.Id?download=true"><i class="bi bi-download me-1"></i>Tải tài liệu @l.FileName</a>
+                break;
+            case LessonType.Text:
+                <div class="card mb-3"><div class="card-body lms-prose">@l.Body</div></div>
+                break;
+            case LessonType.ExternalLink:
+                <div class="card mb-3"><div class="card-body">
+                    <p>Bài học ở trang ngoài. Mở liên kết, học xong quay lại bấm <strong>Hoàn thành</strong>.</p>
+                    <a class="btn btn-outline-primary" href="@l.ExternalUrl" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Mở liên kết</a>
+                </div></div>
+                break;
+            case LessonType.Package when m.Package is { } pkg:
+                var launch = $"/content/{pkg.Id}/{pkg.LaunchPath}";
+                if (pkg.Standard == PackageStandard.Xapi)
+                {
+                    var actor = System.Text.Json.JsonSerializer.Serialize(new { objectType = "Agent", name = Model.UserName, mbox = "mailto:" + Model.UserEmail });
+                    launch += (launch.Contains('?') ? "&" : "?") + $"endpoint={Uri.EscapeDataString(Model.BaseUrl + "/xapi/")}&auth=&actor={Uri.EscapeDataString(actor)}&registration={l.Id}&activity_id={Uri.EscapeDataString(pkg.ActivityId ?? "")}";
+                }
+                <div class="lms-frame mb-3" style="height:75vh"><iframe id="scormFrame" src="@launch" class="w-100 h-100 border-0" allowfullscreen></iframe></div>
+                <p class="small text-muted">@Labels.Of(pkg.Standard) · Bài tự hoàn thành khi gói báo đã học xong.</p>
+                break;
+            case LessonType.Exam when l.ExamId is { } examId:
+                <div class="card mb-3"><div class="card-body">
+                    <h2 class="h6">@Model.ExamTitle</h2>
+                    <p class="small text-muted mb-3">Bài thi tự hoàn thành khi bạn đạt điểm yêu cầu.</p>
+                    <a class="btn btn-primary" asp-page="/Learn/Exam" asp-route-id="@examId" asp-route-courseId="@d.Course.Id"><i class="bi bi-pencil-square me-1"></i>Vào thi</a>
+                </div></div>
+                break;
+            case LessonType.LiveSession:
+                <div class="card mb-3"><div class="card-body">
+                    @if (Model.Session is { } s)
+                    {
+                        <h2 class="h6">@s.Title</h2>
+                        <p class="small mb-2"><i class="bi bi-calendar-event me-1"></i>@Time.Format(s.StartAt) · @Labels.Minutes(s.DurationMinutes) · @Labels.Of(s.Provider)</p>
+                        @if (!string.IsNullOrEmpty(s.Location)) { <p class="small mb-2"><i class="bi bi-geo-alt me-1"></i>@s.Location</p> }
+                        @if (!string.IsNullOrEmpty(s.JoinUrl) && s.Status != SessionStatus.Cancelled) { <a class="btn btn-primary" href="@s.JoinUrl" target="_blank" rel="noopener"><i class="bi bi-camera-video me-1"></i>Tham gia lớp</a> }
+                        <p class="small text-muted mt-2 mb-0">Bài hoàn thành khi giảng viên điểm danh bạn có mặt.</p>
+                    }
+                    else { <p class="text-muted mb-0">Lớp học chưa được lên lịch.</p> }
+                </div></div>
+                break;
+            default:
+                <div class="alert alert-warning">Bài giảng chưa có nội dung.</div>
+                break;
+        }
+
+        <div class="d-flex flex-wrap gap-2 align-items-center border-top pt-3">
+            @if (m.PreviousLessonId is { } prev) { <a class="btn btn-outline-secondary" asp-route-courseId="@d.Course.Id" asp-route-lessonId="@prev"><i class="bi bi-chevron-left"></i> Bài trước</a> }
+            @if (m.TrackProgress && !done && Model.CanMarkComplete)
+            {
+                <form method="post" asp-page-handler="Complete" asp-route-courseId="@d.Course.Id" asp-route-lessonId="@l.Id"><button class="btn btn-success"><i class="bi bi-check2 me-1"></i>Hoàn thành bài học</button></form>
+            }
+            @if (m.NextLessonId is { } next) { <a class="btn btn-primary ms-auto" asp-route-courseId="@d.Course.Id" asp-route-lessonId="@next">Bài tiếp <i class="bi bi-chevron-right"></i></a> }
+            @if (!m.TrackProgress) { <span class="small text-muted ms-2">Bạn đang xem thử / xem với quyền quản lý — tiến độ không được ghi nhận.</span> }
+        </div>
+    </div>
+    <aside class="lms-player-outline">
+        <div class="fw-semibold mb-2">Nội dung</div>
+        @if (d.Enrollment is { } en) { <div class="progress mb-3" style="height:6px"><div class="progress-bar" style="width:@(en.ProgressPercent)%"></div></div> }
+        @foreach (var s in d.Sections)
+        {
+            <div class="small text-uppercase text-muted mt-3 mb-1">@s.Title</div>
+            @foreach (var x in s.Lessons)
+            {
+                var cls = x.Id == l.Id ? "active" : "";
+                if (x.Unlocked)
+                {
+                    <a class="lms-outline-item @cls" asp-route-courseId="@d.Course.Id" asp-route-lessonId="@x.Id">
+                        <i class="bi bi-@(x.Status == EnrollmentStatus.Completed ? "check-circle-fill text-success" : Labels.Icon(x.Type))"></i><span>@x.Title</span></a>
+                }
+                else { <span class="lms-outline-item text-muted"><i class="bi bi-lock"></i><span>@x.Title</span></span> }
+            }
+        }
+    </aside>
+</div>
+@section Scripts {
+    @if (l.Type == LessonType.Package && m.Package is { Standard: not PackageStandard.Xapi } p)
+    {
+        <script>window.LMS_SCORM = { lessonId: "@l.Id", version: "@(p.Standard == PackageStandard.Scorm12 ? "1.2" : "2004")", data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ScormData)), learnerId: "@Model.UserIdText", learnerName: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.UserName)), track: @(m.TrackProgress ? "true" : "false") };</script>
+        <script src="~/js/scorm-api.js" asp-append-version="true"></script>
+    }
+    <script src="~/js/player.js" asp-append-version="true"></script>
+}

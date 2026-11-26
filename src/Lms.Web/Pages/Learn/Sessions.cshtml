@@ -1,0 +1,21 @@
+@page
+@model SessionsModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Lớp học trực tuyến"; }
+<div class="lms-page-header"><h1>Lớp học trực tuyến của tôi</h1></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Lớp</th><th>Thời gian</th><th>Hình thức</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>
+    @if (Model.Items.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">Bạn chưa được mời vào lớp nào.</td></tr> }
+    @foreach (var s in Model.Items)
+    {
+        <tr>
+            <td><div class="fw-medium">@s.Session.Title</div><div class="small text-muted">@s.CourseTitle</div></td>
+            <td class="small">@Time.Format(s.Session.StartAt)<br />@Labels.Minutes(s.Session.DurationMinutes)</td>
+            <td class="small">@Labels.Of(s.Session.Provider)@(s.Session.Location is { Length: > 0 } loc ? " · " + loc : "")</td>
+            <td>@(s.Attended ? Labels.Badge("Đã tham dự", "success") : Labels.Badge(Labels.Of(s.Session.Status), s.Session.Status == SessionStatus.Scheduled ? "primary" : "secondary"))</td>
+            <td class="text-end">@if (s.Session.Status == SessionStatus.Scheduled && !string.IsNullOrEmpty(s.Session.JoinUrl)) { <a class="btn btn-sm btn-primary" href="@s.Session.JoinUrl" target="_blank" rel="noopener">Tham gia</a> }</td>
+        </tr>
+    }
+    </tbody>
+</table></div></div>

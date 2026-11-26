@@ -1,0 +1,26 @@
+@page
+@model PackagesModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Gói SCORM / xAPI"; }
+<div class="lms-page-header"><div><h1>Gói SCORM / xAPI</h1><p class="text-muted mb-0">Nội dung e-learning đóng gói từ Articulate, iSpring, Adobe Captivate...</p></div></div>
+<div class="card mb-4"><div class="card-body">
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label">File .zip</label><input class="form-control" type="file" name="file" accept=".zip" required /></div>
+        <div class="col-md-5"><label class="form-label">Tên hiển thị (để trống = lấy từ manifest)</label><input class="form-control" name="title" /></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-upload me-1"></i>Tải lên</button></div>
+    </form>
+    <div class="form-text">Hỗ trợ SCORM 1.2, SCORM 2004 (imsmanifest.xml) và xAPI/Tin Can (tincan.xml). Sau khi tải lên, tạo bài giảng loại "SCORM / xAPI" và chọn gói.</div>
+</div></div>
+<div class="card"><table class="table align-middle mb-0">
+    <thead><tr><th>Tên</th><th>Chuẩn</th><th>File khởi chạy</th><th>Dung lượng</th><th>Tải lên</th><th></th></tr></thead>
+    <tbody>
+    @if (Model.Items.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">Chưa có gói nào.</td></tr> }
+    @foreach (var p in Model.Items)
+    {
+        <tr><td class="fw-medium">@p.Title<div class="small text-muted">@p.OriginalFileName</div></td><td>@Labels.Of(p.Standard)</td>
+            <td class="small text-break"><a href="/content/@p.Id/@p.LaunchPath" target="_blank">@p.LaunchPath</a></td>
+            <td class="small">@((p.SizeBytes / 1024.0 / 1024).ToString("0.#")) MB</td><td class="small">@Time.Date(p.CreatedAt)</td>
+            <td><form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" onsubmit="return confirm('Xoá gói?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+    }
+    </tbody>
+</table></div>

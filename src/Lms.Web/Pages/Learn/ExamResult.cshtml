@@ -1,0 +1,52 @@
+@page
+@model ExamResultModel
+@inject TenantTime Time
+@{ var r = Model.Result!; ViewData["Title"] = "Kết quả: " + r.Exam.Title; }
+<div class="row justify-content-center"><div class="col-lg-8">
+    <div class="card mb-4"><div class="card-body p-4 text-center">
+        <div class="small text-muted mb-1">@r.Exam.Title · lần @r.Attempt.AttemptNo · nộp lúc @Time.Format(r.Attempt.SubmittedAt)</div>
+        @if (r.Attempt.Status == AttemptStatus.PendingReview)
+        {
+            <div class="display-6 my-3"><i class="bi bi-hourglass-split text-warning"></i></div>
+            <h1 class="h4">Đang chờ chấm tự luận</h1>
+            <p class="text-muted">Bạn sẽ nhận thông báo khi có kết quả.</p>
+        }
+        else if (r.ShowScore)
+        {
+            <div class="lms-score @(r.Attempt.Passed ? "pass" : "fail")">@r.Attempt.ScorePercent.ToString("0.##")%</div>
+            <h1 class="h4">@(r.Attempt.Passed ? "Chúc mừng, bạn đã đạt!" : "Chưa đạt")</h1>
+            <p class="text-muted mb-0">@r.Attempt.Score.ToString("0.##")/@r.Attempt.MaxScore.ToString("0.##") điểm · Điểm đạt @r.Exam.PassScorePercent.ToString("0.#")%</p>
+        }
+        else { <h1 class="h5 my-3">Đã nộp bài. Kết quả sẽ được công bố sau.</h1> }
+        <div class="mt-3 d-flex justify-content-center gap-2">
+            @if (Model.CourseId is { } cid) { <a class="btn btn-primary" asp-page="/Learn/Course" asp-route-id="@cid">Về khoá học</a> }
+            <a class="btn btn-outline-secondary" asp-page="/Learn/Exam" asp-route-id="@r.Exam.Id" asp-route-courseId="@Model.CourseId">Thông tin bài thi</a>
+        </div>
+    </div></div>
+    @if (r.ShowDetails)
+    {
+        foreach (var q in r.Questions)
+        {
+            <div class="card mb-3 @(q.IsCorrect == true ? "border-success" : q.IsCorrect == false ? "border-danger" : "border-warning")"><div class="card-body">
+                <div class="d-flex justify-content-between mb-2"><span class="badge text-bg-light border">Câu @q.Number</span><span class="small">@(q.Awarded?.ToString("0.##") ?? "?")/@q.Points.ToString("0.##") điểm</span></div>
+                <div class="mb-2 lms-prose">@q.Text</div>
+                @if (q.Type is QuestionType.Essay or QuestionType.FillBlank)
+                {
+                    <div class="small text-muted">Trả lời của bạn:</div><div class="lms-prose border rounded p-2 mb-2">@(q.TextAnswer ?? "(bỏ trống)")</div>
+                    @if (q.Type == QuestionType.FillBlank) { <div class="small">Đáp án chấp nhận: @string.Join(" / ", q.Options.Select(o => o.Text))</div> }
+                }
+                else
+                {
+                    foreach (var o in q.Options)
+                    {
+                        <div class="small py-1 @(o.Correct ? "text-success fw-semibold" : o.Selected ? "text-danger" : "")">
+                            <i class="bi bi-@(o.Selected ? "check-square" : "square")"></i> @o.Text @if (o.Correct) { <i class="bi bi-check2"></i> }
+                        </div>
+                    }
+                }
+                @if (!string.IsNullOrEmpty(q.Explanation)) { <div class="small text-muted mt-2"><i class="bi bi-lightbulb me-1"></i>@q.Explanation</div> }
+                @if (!string.IsNullOrEmpty(q.GraderComment)) { <div class="small mt-2"><i class="bi bi-chat-left-text me-1"></i>Nhận xét: @q.GraderComment</div> }
+            </div></div>
+        }
+    }
+</div></div>

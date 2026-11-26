@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module Học tập: danh mục, khoá học, chương/bài, lộ trình, ghi danh, tiến độ, SCORM/xAPI -->
+  <ItemGroup>
+    <ProjectReference Include="..\Lms.SharedKernel\Lms.SharedKernel.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Organization\Lms.Modules.Organization.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <InternalsVisibleTo Include="Lms.UnitTests" />
+  </ItemGroup>
+</Project>

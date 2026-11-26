@@ -1,0 +1,60 @@
+using Lms.Infrastructure.Context;
+using Lms.Infrastructure.Email;
+using Lms.Infrastructure.Events;
+using Lms.Infrastructure.Jobs;
+using Lms.Infrastructure.Meetings;
+using Lms.Infrastructure.Pdf;
+using Lms.Infrastructure.Persistence;
+using Lms.Infrastructure.Security;
+using Lms.Infrastructure.Storage;
+using Lms.Modules.Assessment;
+using Lms.Modules.Assessment.Application;
+using Lms.Modules.Engagement;
+using Lms.Modules.Learning;
+using Lms.Modules.Organization;
+using Lms.Modules.Training;
+using Lms.Modules.Training.Application;
+using Lms.SharedKernel.Abstractions;
+using Lms.SharedKernel.Events;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Lms.Infrastructure;
+
+public static class DependencyInjection
+{
+    /// <summary>Đăng ký toàn bộ module + hạ tầng. Web chỉ cần gọi một dòng này.</summary>
+    public static IServiceCollection AddLms(this IServiceCollection services, IConfiguration config)
+    {
+        var conn = config.GetConnectionString("Default") ?? throw new InvalidOperationException("Thiếu ConnectionStrings:Default.");
+
+        services.AddScoped<RequestContext>();
+        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<RequestContext>());
+        services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<RequestContext>());
+
+        services.AddDbContext<LmsDbContext>(o => o.UseNpgsql(conn, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "public")));
+        services.AddScoped<DbContext>(sp => sp.GetRequiredService<LmsDbContext>());
+
+        services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
+        services.AddSingleton<IAppUrls, AppUrls>();
+        services.AddSingleton<ICertificateRenderer, CertificatePdfRenderer>();
+        services.AddScoped<IEventBus, InProcessEventBus>();
+        services.AddScoped<AuditQueryService>();
+
+        services.AddHttpClient("zoom", c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHttpClient("graph", c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<IVirtualMeetingProvider, ManualMeetingProvider>();
+        services.AddScoped<IVirtualMeetingProvider, ZoomMeetingProvider>();
+        services.AddScoped<IVirtualMeetingProvider, TeamsMeetingProvider>();
+
+        services.AddOrganizationModule().AddLearningModule().AddAssessmentModule().AddTrainingModule().AddEngagementModule();
+
+        services.AddSingleton<LmsBackgroundWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<LmsBackgroundWorker>());
+        return services;
+    }
+}

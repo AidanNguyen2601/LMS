@@ -1,0 +1,207 @@
+using System.Threading.RateLimiting;
+using Lms.Infrastructure.Persistence;
+using Lms.SharedKernel.Errors;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+namespace Lms.Web.Infrastructure;
+
+public static class AuthSchemes
+{
+    public const string Smart = "lms";            // tự chọn Cookie hay Bearer theo request
+    public const string Cookie = "lms.cookie";    // giao diện web
+    public const string Bearer = "lms.bearer";    // app mobile / tích hợp (/api/v1/auth/token)
+    public const string External = "lms.external"; // cookie tạm khi đăng nhập SSO
+    public const string Microsoft = "microsoft";
+    public const string Google = "google";
+}
+
+public static class WebSetup
+{
+    public static IServiceCollection AddLmsWeb(this IServiceCollection services, IConfiguration config, IWebHostEnvironment env)
+    {
+        services.AddHttpContextAccessor();
+        services.AddMemoryCache();
+        services.AddScoped<TenantTime>();
+        services.AddSingleton<UserContextCache>();
+        services.AddSingleton<ContentAccessCache>();
+
+        // Khoá mã hoá cookie lưu trên volume → build lại container không bị đăng xuất
+        var keysPath = config["DataProtection:KeysPath"] is { Length: > 0 } k ? k : "data/keys";
+        services.AddDataProtection().SetApplicationName("EnterpriseLms")
+            .PersistKeysToFileSystem(new DirectoryInfo(Path.IsPathRooted(keysPath) ? keysPath : Path.Combine(env.ContentRootPath, keysPath)));
+
+        var auth = services.AddAuthentication(o =>
+            {
+                o.DefaultScheme = AuthSchemes.Smart;
+                o.DefaultChallengeScheme = AuthSchemes.Smart;
+            })
+            .AddPolicyScheme(AuthSchemes.Smart, "Cookie hoặc Bearer", o => o.ForwardDefaultSelector = ctx =>
+                ctx.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? AuthSchemes.Bearer : AuthSchemes.Cookie)
+            .AddCookie(AuthSchemes.Cookie, o =>
+            {
+                o.Cookie.Name = "lms.auth";
+                o.Cookie.HttpOnly = true;
+                o.Cookie.SameSite = SameSiteMode.Lax;
+                o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                o.LoginPath = "/Account/Login";
+                o.LogoutPath = "/Account/Logout";
+                o.AccessDeniedPath = "/Account/AccessDenied";
+                o.ExpireTimeSpan = TimeSpan.FromHours(10);
+                o.SlidingExpiration = true;
+                o.Events.OnRedirectToLogin = ctx => ApiAware(ctx, StatusCodes.Status401Unauthorized);
+                o.Events.OnRedirectToAccessDenied = ctx => ApiAware(ctx, StatusCodes.Status403Forbidden);
+            })
+            .AddBearerToken(AuthSchemes.Bearer, o =>
+            {
+                o.BearerTokenExpiration = TimeSpan.FromHours(1);
+                o.RefreshTokenExpiration = TimeSpan.FromDays(14);
+            })
+            .AddCookie(AuthSchemes.External, o =>
+            {
+                o.Cookie.Name = "lms.external";
+                o.ExpireTimeSpan = TimeSpan.FromMinutes(10);
+            });
+
+        // SSO: Microsoft Entra ID (Azure AD) và Google qua OpenID Connect — bật khi có ClientId
+        if (config["Sso:Microsoft:ClientId"] is { Length: > 0 } msId)
+            auth.AddOpenIdConnect(AuthSchemes.Microsoft, "Microsoft", o =>
+            {
+                o.SignInScheme = AuthSchemes.External;
+                o.Authority = config["Sso:Microsoft:Authority"] is { Length: > 0 } a ? a : "https://login.microsoftonline.com/organizations/v2.0";
+                o.ClientId = msId;
+                o.ClientSecret = config["Sso:Microsoft:ClientSecret"];
+                o.ResponseType = "code";
+                o.CallbackPath = "/signin-microsoft";
+                o.Scope.Add("email");
+                o.Scope.Add("profile");
+                o.MapInboundClaims = false;
+                // Ứng dụng multi-tenant (organizations): issuer thay đổi theo tenant Entra → kiểm tra tên miền email ở AuthService
+                o.TokenValidationParameters.ValidateIssuer = false;
+            });
+        if (config["Sso:Google:ClientId"] is { Length: > 0 } gId)
+            auth.AddOpenIdConnect(AuthSchemes.Google, "Google", o =>
+            {
+                o.SignInScheme = AuthSchemes.External;
+                o.Authority = "https://accounts.google.com";
+                o.ClientId = gId;
+                o.ClientSecret = config["Sso:Google:ClientSecret"];
+                o.ResponseType = "code";
+                o.CallbackPath = "/signin-google";
+                o.Scope.Add("email");
+                o.Scope.Add("profile");
+                o.MapInboundClaims = false;
+            });
+
+        services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+        services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+        services.AddAuthorization();
+
+        services.AddRazorPages(o =>
+        {
+            o.Conventions.AuthorizeFolder("/");
+            foreach (var page in new[] { "/Account/Login", "/Account/ExternalCallback", "/Account/AccessDenied", "/Verify", "/Error" })
+                o.Conventions.AllowAnonymousToPage(page);
+        });
+        services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");
+
+        services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+        });
+        services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 2L * 1024 * 1024 * 1024);
+        services.Configure<Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions>(o => o.Limits.MaxRequestBodySize = 2L * 1024 * 1024 * 1024);
+        services.Configure<ForwardedHeadersOptions>(o =>
+        {
+            o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+            o.KnownIPNetworks.Clear();
+            o.KnownProxies.Clear();
+        });
+        services.AddProblemDetails();
+        services.AddOpenApi();
+        services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+        return services;
+    }
+
+    private static Task ApiAware(Microsoft.AspNetCore.Authentication.RedirectContext<CookieAuthenticationOptions> ctx, int status)
+    {
+        if (IsApi(ctx.Request)) { ctx.Response.StatusCode = status; return Task.CompletedTask; }
+        ctx.Response.Redirect(ctx.RedirectUri);
+        return Task.CompletedTask;
+    }
+
+    public static bool IsApi(HttpRequest r) => r.Path.StartsWithSegments("/api") || r.Path.StartsWithSegments("/xapi");
+
+    public static WebApplication UseLmsPipeline(this WebApplication app)
+    {
+        app.UseForwardedHeaders();
+        app.UseExceptionHandler(errorApp => errorApp.Run(HandleErrorAsync));
+        if (!app.Environment.IsDevelopment()) app.UseHsts();
+        app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
+        app.UseMiddleware<SecurityHeadersMiddleware>();
+        app.UseStaticFiles();
+        app.UseRouting();
+        app.UseRateLimiter();
+        app.UseAuthentication();
+        app.UseMiddleware<UserContextMiddleware>();
+        app.UseAuthorization();
+        app.MapHealthChecks("/health");
+        app.MapOpenApi();
+        return app;
+    }
+
+    /// <summary>Lỗi nghiệp vụ → ProblemDetails (API) hoặc trang lỗi (giao diện).</summary>
+    private static async Task HandleErrorAsync(HttpContext ctx)
+    {
+        var ex = ctx.Features.Get<IExceptionHandlerFeature>()?.Error;
+        var (status, title) = ex switch
+        {
+            NotFoundException => (404, ex.Message),
+            ForbiddenException => (403, ex.Message),
+            ValidationException => (400, ex.Message),
+            AppException => (400, ex.Message),
+            _ => (500, "Đã có lỗi xảy ra. Vui lòng thử lại hoặc liên hệ quản trị viên."),
+        };
+        ctx.Response.StatusCode = status;
+        if (IsApi(ctx.Request))
+        {
+            var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails { Status = status, Title = title };
+            if (ex is ValidationException v) problem.Extensions["errors"] = v.Errors;
+            await ctx.Response.WriteAsJsonAsync(problem);
+            return;
+        }
+        ctx.Response.Redirect($"/Error?code={status}&message={Uri.EscapeDataString(title)}");
+    }
+}
+
+/// <summary>Header bảo mật cơ bản. frame-ancestors 'self' để trình phát SCORM (iframe cùng origin) chạy được.</summary>
+public sealed class SecurityHeadersMiddleware(RequestDelegate next)
+{
+    public Task InvokeAsync(HttpContext ctx)
+    {
+        var h = ctx.Response.Headers;
+        h["X-Content-Type-Options"] = "nosniff";
+        h["X-Frame-Options"] = "SAMEORIGIN";
+        h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+        if (!ctx.Request.Path.StartsWithSegments("/content"))
+            h["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; " +
+                                           "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'self'; form-action 'self' https:";
+        return next(ctx);
+    }
+}
+
+public sealed class DatabaseHealthCheck(LmsDbContext db) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default) =>
+        await db.Database.CanConnectAsync(ct) ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy("Không kết nối được PostgreSQL");
+}

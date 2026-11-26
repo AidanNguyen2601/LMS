@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module Tương tác: điểm thưởng, huy hiệu, bảng xếp hạng, thông báo trong ứng dụng + email -->
+  <ItemGroup>
+    <ProjectReference Include="..\Lms.SharedKernel\Lms.SharedKernel.csproj" />
+    <ProjectReference Include="..\Lms.Modules.Organization\Lms.Modules.Organization.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+</Project>

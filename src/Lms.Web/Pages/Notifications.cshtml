@@ -1,0 +1,26 @@
+@page
+@model NotificationsModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Thông báo"; }
+<div class="lms-page-header">
+    <h1>Thông báo</h1>
+    <form method="post" asp-page-handler="ReadAll"><button class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2-all me-1"></i>Đánh dấu đã đọc tất cả</button></form>
+</div>
+<div class="card"><div class="list-group list-group-flush">
+    @if (Model.Items.Count == 0) { <div class="p-4 text-center text-muted">Chưa có thông báo.</div> }
+    @foreach (var n in Model.Items)
+    {
+        <div class="list-group-item d-flex gap-3 @(n.IsRead ? "" : "lms-unread")">
+            <i class="bi bi-@(n.IsRead ? "envelope-open" : "envelope-fill") text-muted mt-1"></i>
+            <div class="flex-grow-1">
+                <div class="fw-medium">@n.Title</div>
+                <div class="small">@n.Message</div>
+                <div class="small text-muted">@Time.Format(n.CreatedAt)</div>
+            </div>
+            @if (n.Link is not null && n.Link.StartsWith('/'))
+            {
+                <form method="post" asp-page-handler="Open" asp-route-id="@n.Id"><button class="btn btn-sm btn-outline-primary">Mở</button></form>
+            }
+        </div>
+    }
+</div></div>

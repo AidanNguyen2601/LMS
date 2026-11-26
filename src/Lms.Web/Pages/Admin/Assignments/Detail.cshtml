@@ -1,0 +1,49 @@
+@page
+@model DetailModel
+@inject TenantTime Time
+@{ var a = Model.Assignment!; ViewData["Title"] = a.Title; var rows = Model.FilteredRows; }
+<div class="small text-muted mb-1"><a asp-page="Index">Giao đào tạo</a></div>
+<div class="lms-page-header">
+    <div><h1>@a.Title</h1><div class="small text-muted">@Model.TargetName · @Labels.Of(a.DueMode)@(a.DueMode == DueMode.DaysAfterAssigned ? $" ({a.DueDays} ngày)" : a.DueMode == DueMode.FixedDate ? $" ({Time.Date(a.DueDate)})" : "")@(a.RecurrenceMonths is { } m ? $" · đào tạo lại {m} tháng" : "") · @Labels.Badge(a.Status)</div></div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="post" asp-page-handler="Sync" asp-route-id="@a.Id"><button class="btn btn-success" disabled="@(a.Status != AssignmentStatus.Active)"><i class="bi bi-arrow-repeat me-1"></i>Đồng bộ đối tượng</button></form>
+        <a class="btn btn-outline-secondary" asp-page="Edit" asp-route-id="@a.Id"><i class="bi bi-pencil me-1"></i>Sửa</a>
+        <form method="post" asp-page-handler="Status" asp-route-id="@a.Id">
+            @if (a.Status == AssignmentStatus.Active) { <button class="btn btn-outline-warning" name="status" value="Paused">Tạm dừng</button> }
+            else { <button class="btn btn-outline-success" name="status" value="Active">Kích hoạt</button> }
+            <button class="btn btn-outline-secondary" name="status" value="Archived">Lưu trữ</button>
+        </form>
+        <a class="btn btn-outline-secondary" asp-page-handler="Csv" asp-route-id="@a.Id"><i class="bi bi-filetype-csv"></i></a>
+    </div>
+</div>
+<div class="row g-3 mb-3">
+    @foreach (var (label, state, tone) in new[] { ("Hoàn thành đúng hạn", ComplianceState.CompletedOnTime, "success"), ("Hoàn thành trễ", ComplianceState.CompletedLate, "info"), ("Đang học", ComplianceState.InProgress, "primary"), ("Chưa học", ComplianceState.NotStarted, "secondary"), ("Quá hạn", ComplianceState.Overdue, "danger"), ("Miễn", ComplianceState.Exempt, "light") })
+    {
+        <div class="col-6 col-md-4 col-xl-2"><a class="lms-mini-stat text-decoration-none d-block border-@tone" asp-route-id="@a.Id" asp-route-state="@(Model.State == state ? null : state)">
+            <div>@Model.Rows.Count(r => r.State == state)</div><small>@label</small></a></div>
+    }
+</div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Nhân viên</th><th>Phòng ban</th><th>Giao</th><th>Hạn</th><th>Tiến độ</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>
+    @if (rows.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">Chưa có người được giao. Bấm "Đồng bộ đối tượng".</td></tr> }
+    @foreach (var r in rows)
+    {
+        <tr><td><div class="fw-medium">@r.FullName</div><div class="small text-muted">@r.Email @(r.Cycle > 1 ? $"· chu kỳ {r.Cycle}" : "")</div></td><td class="small">@r.Department</td>
+            <td class="small">@Time.Date(r.AssignedAt)</td><td class="small">@Time.Date(r.DueAt)</td><td>@r.ProgressPercent%</td>
+            <td>@Labels.Badge(r.State)@if (r.ExemptReason is not null) { <div class="small text-muted">@r.ExemptReason</div> }</td>
+            <td class="text-end">
+                @if (r.State is not (ComplianceState.CompletedOnTime or ComplianceState.CompletedLate))
+                {
+                    <div class="dropdown"><button class="btn btn-sm btn-light" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
+                        <div class="dropdown-menu dropdown-menu-end p-3" style="min-width:280px">
+                            <form method="post" asp-page-handler="Extend" asp-route-id="@a.Id" asp-route-targetId="@r.TargetId" class="d-flex gap-2 mb-2">
+                                <input class="form-control form-control-sm" type="date" name="due" required /><button class="btn btn-sm btn-outline-primary text-nowrap">Gia hạn</button></form>
+                            <form method="post" asp-page-handler="Exempt" asp-route-id="@a.Id" asp-route-targetId="@r.TargetId" class="d-flex gap-2">
+                                <input class="form-control form-control-sm" name="reason" placeholder="Lý do miễn" required /><button class="btn btn-sm btn-outline-secondary">Miễn</button></form>
+                        </div></div>
+                }
+            </td></tr>
+    }
+    </tbody>
+</table></div></div>

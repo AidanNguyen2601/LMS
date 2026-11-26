@@ -1,0 +1,77 @@
+# LMS Doanh nghiệp — chạy: docker compose up --build -d   → mở http://127.0.0.1:8090
+name: lms
+
+services:
+  db:
+    image: postgres:17
+    container_name: lms-db
+    environment:
+      POSTGRES_DB: lms
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong file .env}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "127.0.0.1:5432:5432"   # chỉ mở trên máy bạn (pgAdmin/DBeaver kết nối 127.0.0.1:5432)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms -d lms"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Hộp thư giả cho môi trường phát triển: mọi email hệ thống gửi đều hiện ở http://127.0.0.1:8025
+  mail:
+    image: axllent/mailpit:latest
+    container_name: lms-mail
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  web:
+    build: .
+    container_name: lms-web
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      TZ: Asia/Ho_Chi_Minh
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=lms;Username=lms;Password=${POSTGRES_PASSWORD}"
+      App__BaseUrl: ${APP_BASE_URL:-http://127.0.0.1:8090}
+      App__Name: ${APP_NAME:-LMS Doanh nghiệp}
+      # Tài khoản quản trị nền tảng + dữ liệu demo (chỉ tạo khi database trống)
+      Seed__PlatformAdminEmail: ${PLATFORM_ADMIN_EMAIL:-admin@lms.local}
+      Seed__PlatformAdminPassword: ${PLATFORM_ADMIN_PASSWORD:?Thiếu PLATFORM_ADMIN_PASSWORD trong file .env}
+      Seed__DemoData: ${SEED_DEMO_DATA:-true}
+      Seed__DemoPassword: ${DEMO_PASSWORD:-Demo@2026}
+      # Email: mặc định gửi vào Mailpit. Production: đổi sang SMTP thật (Gmail/Office 365)
+      Email__Host: ${SMTP_HOST:-mail}
+      Email__Port: ${SMTP_PORT:-1025}
+      Email__User: ${SMTP_USER:-}
+      Email__Password: ${SMTP_PASSWORD:-}
+      Email__From: ${SMTP_FROM:-no-reply@lms.local}
+      Email__EnableSsl: ${SMTP_SSL:-false}
+      # SSO (để trống = tắt)
+      Sso__Microsoft__ClientId: ${SSO_MICROSOFT_CLIENT_ID:-}
+      Sso__Microsoft__ClientSecret: ${SSO_MICROSOFT_CLIENT_SECRET:-}
+      Sso__Google__ClientId: ${SSO_GOOGLE_CLIENT_ID:-}
+      Sso__Google__ClientSecret: ${SSO_GOOGLE_CLIENT_SECRET:-}
+      # Lớp học trực tuyến (để trống = chỉ dán link thủ công)
+      Zoom__AccountId: ${ZOOM_ACCOUNT_ID:-}
+      Zoom__ClientId: ${ZOOM_CLIENT_ID:-}
+      Zoom__ClientSecret: ${ZOOM_CLIENT_SECRET:-}
+      Teams__TenantId: ${TEAMS_TENANT_ID:-}
+      Teams__ClientId: ${TEAMS_CLIENT_ID:-}
+      Teams__ClientSecret: ${TEAMS_CLIENT_SECRET:-}
+      Teams__OrganizerUserId: ${TEAMS_ORGANIZER_USER_ID:-}
+      Jobs__IntervalSeconds: ${JOBS_INTERVAL_SECONDS:-120}
+    volumes:
+      - files:/data/files   # video, tài liệu, gói SCORM
+      - keys:/data/keys     # khoá mã hoá cookie (build lại không bị đăng xuất)
+    ports:
+      - "127.0.0.1:8090:8080"
+
+volumes:
+  pgdata:
+  files:
+  keys:

@@ -1,0 +1,70 @@
+using Lms.Modules.Learning.Application;
+using Lms.Modules.Organization.Application;
+using Lms.Modules.Training.Application;
+using Lms.Modules.Training.Domain;
+using Lms.SharedKernel.Security;
+using Lms.Web.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Lms.Web.Pages.Admin.Sessions;
+
+[HasPermission(Permissions.SessionsManage)]
+public sealed class EditModel(SessionService sessions, CourseAdminService courses, UserService users) : LmsPageModel
+{
+    public VirtualSession? Session { get; private set; }
+    public List<AttendeeRow> Attendees { get; private set; } = [];
+    public List<LookupItem> Courses { get; private set; } = [];
+    public List<LookupItem> Users { get; private set; } = [];
+    public IReadOnlyList<SessionProvider> Providers => sessions.AvailableProviders;
+    public DateTime DefaultStart => DateTime.UtcNow.Date.AddDays(1).AddHours(2);
+    [BindProperty] public SessionInput Input { get; set; } = new();
+    [BindProperty] public DateTime StartLocal { get; set; }
+
+    public async Task OnGetAsync(Guid? id)
+    {
+        await LoadAsync(id);
+        if (Session is { } s)
+            Input = new SessionInput
+            {
+                Title = s.Title, Description = s.Description, CourseId = s.CourseId, Provider = s.Provider, StartAtUtc = s.StartAt, DurationMinutes = s.DurationMinutes,
+                JoinUrl = s.JoinUrl, Location = s.Location, InstructorId = s.InstructorId, Capacity = s.Capacity,
+            };
+    }
+
+    public async Task<IActionResult> OnPostSaveAsync(Guid? id)
+    {
+        Input.StartAtUtc = Time.ToUtc(StartLocal);
+        VirtualSession? saved = null;
+        return await RunAsync(async () => saved = await sessions.SaveAsync(id, Input, Ct), () => RedirectToPage(new { id = saved!.Id }), "Đã lưu lớp học.", () => LoadAsync(id));
+    }
+
+    public Task<IActionResult> OnPostCancelAsync(Guid id) =>
+        RunAndRedirectAsync(() => sessions.CancelAsync(id, Ct), "Đã huỷ lớp.", () => RedirectToPage(new { id }));
+
+    public Task<IActionResult> OnPostAddAttendeesAsync(Guid id, List<Guid> userIds) =>
+        RunAndRedirectAsync(() => sessions.AddAttendeesAsync(id, userIds, Ct), "Đã thêm học viên.", () => RedirectToPage(new { id }));
+
+    public async Task<IActionResult> OnPostInviteCourseAsync(Guid id)
+    {
+        try { Flash = $"Đã mời {await sessions.InviteCourseEnrolleesAsync(id, Ct)} học viên."; }
+        catch (Lms.SharedKernel.Errors.AppException ex) { FlashError = ex.Message; }
+        return RedirectToPage(new { id });
+    }
+
+    public Task<IActionResult> OnPostRemoveAttendeeAsync(Guid id, Guid userId) =>
+        RunAndRedirectAsync(() => sessions.RemoveAttendeeAsync(id, userId, Ct), "Đã bỏ học viên khỏi lớp.", () => RedirectToPage(new { id }));
+
+    public Task<IActionResult> OnPostAttendanceAsync(Guid id, List<Guid> present) =>
+        RunAndRedirectAsync(() => sessions.MarkAttendanceAsync(id, present, Ct), "Đã lưu điểm danh.", () => RedirectToPage(new { id }));
+
+    private async Task LoadAsync(Guid? id)
+    {
+        Courses = await courses.LookupAsync(false, Ct);
+        Users = await users.LookupAsync(Ct);
+        if (id is { } sid)
+        {
+            Session = await sessions.GetAsync(sid, Ct);
+            Attendees = await sessions.AttendeesAsync(sid, Ct);
+        }
+    }
+}

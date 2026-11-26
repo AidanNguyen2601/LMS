@@ -1,0 +1,103 @@
+using Lms.SharedKernel.Domain;
+
+namespace Lms.Modules.Organization.Domain;
+
+/// <summary>Một doanh nghiệp dùng hệ thống. Không phải ITenantEntity (chính nó là tenant).</summary>
+public sealed class Tenant : Entity
+{
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+    /// <summary>Tên miền riêng, VD: hoc.congty.vn → tự chọn tenant khi đăng nhập.</summary>
+    public string? Hostname { get; set; }
+    public string TimeZoneId { get; set; } = "Asia/Ho_Chi_Minh";
+    public string PrimaryColor { get; set; } = "#0f6cbd";
+    public string? LogoKey { get; set; }
+    public bool AllowPasswordLogin { get; set; } = true;
+    /// <summary>Tự tạo tài khoản khi nhân viên đăng nhập SSO lần đầu.</summary>
+    public bool SsoAutoProvision { get; set; }
+    /// <summary>Tên miền email được phép SSO, cách nhau dấu phẩy: "congty.vn,congty.com".</summary>
+    public string? SsoEmailDomains { get; set; }
+    public int? MaxUsers { get; set; }
+    /// <summary>Tenant hệ thống chứa tài khoản quản trị nền tảng.</summary>
+    public bool IsPlatform { get; set; }
+
+    public IEnumerable<string> EmailDomains =>
+        (SsoEmailDomains ?? "").Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim().ToLowerInvariant());
+}
+
+public enum UserStatus { Active = 1, Inactive = 2 }
+
+public sealed class User : TenantEntity
+{
+    public string Email { get; set; } = "";
+    public string NormalizedEmail { get; set; } = "";
+    public string FullName { get; set; } = "";
+    public string? EmployeeCode { get; set; }
+    public string? Phone { get; set; }
+    public string? PasswordHash { get; set; }
+    public Guid? DepartmentId { get; set; }
+    public Department? Department { get; set; }
+    public Guid? JobTitleId { get; set; }
+    public JobTitle? JobTitle { get; set; }
+    /// <summary>Quản lý trực tiếp (nhận email khi nhân viên quá hạn đào tạo).</summary>
+    public Guid? ManagerId { get; set; }
+    public DateOnly? HireDate { get; set; }
+    public UserStatus Status { get; set; } = UserStatus.Active;
+    public bool IsPlatformAdmin { get; set; }
+    public bool MustChangePassword { get; set; }
+    public DateTime? LastLoginAt { get; set; }
+    public int AccessFailedCount { get; set; }
+    public DateTime? LockoutEnd { get; set; }
+    public string? ExternalProvider { get; set; }
+    public string? ExternalSubject { get; set; }
+    /// <summary>Đổi khi đổi mật khẩu/khoá/đổi quyền → các phiên đăng nhập cũ bị đăng xuất.</summary>
+    public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
+    public List<UserRole> Roles { get; set; } = [];
+
+    public void RotateSecurityStamp() => SecurityStamp = Guid.NewGuid().ToString("N");
+}
+
+public sealed class Role : TenantEntity
+{
+    public string Name { get; set; } = "";
+    public string? Description { get; set; }
+    public bool IsSystem { get; set; }
+    public List<RolePermission> Permissions { get; set; } = [];
+}
+
+public sealed class RolePermission
+{
+    public Guid RoleId { get; set; }
+    public string Permission { get; set; } = "";
+}
+
+public sealed class UserRole
+{
+    public Guid UserId { get; set; }
+    public Guid RoleId { get; set; }
+    public Role? Role { get; set; }
+}
+
+public sealed class Department : TenantEntity
+{
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public Guid? ParentId { get; set; }
+    public Guid? ManagerId { get; set; }
+    public bool IsActive { get; set; } = true;
+    public int SortOrder { get; set; }
+}
+
+public sealed class JobTitle : TenantEntity
+{
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed class TenantSetting : TenantEntity
+{
+    public string Key { get; set; } = "";
+    public string? Value { get; set; }
+}

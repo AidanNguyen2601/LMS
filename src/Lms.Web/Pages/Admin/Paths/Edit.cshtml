@@ -1,0 +1,49 @@
+@page
+@model EditModel
+@{ var p = Model.PathEntity; ViewData["Title"] = p?.Title ?? "Tạo lộ trình"; }
+<div class="small text-muted mb-1"><a asp-page="Index">Lộ trình</a></div>
+<div class="lms-page-header"><h1>@(p?.Title ?? "Tạo lộ trình")</h1></div>
+<div class="row g-4">
+    <div class="col-lg-5"><div class="card"><div class="card-body">
+        <form method="post" asp-page-handler="Save" asp-route-id="@p?.Id" class="vstack gap-3">
+            <div asp-validation-summary="All" class="text-danger small"></div>
+            <div><label class="form-label">Tên lộ trình *</label><input class="form-control" name="title" value="@p?.Title" required /></div>
+            <div><label class="form-label">Mô tả</label><textarea class="form-control" name="description" rows="3">@p?.Description</textarea></div>
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label">Hiển thị</label><select class="form-select" name="visibility">
+                    @foreach (var v in Enum.GetValues<CourseVisibility>()) { <option value="@v" selected="@(v == (p?.Visibility ?? CourseVisibility.Catalog))">@Labels.Of(v)</option> }</select></div>
+                <div class="col-6"><label class="form-label">Trạng thái</label><select class="form-select" name="status">
+                    @foreach (var s in Enum.GetValues<PathStatus>()) { <option value="@s" selected="@(s == (p?.Status ?? PathStatus.Draft))">@Labels.Of(s)</option> }</select></div>
+            </div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="sequential" value="true" id="seq" checked="@(p?.IsSequential ?? true)" /><label class="form-check-label" for="seq">Học theo thứ tự (gợi ý)</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="certificate" value="true" id="cert" checked="@(p?.CertificateEnabled ?? true)" /><label class="form-check-label" for="cert">Cấp chứng chỉ khi hoàn thành lộ trình</label></div>
+            <div><button class="btn btn-primary">Lưu</button></div>
+        </form>
+    </div></div></div>
+    @if (p is not null)
+    {
+        <div class="col-lg-7"><div class="card"><div class="card-header">Khoá học trong lộ trình</div>
+            <div class="list-group list-group-flush">
+                @foreach (var (item, i) in p.Items.Select((x, i) => (x, i)))
+                {
+                    <div class="list-group-item d-flex align-items-center gap-2">
+                        <span class="badge text-bg-light border">@(i + 1)</span>
+                        <span class="flex-grow-1">@item.Course?.Title @if (!item.IsRequired) { <span class="small text-muted">(tự chọn)</span> }</span>
+                        <form method="post" asp-page-handler="Move" asp-route-id="@p.Id" asp-route-itemId="@item.Id" class="btn-group">
+                            <button class="btn btn-sm btn-light" name="direction" value="-1"><i class="bi bi-arrow-up"></i></button>
+                            <button class="btn btn-sm btn-light" name="direction" value="1"><i class="bi bi-arrow-down"></i></button></form>
+                        <form method="post" asp-page-handler="Remove" asp-route-id="@p.Id" asp-route-itemId="@item.Id"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-x-lg"></i></button></form>
+                    </div>
+                }
+            </div>
+            <div class="card-body border-top">
+                <form method="post" asp-page-handler="Add" asp-route-id="@p.Id" class="d-flex gap-2">
+                    <select class="form-select" name="courseId" required><option value="">(Chọn khoá học đã xuất bản)</option>
+                        @foreach (var c in Model.Courses.Where(c => p.Items.All(i => i.CourseId != c.Id))) { <option value="@c.Id">@c.Name</option> }</select>
+                    <div class="form-check text-nowrap pt-2"><input class="form-check-input" type="checkbox" name="required" value="true" id="req" checked /><label class="form-check-label" for="req">Bắt buộc</label></div>
+                    <button class="btn btn-outline-primary text-nowrap">Thêm</button>
+                </form>
+            </div>
+        </div></div>
+    }
+</div>

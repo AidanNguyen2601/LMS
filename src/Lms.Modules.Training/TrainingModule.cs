@@ -1,0 +1,22 @@
+using Lms.Modules.Training.Application;
+using Lms.SharedKernel.Events;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Lms.Modules.Training;
+
+public static class TrainingModule
+{
+    public static System.Reflection.Assembly Assembly => typeof(TrainingModule).Assembly;
+
+    public static IServiceCollection AddTrainingModule(this IServiceCollection services)
+    {
+        services.AddScoped<AssignmentService>();
+        services.AddScoped<TrainingJobs>();
+        services.AddScoped<ComplianceReportService>();
+        services.AddScoped<SessionService>();
+        services.AddScoped<IEventHandler<CourseCompleted>, CourseCompletedTargetHandler>();
+        services.AddScoped<IEventHandler<LearningPathCompleted>, PathCompletedTargetHandler>();
+        services.AddScoped<IEventHandler<UserCreated>, UserCreatedAssignHandler>();
+        return services;
+    }
+}

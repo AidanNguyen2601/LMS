@@ -1,0 +1,38 @@
+@page
+@model MeModel
+@{ ViewData["Title"] = "Tài khoản của tôi"; }
+<partial name="_PageHeader" model="@(("Tài khoản của tôi", (string?)null))" />
+@if (Model.Force)
+{
+    <div class="alert alert-warning"><i class="bi bi-key me-2"></i>Bạn đang dùng mật khẩu tạm. Vui lòng đổi mật khẩu mới trước khi tiếp tục.</div>
+}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card"><div class="card-body">
+            <h2 class="h6 text-uppercase text-muted mb-3">Thông tin</h2>
+            <dl class="row mb-0 small">
+                <dt class="col-5">Họ tên</dt><dd class="col-7">@Model.Info?.FullName</dd>
+                <dt class="col-5">Email</dt><dd class="col-7">@Model.Info?.Email</dd>
+                <dt class="col-5">Mã nhân viên</dt><dd class="col-7">@(Model.Info?.EmployeeCode ?? "—")</dd>
+                <dt class="col-5">Phòng ban</dt><dd class="col-7">@(Model.Info?.DepartmentName ?? "—")</dd>
+                <dt class="col-5">Quyền</dt><dd class="col-7">@(CurrentPermissions.Count == 0 ? "Học viên" : string.Join(", ", CurrentPermissions))</dd>
+            </dl>
+        </div></div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card"><div class="card-body">
+            <h2 class="h6 text-uppercase text-muted mb-3">Đổi mật khẩu</h2>
+            <form method="post" class="vstack gap-3" style="max-width:420px">
+                <div asp-validation-summary="All" class="text-danger small"></div>
+                <div><label class="form-label">Mật khẩu hiện tại</label><input class="form-control" type="password" name="CurrentPassword" autocomplete="current-password" /></div>
+                <div><label class="form-label">Mật khẩu mới</label><input class="form-control" type="password" name="NewPassword" autocomplete="new-password" required />
+                    <div class="form-text">Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số.</div></div>
+                <div><label class="form-label">Nhập lại mật khẩu mới</label><input class="form-control" type="password" name="ConfirmPassword" autocomplete="new-password" required /></div>
+                <div><button class="btn btn-primary">Đổi mật khẩu</button></div>
+            </form>
+        </div></div>
+    </div>
+</div>
+@functions {
+    private List<string> CurrentPermissions => Permissions.All.Where(p => Model.Perms.Contains(p.Code)).Select(p => p.Name).Take(4).ToList();
+}

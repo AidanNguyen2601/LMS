@@ -1,0 +1,29 @@
+@page
+@model ImportModel
+@{ ViewData["Title"] = "Nhập người dùng"; }
+<div class="small text-muted mb-1"><a asp-page="Index">Người dùng</a></div>
+<div class="lms-page-header"><div><h1>Nhập người dùng từ file CSV</h1><p class="text-muted mb-0">Đồng bộ danh sách nhân sự từ hệ thống HRM (khớp theo email: có thì cập nhật, chưa có thì tạo mới)</p></div></div>
+<div class="row g-4">
+    <div class="col-lg-6"><div class="card"><div class="card-body">
+        <form method="post" enctype="multipart/form-data" class="vstack gap-3">
+            <div><label class="form-label">File CSV (UTF-8)</label><input class="form-control" type="file" name="file" accept=".csv,.txt" required /></div>
+            <div><label class="form-label">Vai trò cho người dùng mới</label><select class="form-select" name="roleId">
+                @foreach (var r in Model.Roles) { <option value="@r.Id" selected="@(r.Name == DefaultRoles.Learner)">@r.Name</option> }</select></div>
+            <button class="btn btn-primary">Nhập</button>
+        </form>
+        <a class="small d-inline-block mt-3" asp-page-handler="Template"><i class="bi bi-download me-1"></i>Tải file mẫu</a>
+    </div></div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-body small">
+        <p class="fw-semibold">Cột trong file</p>
+        <ul class="mb-2"><li><code>MaNV</code>, <code>HoTen</code> *, <code>Email</code> *</li><li><code>MaPhongBan</code>, <code>MaChucDanh</code> — theo mã đã khai báo</li>
+            <li><code>EmailQuanLy</code> — email quản lý trực tiếp</li><li><code>NgayVaoLam</code> — yyyy-MM-dd hoặc dd/MM/yyyy</li><li><code>TrangThai</code> — 1 đang làm, 0 nghỉ việc (tài khoản bị ngưng)</li></ul>
+        <p class="mb-0 text-muted">Người dùng mới nhận mật khẩu tạm ngẫu nhiên (dùng "Đặt lại mật khẩu" hoặc đăng nhập SSO). Tích hợp tự động: <code>POST /api/v1/admin/users/import</code> với nội dung CSV.</p>
+    </div></div></div>
+</div>
+@if (Model.Result is { } r)
+{
+    <div class="alert @(r.Errors.Count == 0 ? "alert-success" : "alert-warning") mt-4">
+        <div class="fw-semibold">Tạo mới @r.Created, cập nhật @r.Updated người dùng.</div>
+        @if (r.Errors.Count > 0) { <ul class="small mb-0 mt-2">@foreach (var e in r.Errors.Take(50)) { <li>@e</li> }</ul> }
+    </div>
+}

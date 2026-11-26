@@ -1,0 +1,13 @@
+@using Lms.Web
+@using Lms.Web.Infrastructure
+@using Lms.SharedKernel.Security
+@using Lms.SharedKernel.Abstractions
+@using Lms.Modules.Learning.Domain
+@using Lms.Modules.Assessment.Domain
+@using Lms.Modules.Training.Domain
+@using Lms.Modules.Organization.Domain
+@using Lms.Modules.Training.Application
+@namespace Lms.Web.Pages
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@* Tắt OptionTagHelper để <option selected="@(bool)"> hoạt động như HTML thường *@
+@removeTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.OptionTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers

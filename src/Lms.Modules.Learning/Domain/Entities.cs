@@ -1,0 +1,208 @@
+using Lms.SharedKernel.Domain;
+
+namespace Lms.Modules.Learning.Domain;
+
+public sealed class Category : TenantEntity
+{
+    public string Name { get; set; } = "";
+    public string Slug { get; set; } = "";
+    public string? Description { get; set; }
+    public Guid? ParentId { get; set; }
+    public int SortOrder { get; set; }
+}
+
+public enum CourseStatus { Draft = 0, Published = 1, Archived = 2 }
+public enum CourseLevel { Beginner = 1, Intermediate = 2, Advanced = 3 }
+/// <summary>Catalog: ai cũng thấy và tự ghi danh được. AssignedOnly: chỉ người được giao/ghi danh mới thấy.</summary>
+public enum CourseVisibility { Catalog = 1, AssignedOnly = 2 }
+
+public sealed class Course : TenantEntity
+{
+    public string Code { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Slug { get; set; } = "";
+    public string? Summary { get; set; }
+    public string? Description { get; set; }
+    public Guid? CategoryId { get; set; }
+    public Category? Category { get; set; }
+    public string? ThumbnailKey { get; set; }
+    public CourseLevel Level { get; set; } = CourseLevel.Beginner;
+    public int EstimatedMinutes { get; set; }
+    public CourseStatus Status { get; set; } = CourseStatus.Draft;
+    public CourseVisibility Visibility { get; set; } = CourseVisibility.Catalog;
+    public bool SelfEnrollAllowed { get; set; } = true;
+    /// <summary>Bắt buộc học tuần tự: phải xong bài bắt buộc trước mới mở bài sau.</summary>
+    public bool SequentialLessons { get; set; }
+    public bool CertificateEnabled { get; set; } = true;
+    /// <summary>Chứng chỉ hết hạn sau N tháng (đào tạo định kỳ: an toàn lao động, PCCC...). Null = vĩnh viễn.</summary>
+    public int? CertificateValidityMonths { get; set; }
+    public Guid? OwnerId { get; set; }
+    public string? Tags { get; set; }
+    public DateTime? PublishedAt { get; set; }
+    public List<CourseSection> Sections { get; set; } = [];
+    public List<Lesson> Lessons { get; set; } = [];
+}
+
+public sealed class CourseSection : TenantEntity
+{
+    public Guid CourseId { get; set; }
+    public string Title { get; set; } = "";
+    public int SortOrder { get; set; }
+}
+
+public enum LessonType
+{
+    Video = 1,        // video tải lên hoặc link (YouTube/Vimeo/mp4)
+    Document = 2,     // PDF, Word, PowerPoint
+    Text = 3,         // nội dung soạn trực tiếp
+    Package = 4,      // gói SCORM 1.2 / 2004 / xAPI
+    Exam = 5,         // bài thi (module Thi)
+    LiveSession = 6,  // lớp học trực tuyến Zoom/Teams
+    ExternalLink = 7, // liên kết ngoài
+}
+
+public sealed class Lesson : TenantEntity
+{
+    public Guid CourseId { get; set; }
+    public Guid SectionId { get; set; }
+    public string Title { get; set; } = "";
+    public LessonType Type { get; set; }
+    public int SortOrder { get; set; }
+    public int DurationMinutes { get; set; }
+    public bool IsRequired { get; set; } = true;
+    /// <summary>Cho xem thử khi chưa ghi danh.</summary>
+    public bool IsPreview { get; set; }
+    public string? Body { get; set; }
+    public string? MediaUrl { get; set; }
+    public string? FileKey { get; set; }
+    public string? FileName { get; set; }
+    public string? ExternalUrl { get; set; }
+    public Guid? PackageId { get; set; }
+    public Guid? ExamId { get; set; }
+    public Guid? SessionId { get; set; }
+    /// <summary>Video: xem tối thiểu bao nhiêu % thì tính hoàn thành.</summary>
+    public int MinWatchPercent { get; set; } = 90;
+}
+
+public enum PathStatus { Draft = 0, Published = 1, Archived = 2 }
+
+public sealed class LearningPath : TenantEntity
+{
+    public string Title { get; set; } = "";
+    public string? Description { get; set; }
+    public PathStatus Status { get; set; } = PathStatus.Draft;
+    public bool IsSequential { get; set; } = true;
+    public bool CertificateEnabled { get; set; } = true;
+    public CourseVisibility Visibility { get; set; } = CourseVisibility.Catalog;
+    public List<LearningPathItem> Items { get; set; } = [];
+}
+
+public sealed class LearningPathItem : TenantEntity
+{
+    public Guid PathId { get; set; }
+    public Guid CourseId { get; set; }
+    public Course? Course { get; set; }
+    public int SortOrder { get; set; }
+    public bool IsRequired { get; set; } = true;
+}
+
+public enum EnrollmentStatus { NotStarted = 0, InProgress = 1, Completed = 2 }
+public enum EnrollmentSource { Self = 1, Assigned = 2, Admin = 3 }
+
+public sealed class Enrollment : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public Guid CourseId { get; set; }
+    public Course? Course { get; set; }
+    public EnrollmentSource Source { get; set; }
+    public EnrollmentStatus Status { get; set; }
+    public int ProgressPercent { get; set; }
+    public DateTime EnrolledAt { get; set; }
+    public DateTime? StartedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public DateTime? DueAt { get; set; }
+    public DateTime? LastAccessedAt { get; set; }
+    public Guid? LastLessonId { get; set; }
+    /// <summary>Chu kỳ học (tăng khi đào tạo lại định kỳ).</summary>
+    public int Cycle { get; set; } = 1;
+}
+
+[NotAudited]
+public sealed class LessonProgress : TenantEntity
+{
+    public Guid EnrollmentId { get; set; }
+    public Guid UserId { get; set; }
+    public Guid LessonId { get; set; }
+    public EnrollmentStatus Status { get; set; }
+    public int ProgressPercent { get; set; }
+    public int TimeSpentSeconds { get; set; }
+    public int PositionSeconds { get; set; }
+    public int MaxPositionSeconds { get; set; }
+    public int DurationSeconds { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public DateTime LastAccessedAt { get; set; }
+}
+
+/// <summary>Lịch sử hoàn thành (bảng điểm/transcript) — nguồn dữ liệu cho báo cáo tuân thủ và chứng chỉ.</summary>
+public sealed class CourseCompletion : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public Guid CourseId { get; set; }
+    public Guid EnrollmentId { get; set; }
+    public int Cycle { get; set; }
+    public DateTime CompletedAt { get; set; }
+    public decimal? Score { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    public Guid? CertificateId { get; set; }
+}
+
+public sealed class PathEnrollment : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public Guid PathId { get; set; }
+    public LearningPath? Path { get; set; }
+    public EnrollmentSource Source { get; set; }
+    public EnrollmentStatus Status { get; set; }
+    public int ProgressPercent { get; set; }
+    public DateTime EnrolledAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public DateTime? DueAt { get; set; }
+}
+
+public enum PackageStandard { Scorm12 = 1, Scorm2004 = 2, Xapi = 3 }
+
+public sealed class ContentPackage : TenantEntity
+{
+    public string Title { get; set; } = "";
+    public PackageStandard Standard { get; set; }
+    public string StorageFolder { get; set; } = "";
+    public string LaunchPath { get; set; } = "";
+    /// <summary>xAPI: activity id gốc trong tincan.xml.</summary>
+    public string? ActivityId { get; set; }
+    public long SizeBytes { get; set; }
+    public string OriginalFileName { get; set; } = "";
+}
+
+[NotAudited]
+public sealed class ScormRuntime : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public Guid LessonId { get; set; }
+    public Guid PackageId { get; set; }
+    public string DataJson { get; set; } = "{}";
+    public string? CompletionStatus { get; set; }
+    public string? SuccessStatus { get; set; }
+    public decimal? ScoreRaw { get; set; }
+}
+
+[NotAudited]
+public sealed class XapiStatement : TenantEntity
+{
+    public Guid StatementId { get; set; }
+    public Guid? UserId { get; set; }
+    public string Verb { get; set; } = "";
+    public string ActivityId { get; set; } = "";
+    public Guid? Registration { get; set; }
+    public string Raw { get; set; } = "{}";
+    public DateTime Timestamp { get; set; }
+}

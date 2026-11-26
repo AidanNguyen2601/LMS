@@ -1,0 +1,35 @@
+@page
+@model EditModel
+@{ ViewData["Title"] = Model.Id is null ? "Thêm người dùng" : Model.Input.FullName; var i = Model.Input; }
+<div class="small text-muted mb-1"><a asp-page="Index">Người dùng</a></div>
+<div class="lms-page-header"><h1>@ViewData["Title"]</h1>
+    @if (Model.Id is not null) { <form method="post" asp-page-handler="ResetPassword" asp-route-id="@Model.Id" onsubmit="return confirm('Đặt lại mật khẩu tạm cho người dùng này?')"><button class="btn btn-outline-warning"><i class="bi bi-key me-1"></i>Đặt lại mật khẩu</button></form> }</div>
+@if (Model.TempPassword is not null)
+{
+    <div class="alert alert-warning"><i class="bi bi-key me-1"></i>Mật khẩu tạm: <code class="fs-6 user-select-all">@Model.TempPassword</code> — chỉ hiển thị một lần. Người dùng phải đổi mật khẩu khi đăng nhập.</div>
+}
+<div class="card" style="max-width:960px"><div class="card-body">
+    <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="row g-3">
+        <div asp-validation-summary="All" class="text-danger small col-12"></div>
+        <div class="col-md-6"><label class="form-label">Họ tên *</label><input class="form-control" name="Input.FullName" value="@i.FullName" required /></div>
+        <div class="col-md-6"><label class="form-label">Email *</label><input class="form-control" type="email" name="Input.Email" value="@i.Email" required /></div>
+        <div class="col-md-4"><label class="form-label">Mã nhân viên</label><input class="form-control" name="Input.EmployeeCode" value="@i.EmployeeCode" /></div>
+        <div class="col-md-4"><label class="form-label">Điện thoại</label><input class="form-control" name="Input.Phone" value="@i.Phone" /></div>
+        <div class="col-md-4"><label class="form-label">Ngày vào làm</label><input class="form-control" type="date" name="Input.HireDate" value="@i.HireDate?.ToString("yyyy-MM-dd")" /></div>
+        <div class="col-md-4"><label class="form-label">Phòng ban</label><select class="form-select" name="Input.DepartmentId"><option value="">(Không)</option>
+            @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == i.DepartmentId)">@d.Name</option> }</select></div>
+        <div class="col-md-4"><label class="form-label">Chức danh</label><select class="form-select" name="Input.JobTitleId"><option value="">(Không)</option>
+            @foreach (var j in Model.JobTitles) { <option value="@j.Id" selected="@(j.Id == i.JobTitleId)">@j.Name</option> }</select></div>
+        <div class="col-md-4"><label class="form-label">Quản lý trực tiếp</label><select class="form-select" name="Input.ManagerId"><option value="">(Không)</option>
+            @foreach (var u in Model.Users.Where(u => u.Id != Model.Id)) { <option value="@u.Id" selected="@(u.Id == i.ManagerId)">@u.Name</option> }</select></div>
+        <div class="col-md-8"><label class="form-label">Vai trò</label>
+            <div class="d-flex flex-wrap gap-3">@foreach (var r in Model.Roles) { <label class="form-check"><input class="form-check-input" type="checkbox" name="Input.RoleIds" value="@r.Id" checked="@i.RoleIds.Contains(r.Id)" /> @r.Name</label> }</div></div>
+        <div class="col-md-4"><label class="form-label">Trạng thái</label><select class="form-select" name="Input.Status">
+            @foreach (var s in Enum.GetValues<UserStatus>()) { <option value="@s" selected="@(s == i.Status)">@Labels.Of(s)</option> }</select></div>
+        @if (Model.Id is null)
+        {
+            <div class="col-md-6"><label class="form-label">Mật khẩu ban đầu</label><input class="form-control" type="password" name="Input.Password" autocomplete="new-password" placeholder="Để trống để hệ thống sinh mật khẩu tạm" /></div>
+        }
+        <div class="col-12"><button class="btn btn-primary">Lưu</button> <a class="btn btn-link" asp-page="Index">Quay lại</a></div>
+    </form>
+</div></div>

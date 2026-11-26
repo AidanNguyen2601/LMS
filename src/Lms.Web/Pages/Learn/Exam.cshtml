@@ -1,0 +1,88 @@
+@page
+@model ExamModel
+@inject TenantTime Time
+@{ ViewData["Title"] = Model.Take?.ExamTitle ?? Model.Info?.Exam.Title ?? "Bài thi"; }
+@if (Model.Take is { } t)
+{
+    <form method="post" asp-page-handler="Submit" asp-route-attemptId="@t.Attempt.Id" asp-route-courseId="@Model.CourseId" id="examForm"
+          data-attempt="@t.Attempt.Id" data-remaining="@(t.RemainingSeconds?.ToString() ?? "")">
+        <div class="lms-exam-bar">
+            <div class="fw-semibold text-truncate">@t.ExamTitle</div>
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <span class="small text-muted" id="saveState"></span>
+                @if (t.RemainingSeconds is not null) { <span class="lms-timer" id="timer"><i class="bi bi-stopwatch"></i> <span>--:--</span></span> }
+                <button class="btn btn-success" type="submit" onclick="return confirmSubmit()"><i class="bi bi-send me-1"></i>Nộp bài</button>
+            </div>
+        </div>
+        @foreach (var q in t.Questions)
+        {
+            <div class="card mb-3 lms-question" data-qid="@q.AttemptQuestionId" data-type="@((int)q.Type)">
+                <div class="card-body">
+                    <div class="d-flex gap-2 mb-2"><span class="badge text-bg-primary">Câu @q.Number</span><span class="small text-muted">@Labels.Of(q.Type) · @q.Points.ToString("0.##") điểm</span></div>
+                    <div class="mb-3 lms-prose">@q.Text</div>
+                    @switch (q.Type)
+                    {
+                        case QuestionType.SingleChoice:
+                        case QuestionType.TrueFalse:
+                            foreach (var o in q.Options)
+                            {
+                                <label class="lms-option"><input class="form-check-input" type="radio" name="@($"q_{q.AttemptQuestionId}")" value="@o.Id" checked="@q.Selected.Contains(o.Id)" /><span>@o.Text</span></label>
+                            }
+                            break;
+                        case QuestionType.MultipleChoice:
+                            <div class="small text-muted mb-2">Chọn tất cả đáp án đúng.</div>
+                            foreach (var o in q.Options)
+                            {
+                                <label class="lms-option"><input class="form-check-input" type="checkbox" name="@($"q_{q.AttemptQuestionId}")" value="@o.Id" checked="@q.Selected.Contains(o.Id)" /><span>@o.Text</span></label>
+                            }
+                            break;
+                        case QuestionType.FillBlank:
+                            <input class="form-control" name="@($"t_{q.AttemptQuestionId}")" value="@q.TextAnswer" maxlength="500" placeholder="Nhập câu trả lời" />
+                            break;
+                        default:
+                            <textarea class="form-control" rows="6" name="@($"t_{q.AttemptQuestionId}")" maxlength="20000" placeholder="Nhập bài làm">@q.TextAnswer</textarea>
+                            break;
+                    }
+                </div>
+            </div>
+        }
+        <div class="text-end mb-5"><button class="btn btn-success btn-lg" type="submit" onclick="return confirmSubmit()"><i class="bi bi-send me-1"></i>Nộp bài</button></div>
+    </form>
+}
+else if (Model.Info is { } i)
+{
+    <div class="row justify-content-center"><div class="col-lg-7">
+        <div class="card"><div class="card-body p-4">
+            <h1 class="h4">@i.Exam.Title</h1>
+            @if (!string.IsNullOrWhiteSpace(i.Exam.Description)) { <p class="text-muted lms-prose">@i.Exam.Description</p> }
+            <div class="row g-3 my-3 text-center">
+                <div class="col-6 col-md-3"><div class="lms-mini-stat"><div>@i.QuestionCount</div><small>câu hỏi</small></div></div>
+                <div class="col-6 col-md-3"><div class="lms-mini-stat"><div>@(i.Exam.TimeLimitMinutes?.ToString() ?? "∞")</div><small>phút</small></div></div>
+                <div class="col-6 col-md-3"><div class="lms-mini-stat"><div>@i.Exam.PassScorePercent.ToString("0.#")%</div><small>điểm đạt</small></div></div>
+                <div class="col-6 col-md-3"><div class="lms-mini-stat"><div>@i.AttemptsUsed/@(i.Exam.MaxAttempts == 0 ? "∞" : i.Exam.MaxAttempts.ToString())</div><small>lượt đã dùng</small></div></div>
+            </div>
+            @if (i.Exam.AvailableTo is not null) { <p class="small text-muted"><i class="bi bi-calendar-x me-1"></i>Đóng đề lúc @Time.Format(i.Exam.AvailableTo)</p> }
+            @if (i.Passed) { <div class="alert alert-success"><i class="bi bi-patch-check me-1"></i>Bạn đã đạt bài thi với điểm cao nhất @i.BestPercent?.ToString("0.##")%.</div> }
+            else if (i.Reason is not null && i.InProgressAttemptId is null) { <div class="alert alert-warning">@i.Reason</div> }
+            @if (i.CanStart)
+            {
+                <form method="post" asp-page-handler="Start" asp-route-id="@i.Exam.Id" asp-route-courseId="@Model.CourseId">
+                    <button class="btn btn-primary btn-lg w-100">@(i.InProgressAttemptId is null ? "Bắt đầu làm bài" : "Tiếp tục bài đang làm")</button>
+                </form>
+                @if (i.Exam.TimeLimitMinutes is not null) { <p class="small text-muted mt-2 mb-0">Đồng hồ bắt đầu chạy khi bấm nút. Hết giờ hệ thống tự nộp bài.</p> }
+            }
+            @if (i.MyAttempts.Any(a => a.Status != AttemptStatus.InProgress))
+            {
+                <h2 class="h6 mt-4">Các lần thi</h2>
+                <table class="table table-sm small"><thead><tr><th>Lần</th><th>Nộp lúc</th><th>Điểm</th><th></th></tr></thead><tbody>
+                @foreach (var a in i.MyAttempts.Where(a => a.Status != AttemptStatus.InProgress))
+                {
+                    <tr><td>@a.AttemptNo</td><td>@Time.Format(a.SubmittedAt)</td><td>@Labels.Badge(a.Status)</td><td><a asp-page="/Learn/ExamResult" asp-route-id="@a.Id">Xem kết quả</a></td></tr>
+                }
+                </tbody></table>
+            }
+            @if (Model.CourseId is { } cid) { <a class="btn btn-link px-0" asp-page="/Learn/Course" asp-route-id="@cid"><i class="bi bi-arrow-left"></i> Về khoá học</a> }
+        </div></div>
+    </div></div>
+}
+@section Scripts { @if (Model.Take is not null) { <script src="~/js/exam.js" asp-append-version="true"></script> } }

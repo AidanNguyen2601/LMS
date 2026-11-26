@@ -1,0 +1,28 @@
+@page
+@model CategoriesModel
+@{ ViewData["Title"] = "Danh mục khoá học"; var e = Model.Editing; }
+<div class="lms-page-header"><h1>Danh mục khoá học</h1></div>
+<div class="row g-4">
+    <div class="col-lg-4"><div class="card"><div class="card-header">@(e is null ? "Thêm danh mục" : "Sửa danh mục")</div><div class="card-body">
+        <form method="post" asp-page-handler="Save" asp-route-id="@e?.Id" class="vstack gap-3">
+            <div asp-validation-summary="All" class="text-danger small"></div>
+            <div><label class="form-label">Tên *</label><input class="form-control" name="name" value="@e?.Name" required /></div>
+            <div><label class="form-label">Mô tả</label><input class="form-control" name="description" value="@e?.Description" /></div>
+            <div><label class="form-label">Danh mục cha</label><select class="form-select" name="parentId"><option value="">(Không)</option>
+                @foreach (var c in Model.Items.Where(c => c.Id != e?.Id)) { <option value="@c.Id" selected="@(c.Id == e?.ParentId)">@c.Name</option> }</select></div>
+            <div><label class="form-label">Thứ tự</label><input class="form-control" type="number" name="sortOrder" value="@(e?.SortOrder ?? 0)" /></div>
+            <div class="d-flex gap-2"><button class="btn btn-primary">Lưu</button>@if (e is not null) { <a class="btn btn-link" asp-page="Categories">Huỷ</a> }</div>
+        </form>
+    </div></div></div>
+    <div class="col-lg-8"><div class="card"><table class="table align-middle mb-0">
+        <thead><tr><th>Tên</th><th>Mô tả</th><th>Thứ tự</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model.Items)
+        {
+            <tr><td class="fw-medium">@(c.ParentId is null ? "" : "— ")@c.Name</td><td class="small text-muted">@c.Description</td><td>@c.SortOrder</td>
+                <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" asp-route-editId="@c.Id"><i class="bi bi-pencil"></i></a>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" class="d-inline" onsubmit="return confirm('Xoá danh mục?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+        }
+        </tbody>
+    </table></div></div>
+</div>

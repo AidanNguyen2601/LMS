@@ -1,0 +1,141 @@
+# LMS Doanh nghiệp
+
+Hệ thống đào tạo trực tuyến cho doanh nghiệp: khoá học, lộ trình, thi trắc nghiệm/tự luận, chứng chỉ PDF, giao đào tạo bắt buộc theo phòng ban có nhắc hạn, báo cáo tuân thủ, SSO, SCORM/xAPI, lớp học Zoom/Teams, điểm thưởng & huy hiệu. Một hệ thống phục vụ nhiều doanh nghiệp (multi-tenant).
+
+**Công nghệ:** .NET 10 (LTS) · ASP.NET Core Razor Pages + REST API · EF Core 10 · PostgreSQL 17 · Docker Compose · Bootstrap 5.
+
+---
+
+## 1. Chạy nhanh bằng Docker
+
+Yêu cầu: Docker Desktop (Windows: bản AMD64 cho máy Intel/AMD).
+
+```bash
+cp .env.example .env          # Windows PowerShell: copy .env.example .env  → mở .env đổi mật khẩu
+docker compose up --build -d  # lần đầu mất vài phút tải image và build
+```
+
+| Địa chỉ | Dùng để |
+|---|---|
+| http://127.0.0.1:8090 | Ứng dụng LMS |
+| http://127.0.0.1:8025 | Mailpit — xem mọi email hệ thống gửi (môi trường phát triển) |
+| http://127.0.0.1:8090/openapi/v1.json | Tài liệu REST API (OpenAPI) |
+| http://127.0.0.1:8090/health | Kiểm tra sức khoẻ (database) |
+| 127.0.0.1:5432 | PostgreSQL (user `lms`, mật khẩu trong `.env`) |
+
+### Tài khoản demo (tạo tự động khi database trống)
+
+| Mã doanh nghiệp | Email | Mật khẩu | Vai trò |
+|---|---|---|---|
+| `demo` | admin@demo.vn | `Demo@2026` | Quản trị hệ thống |
+| `demo` | hr@demo.vn | `Demo@2026` | Quản lý đào tạo |
+| `demo` | giangvien@demo.vn | `Demo@2026` | Giảng viên |
+| `demo` | truongphong.it@demo.vn | `Demo@2026` | Quản lý phòng ban (có nhân viên cấp dưới) |
+| `demo` | an@demo.vn, binh@demo.vn, … | `Demo@2026` | Học viên |
+| `system` | admin@lms.local | theo `.env` | Quản trị nền tảng (tạo doanh nghiệp mới) |
+
+Dữ liệu demo gồm 3 khoá học, ngân hàng câu hỏi, đề thi, lộ trình hội nhập, 2 đợt giao đào tạo (toàn công ty + phòng Công nghệ), 1 lớp trực tuyến, huy hiệu mẫu. Tắt bằng `SEED_DEMO_DATA=false` trước lần chạy đầu.
+
+## 2. Phát triển với VS Code + Claude Code
+
+1. Cài **.NET 10 SDK** (x64) và Git for Windows.
+2. Giải nén vào thư mục dự án, tạo repo Git mới (GitHub Desktop hoặc `git init`), commit lần đầu. File `.env` đã nằm trong `.gitignore`.
+3. Mở thư mục bằng VS Code, cài extension gợi ý (C# Dev Kit, Docker, Claude Code).
+4. Mở Claude Code và yêu cầu: *"Đọc CLAUDE.md, làm mục 'Việc cần làm đầu tiên'"* — build với package thật, tạo migration `Initial`, chạy test.
+
+Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docker compose up -d db mail` rồi `dotnet run --project src/Lms.Web`.
+
+## 3. Tính năng
+
+### Khoá học & bài giảng
+- Danh mục, khoá học (mã, cấp độ, thời lượng, ảnh bìa, công khai/chỉ người được giao, tự đăng ký, học tuần tự)
+- Chương → bài giảng 7 loại: **Video** (tải lên MP4 hoặc link mp4/YouTube/Vimeo, đo % đã xem, chống tua), **Tài liệu** (PDF xem trực tiếp, Word/PPT tải về), **Bài đọc**, **SCORM 1.2/2004/xAPI**, **Bài thi**, **Lớp trực tuyến**, **Liên kết ngoài**
+- Sắp xếp, nhân bản khoá học, xuất bản có kiểm tra thiếu nội dung, lưu trữ
+- **Lộ trình học** (chuỗi khoá học), tiến độ khoá/lộ trình tự tính, bảng điểm (transcript), học viên xem thử bài "Xem thử"
+
+### Thi & đánh giá
+- Ngân hàng câu hỏi: một đáp án, nhiều đáp án, đúng/sai, điền khuyết, tự luận; độ khó; nhập từ CSV
+- Đề thi: câu cố định + **lấy ngẫu nhiên** theo ngân hàng/độ khó, đảo câu/đáp án, giới hạn thời gian & số lượt, khung giờ mở/đóng, điểm đạt, điểm từng phần
+- Làm bài: tự lưu từng câu, đồng hồ, **tự nộp khi hết giờ** (cả phía server), chấm tự động, **chấm tự luận** bởi giảng viên
+- **Chứng chỉ PDF** tiếng Việt (có hạn hiệu lực), mã tra cứu công khai tại `/Verify`
+
+### Quản lý đào tạo doanh nghiệp
+- Phòng ban (cây), chức danh, quản lý trực tiếp; **nhập nhân sự từ CSV** (đồng bộ HRM, cũng có API)
+- **Giao đào tạo bắt buộc** cho toàn công ty / phòng ban (gồm phòng con) / chức danh / cá nhân; hạn theo ngày cố định hoặc N ngày sau khi giao; **tự giao cho nhân viên mới**
+- **Nhắc hạn tự động** (VD 7-3-1 ngày trước hạn), nhắc quá hạn định kỳ, **báo quản lý trực tiếp**; chống gửi trùng
+- **Đào tạo lại định kỳ** (VD an toàn lao động 12 tháng), gia hạn, miễn đào tạo có lý do
+- **Báo cáo tuân thủ** theo phòng ban/đợt giao (biểu đồ, xuất CSV), báo cáo nhóm cho quản lý, thống kê khoá học
+
+### Nền tảng & tích hợp
+- **Multi-tenant**: mỗi doanh nghiệp dữ liệu riêng, thương hiệu (màu), múi giờ, tên miền riêng; trang quản trị nền tảng tạo doanh nghiệp
+- **Phân quyền** theo tính năng (14 quyền), 5 vai trò mẫu, vai trò tuỳ chỉnh
+- **SSO** Microsoft Entra ID (Azure AD) & Google (OpenID Connect), giới hạn theo tên miền email, tự tạo tài khoản
+- **SCORM 1.2/2004** runtime + **xAPI** (LRS tối giản)
+- **Zoom / Microsoft Teams**: tạo phòng họp tự động, mời học viên, điểm danh → hoàn thành bài
+- **Gamification**: điểm theo bài/khoá/thi/lộ trình (cấu hình được), huy hiệu, bảng xếp hạng
+- Thông báo trong ứng dụng + email; nhật ký thao tác (audit log); REST API `/api/v1` cho app mobile
+
+Trạng thái chi tiết từng phần (đã hoàn chỉnh / khung sẵn / chưa làm): xem `docs/ROADMAP.md`.
+
+## 4. Cấu hình tích hợp
+
+Tất cả cấu hình qua file `.env` (Docker) hoặc `appsettings.json` / User Secrets (chạy trực tiếp). Sau khi sửa `.env`: `docker compose up -d`.
+
+**Email thật (Gmail):** `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASSWORD` (App Password 16 ký tự), `SMTP_SSL=true`.
+
+**SSO Microsoft Entra ID:** Azure Portal → App registrations → New (Accounts in any organizational directory) → Redirect URI (Web) `{APP_BASE_URL}/signin-microsoft` → tạo Client secret → điền `SSO_MICROSOFT_CLIENT_ID/SECRET`. Trong LMS: *Cấu hình* → khai báo tên miền email (VD `congty.vn`), bật tự tạo tài khoản nếu muốn.
+
+**SSO Google:** Google Cloud Console → OAuth client ID (Web) → Redirect URI `{APP_BASE_URL}/signin-google` → điền `SSO_GOOGLE_CLIENT_ID/SECRET`.
+
+> SSO yêu cầu `APP_BASE_URL` là địa chỉ thật người dùng truy cập (HTTPS khi đưa lên Internet).
+
+**Zoom:** marketplace.zoom.us → Server-to-Server OAuth app, scope `meeting:write:meeting:admin` (hoặc `meeting:write:admin`) → điền `ZOOM_ACCOUNT_ID/CLIENT_ID/CLIENT_SECRET`.
+
+**Microsoft Teams:** App registration có quyền ứng dụng `OnlineMeetings.ReadWrite.All` (admin consent) + PowerShell `New-CsApplicationAccessPolicy` cấp cho tài khoản tổ chức họp → điền `TEAMS_*` (`TEAMS_ORGANIZER_USER_ID` = Object ID hoặc UPN).
+
+## 5. REST API (app mobile, tích hợp)
+
+```http
+POST /api/v1/auth/token        {"tenant":"demo","email":"an@demo.vn","password":"Demo@2026"}
+→ {"tokenType":"Bearer","accessToken":"...","expiresIn":3600,"refreshToken":"..."}
+POST /api/v1/auth/refresh      {"refreshToken":"..."}
+GET  /api/v1/me | /me/courses | /me/paths | /me/transcript | /me/certificates | /me/sessions
+GET  /api/v1/catalog?q=&categoryId=&page=      GET /api/v1/courses/{id}      POST /api/v1/courses/{id}/enroll
+GET  /api/v1/courses/{courseId}/lessons/{lessonId}
+POST /api/v1/lessons/{id}/video-progress | /complete | /time
+GET  /api/v1/exams/{id}        POST /api/v1/exams/{id}/attempts
+GET  /api/v1/attempts/{id}     PUT /api/v1/attempts/{id}/answers/{questionId}     POST /api/v1/attempts/{id}/submit
+GET  /api/v1/notifications     POST /api/v1/notifications/read     GET /api/v1/leaderboard
+POST /api/v1/admin/users/import         (text/csv, quyền users.manage)
+GET  /api/v1/admin/reports/compliance?format=csv   (quyền reports.view)
+```
+Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `docs/ARCHITECTURE.md`.
+
+## 6. Kiểm thử thủ công (sau khi build thật)
+
+1. `admin@demo.vn`: Khoá học → mở AT-01 → xem chương/bài; tạo khoá mới, thêm bài video/tài liệu, xuất bản.
+2. Giao đào tạo → mở "An toàn thông tin bắt buộc 2026" → thấy danh sách nhân viên, trạng thái.
+3. Đăng nhập `an@demo.vn` → Tổng quan thấy khoá được giao + hạn → học bài đọc, xem video ≥ 80% → làm bài thi → đạt → khoá hoàn thành → Học tập của tôi/Chứng chỉ → tải PDF → mở link Tra cứu.
+4. Mailpit (8025): thấy email "Bạn được giao đào tạo mới", "Bạn đã nhận chứng chỉ mới".
+5. `truongphong.it@demo.vn` → Báo cáo → Nhân viên của tôi.
+6. `admin@demo.vn` → Báo cáo tuân thủ → lọc phòng ban → Xuất CSV.
+7. Tải một gói SCORM mẫu (VD từ scorm.com/scorm-explained/technical-scorm/golf-examples) → Gói SCORM/xAPI → tạo bài loại SCORM → học viên học hết → bài tự hoàn thành.
+8. `admin@lms.local` (mã `system`) → Doanh nghiệp (nền tảng) → tạo doanh nghiệp mới → đăng nhập bằng mã mới, dữ liệu trống và tách biệt.
+
+## 7. Xử lý sự cố
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| `lms-web` tự tắt | `docker compose logs web --tail 80` |
+| Báo thiếu `POSTGRES_PASSWORD` | Chưa tạo file `.env` từ `.env.example` |
+| Cổng 8090/5432 đã dùng | Đổi phần trước dấu `:` trong `docker-compose.yml` (VD `127.0.0.1:8091:8080`) |
+| Không đăng nhập được, báo sai mã doanh nghiệp | Nhập `demo` (chữ thường) |
+| Chứng chỉ PDF lỗi font | Docker đã cài DejaVu; chạy Windows không Docker dùng Arial; hoặc cấu hình `Certificates:FontRegular/FontBold` |
+| Sau khi thêm migration báo bảng đã tồn tại | Database cũ tạo bằng EnsureCreated → xoá volume `lms_pgdata` một lần (mất dữ liệu demo) |
+
+## 8. Tài liệu
+
+- `CLAUDE.md` — quy tắc cho Claude Code
+- `docs/ARCHITECTURE.md` — kiến trúc, module, luồng sự kiện, bảo mật, multi-tenant
+- `docs/ROADMAP.md` — trạng thái tính năng và việc tiếp theo
+- `docs/HISTORY.md` — lịch sử xây dựng

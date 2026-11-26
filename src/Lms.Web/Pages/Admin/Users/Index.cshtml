@@ -1,0 +1,26 @@
+@page
+@model IndexModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Người dùng"; }
+<div class="lms-page-header"><div><h1>Người dùng</h1></div>
+    <div class="d-flex gap-2"><a class="btn btn-outline-secondary" asp-page="Import"><i class="bi bi-upload me-1"></i>Nhập từ file</a><a class="btn btn-primary" asp-page="Edit"><i class="bi bi-person-plus me-1"></i>Thêm người dùng</a></div></div>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5"><input class="form-control" name="q" value="@Model.Q" placeholder="Tên, email, mã nhân viên" /></div>
+    <div class="col-md-3"><select class="form-select" name="departmentId"><option value="">Mọi phòng ban</option>
+        @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.DepartmentId)">@d.Name</option> }</select></div>
+    <div class="col-md-2"><select class="form-select" name="status"><option value="">Mọi trạng thái</option>
+        @foreach (var s in Enum.GetValues<UserStatus>()) { <option value="@s" selected="@(s == Model.Status)">@Labels.Of(s)</option> }</select></div>
+    <div class="col-md-2"><button class="btn btn-outline-primary w-100">Lọc</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Họ tên</th><th>Mã NV</th><th>Phòng ban</th><th>Chức danh</th><th>Vai trò</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+    @foreach (var u in Model.Result.Items)
+    {
+        <tr><td><a class="fw-medium" asp-page="Edit" asp-route-id="@u.Id">@u.FullName</a><div class="small text-muted">@u.Email</div></td><td class="small">@u.EmployeeCode</td>
+            <td class="small">@u.Department</td><td class="small">@u.JobTitle</td><td class="small">@u.Roles</td><td class="small">@Time.Format(u.LastLoginAt)</td>
+            <td>@Labels.Badge(Labels.Of(u.Status), u.Status == UserStatus.Active ? "success" : "secondary")</td></tr>
+    }
+    </tbody>
+</table></div></div>
+<partial name="_Pager" model="@((Model.Result.Page, Model.Result.TotalPages, Model.Result.Total))" />

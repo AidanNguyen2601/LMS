@@ -1,0 +1,16 @@
+@page
+@model CoursesModel
+@{ ViewData["Title"] = "Thống kê khoá học"; }
+<div class="lms-page-header"><h1>Thống kê khoá học</h1><a class="btn btn-outline-secondary" asp-page-handler="Csv"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Mã</th><th>Khoá học</th><th class="text-end">Ghi danh</th><th class="text-end">Đang học</th><th class="text-end">Hoàn thành</th><th style="min-width:180px">Tỷ lệ hoàn thành</th><th class="text-end">Tiến độ TB</th></tr></thead>
+    <tbody>
+    @foreach (var c in Model.Items)
+    {
+        <tr><td class="small text-muted">@c.Code</td><td><a asp-page="/Admin/Courses/Enrollments" asp-route-id="@c.CourseId">@c.Title</a></td>
+            <td class="text-end">@c.Enrolled</td><td class="text-end">@c.InProgress</td><td class="text-end">@c.Completed</td>
+            <td><div class="progress" style="height:8px"><div class="progress-bar bg-success" style="width:@(c.CompletionRate)%"></div></div><small>@c.CompletionRate.ToString("0.#")%</small></td>
+            <td class="text-end">@c.AvgProgress%</td></tr>
+    }
+    </tbody>
+</table></div></div>

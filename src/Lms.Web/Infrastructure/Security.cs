@@ -1,0 +1,153 @@
+using System.Security.Claims;
+using Lms.Infrastructure.Context;
+using Lms.Modules.Organization.Application;
+using Lms.Modules.Organization.Domain;
+using Lms.SharedKernel.Abstractions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
+
+namespace Lms.Web.Infrastructure;
+
+public static class LmsClaims
+{
+    public const string UserId = "sub";
+    public const string TenantId = "tid";
+    public const string Stamp = "stamp";
+    public const string Name = "name";
+    public const string Email = "email";
+
+    public static ClaimsPrincipal Build(User user, string scheme) => new(new ClaimsIdentity(
+    [
+        new Claim(UserId, user.Id.ToString()), new Claim(TenantId, user.TenantId.ToString()), new Claim(Stamp, user.SecurityStamp),
+        new Claim(Name, user.FullName), new Claim(Email, user.Email),
+    ], scheme, Name, null));
+
+    public static Guid? GetUserId(this ClaimsPrincipal p) => Guid.TryParse(p.FindFirstValue(UserId), out var g) ? g : null;
+}
+
+/// <summary>[HasPermission(Permissions.CoursesManage)] trên PageModel; .RequirePermission(...) cho API.</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+public sealed class HasPermissionAttribute(string permission) : AuthorizeAttribute(PermissionPolicyProvider.Prefix + permission);
+
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class PlatformAdminAttribute() : AuthorizeAttribute(PermissionPolicyProvider.Platform);
+
+public sealed class PermissionRequirement(string? permission) : IAuthorizationRequirement
+{
+    public string? Permission { get; } = permission; // null = quản trị nền tảng
+}
+
+public sealed class PermissionPolicyProvider(IOptions<AuthorizationOptions> options) : DefaultAuthorizationPolicyProvider(options)
+{
+    public const string Prefix = "perm:";
+    public const string Platform = "platform";
+
+    public override async Task<AuthorizationPolicy?> GetPolicyAsync(string policyName)
+    {
+        if (policyName.StartsWith(Prefix, StringComparison.Ordinal))
+            return new AuthorizationPolicyBuilder().RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(policyName[Prefix.Length..])).Build();
+        if (policyName == Platform)
+            return new AuthorizationPolicyBuilder().RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(null)).Build();
+        return await base.GetPolicyAsync(policyName);
+    }
+}
+
+public sealed class PermissionHandler(IHttpContextAccessor http) : AuthorizationHandler<PermissionRequirement>
+{
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
+    {
+        var user = http.HttpContext?.RequestServices.GetService<ICurrentUser>();
+        if (user is { IsAuthenticated: true } && (requirement.Permission is null ? user.IsPlatformAdmin : user.HasPermission(requirement.Permission)))
+            context.Succeed(requirement);
+        return Task.CompletedTask;
+    }
+}
+
+public static class EndpointPermissionExtensions
+{
+    public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, string permission) where TBuilder : IEndpointConventionBuilder =>
+        builder.RequireAuthorization(PermissionPolicyProvider.Prefix + permission);
+}
+
+/// <summary>Cache quyền/trạng thái người dùng 2 phút để không truy vấn DB mỗi request.</summary>
+public sealed class UserContextCache(IMemoryCache cache, IServiceScopeFactory scopes)
+{
+    private static string Key(Guid id) => $"usrctx:{id}";
+
+    public async Task<UserSecurityContext?> GetAsync(Guid userId, CancellationToken ct)
+    {
+        if (cache.TryGetValue(Key(userId), out UserSecurityContext? ctx)) return ctx;
+        using var scope = scopes.CreateScope();
+        ctx = await scope.ServiceProvider.GetRequiredService<AuthService>().GetSecurityContextAsync(userId, ct);
+        cache.Set(Key(userId), ctx, TimeSpan.FromMinutes(2));
+        return ctx;
+    }
+
+    public void Invalidate(Guid userId) => cache.Remove(Key(userId));
+}
+
+/// <summary>Sau khi xác thực: nạp quyền vào RequestContext; đăng xuất nếu tài khoản bị khoá/đổi mật khẩu/đổi quyền (SecurityStamp).</summary>
+public sealed class UserContextMiddleware(RequestDelegate next)
+{
+    public async Task InvokeAsync(HttpContext http, RequestContext ctx, UserContextCache cache)
+    {
+        if (http.User.Identity?.IsAuthenticated == true && http.User.GetUserId() is { } userId)
+        {
+            var sec = await cache.GetAsync(userId, http.RequestAborted);
+            var stamp = http.User.FindFirst(LmsClaims.Stamp)?.Value;
+            if (sec is not null && sec.SecurityStamp != stamp)
+            {
+                cache.Invalidate(userId);
+                sec = await cache.GetAsync(userId, http.RequestAborted);
+            }
+            if (sec is null || !sec.IsActive || !sec.TenantActive || sec.SecurityStamp != stamp || sec.TenantId.ToString() != http.User.FindFirst(LmsClaims.TenantId)?.Value)
+            {
+                await http.SignOutAsync(AuthSchemes.Cookie);
+                http.User = new ClaimsPrincipal(new ClaimsIdentity());
+            }
+            else ctx.SetUser(sec);
+        }
+        await next(http);
+    }
+}
+
+/// <summary>Cache quyền truy cập file gói SCORM (một gói có hàng trăm file tĩnh).</summary>
+public sealed class ContentAccessCache(IMemoryCache cache)
+{
+    public bool TryGet(Guid userId, Guid packageId, out bool allowed) => cache.TryGetValue($"pkg:{userId}:{packageId}", out allowed);
+    public void Set(Guid userId, Guid packageId, bool allowed) => cache.Set($"pkg:{userId}:{packageId}", allowed, TimeSpan.FromMinutes(10));
+}
+
+/// <summary>Đổi giờ theo múi giờ của doanh nghiệp (database lưu UTC).</summary>
+public sealed class TenantTime(Lms.Infrastructure.Persistence.LmsDbContext db, ITenantContext tenant)
+{
+    private TimeZoneInfo? _tz;
+    private Tenant? _tenant;
+
+    public Tenant? Tenant => _tenant ??= tenant.TenantId is { } id ? db.Set<Tenant>().FirstOrDefault(t => t.Id == id) : null;
+
+    public TimeZoneInfo Zone
+    {
+        get
+        {
+            if (_tz is not null) return _tz;
+            try { _tz = TimeZoneInfo.FindSystemTimeZoneById(Tenant?.TimeZoneId ?? "Asia/Ho_Chi_Minh"); }
+            catch { _tz = TimeZoneInfo.Utc; }
+            return _tz;
+        }
+    }
+
+    public DateTime ToLocal(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
+    public DateTime? ToLocal(DateTime? utc) => utc is { } u ? ToLocal(u) : null;
+    public DateTime ToUtc(DateTime local) => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), Zone);
+    public DateTime? ToUtc(DateTime? local) => local is { } l ? ToUtc(l) : null;
+    /// <summary>Ngày (giờ địa phương) → cuối ngày đó theo UTC — dùng cho hạn hoàn thành.</summary>
+    public DateTime EndOfDayUtc(DateTime localDate) => ToUtc(localDate.Date.AddDays(1).AddTicks(-1));
+
+    public string Format(DateTime? utc, string format = "dd/MM/yyyy HH:mm") => utc is { } u ? ToLocal(u).ToString(format) : "—";
+    public string Date(DateTime? utc) => Format(utc, "dd/MM/yyyy");
+    public string Input(DateTime? utc) => utc is { } u ? ToLocal(u).ToString("yyyy-MM-ddTHH:mm") : "";
+    public string InputDate(DateTime? utc) => utc is { } u ? ToLocal(u).ToString("yyyy-MM-dd") : "";
+}

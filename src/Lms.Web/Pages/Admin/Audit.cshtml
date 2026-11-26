@@ -1,0 +1,24 @@
+@page
+@model AuditModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Nhật ký thao tác"; }
+<div class="lms-page-header"><div><h1>Nhật ký thao tác</h1><p class="text-muted mb-0">Ai thêm/sửa/xoá dữ liệu gì, lúc nào (200 dòng gần nhất theo bộ lọc)</p></div></div>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><select class="form-select" name="entityType"><option value="">Mọi loại dữ liệu</option>
+        @foreach (var t in Model.Types) { <option value="@t" selected="@(t == Model.EntityType)">@t</option> }</select></div>
+    <div class="col-md-3"><input class="form-control" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-md-2"><button class="btn btn-outline-primary w-100">Lọc</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Thao tác</th><th>Dữ liệu</th><th>Thay đổi</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        <tr><td class="small text-nowrap">@Time.Format(r.At, "dd/MM/yyyy HH:mm:ss")</td><td class="small">@r.UserName</td>
+            <td>@Labels.Badge(r.Action switch { "Added" => "Thêm", "Modified" => "Sửa", "Deleted" => "Xoá", _ => r.Action }, r.Action switch { "Added" => "success", "Deleted" => "danger", _ => "primary" })</td>
+            <td class="small">@r.EntityType<div class="text-muted" style="font-size:.7rem">@r.EntityId</div></td>
+            <td class="small text-break" style="max-width:420px"><code class="small">@TextTruncate(r.Changes)</code></td></tr>
+    }
+    </tbody>
+</table></div></div>
+@functions { static string TextTruncate(string? s) => Lms.SharedKernel.Text.TextUtil.Truncate(s, 300); }

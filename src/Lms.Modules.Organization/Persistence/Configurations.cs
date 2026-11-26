@@ -1,0 +1,112 @@
+using Lms.Modules.Organization.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Lms.Modules.Organization.Persistence;
+
+internal static class Schema { public const string Name = "org"; }
+
+internal sealed class TenantConfig : IEntityTypeConfiguration<Tenant>
+{
+    public void Configure(EntityTypeBuilder<Tenant> b)
+    {
+        b.ToTable("tenants", Schema.Name);
+        b.Property(x => x.Code).HasMaxLength(50);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.Hostname).HasMaxLength(200);
+        b.Property(x => x.TimeZoneId).HasMaxLength(64);
+        b.Property(x => x.PrimaryColor).HasMaxLength(20);
+        b.Property(x => x.SsoEmailDomains).HasMaxLength(500);
+        b.Ignore(x => x.EmailDomains);
+        b.HasIndex(x => x.Code).IsUnique();
+        b.HasIndex(x => x.Hostname).IsUnique();
+    }
+}
+
+internal sealed class UserConfig : IEntityTypeConfiguration<User>
+{
+    public void Configure(EntityTypeBuilder<User> b)
+    {
+        b.ToTable("users", Schema.Name);
+        b.Property(x => x.Email).HasMaxLength(256);
+        b.Property(x => x.NormalizedEmail).HasMaxLength(256);
+        b.Property(x => x.FullName).HasMaxLength(200);
+        b.Property(x => x.EmployeeCode).HasMaxLength(50);
+        b.Property(x => x.Phone).HasMaxLength(30);
+        b.Property(x => x.PasswordHash).HasMaxLength(500);
+        b.Property(x => x.ExternalProvider).HasMaxLength(50);
+        b.Property(x => x.ExternalSubject).HasMaxLength(200);
+        b.Property(x => x.SecurityStamp).HasMaxLength(64);
+        b.HasIndex(x => new { x.TenantId, x.NormalizedEmail }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.EmployeeCode });
+        b.HasIndex(x => new { x.ExternalProvider, x.ExternalSubject });
+        b.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.JobTitle).WithMany().HasForeignKey(x => x.JobTitleId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Roles).WithOne().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class RoleConfig : IEntityTypeConfiguration<Role>
+{
+    public void Configure(EntityTypeBuilder<Role> b)
+    {
+        b.ToTable("roles", Schema.Name);
+        b.Property(x => x.Name).HasMaxLength(100);
+        b.Property(x => x.Description).HasMaxLength(500);
+        b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
+        b.HasMany(x => x.Permissions).WithOne().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class RolePermissionConfig : IEntityTypeConfiguration<RolePermission>
+{
+    public void Configure(EntityTypeBuilder<RolePermission> b)
+    {
+        b.ToTable("role_permissions", Schema.Name);
+        b.HasKey(x => new { x.RoleId, x.Permission });
+        b.Property(x => x.Permission).HasMaxLength(100);
+    }
+}
+
+internal sealed class UserRoleConfig : IEntityTypeConfiguration<UserRole>
+{
+    public void Configure(EntityTypeBuilder<UserRole> b)
+    {
+        b.ToTable("user_roles", Schema.Name);
+        b.HasKey(x => new { x.UserId, x.RoleId });
+        b.HasOne(x => x.Role).WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class DepartmentConfig : IEntityTypeConfiguration<Department>
+{
+    public void Configure(EntityTypeBuilder<Department> b)
+    {
+        b.ToTable("departments", Schema.Name);
+        b.Property(x => x.Code).HasMaxLength(50);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+    }
+}
+
+internal sealed class JobTitleConfig : IEntityTypeConfiguration<JobTitle>
+{
+    public void Configure(EntityTypeBuilder<JobTitle> b)
+    {
+        b.ToTable("job_titles", Schema.Name);
+        b.Property(x => x.Code).HasMaxLength(50);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+    }
+}
+
+internal sealed class TenantSettingConfig : IEntityTypeConfiguration<TenantSetting>
+{
+    public void Configure(EntityTypeBuilder<TenantSetting> b)
+    {
+        b.ToTable("tenant_settings", Schema.Name);
+        b.Property(x => x.Key).HasMaxLength(100);
+        b.Property(x => x.Value).HasMaxLength(2000);
+        b.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
+    }
+}

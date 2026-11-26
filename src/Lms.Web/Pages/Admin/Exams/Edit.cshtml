@@ -1,0 +1,93 @@
+@page
+@model EditModel
+@inject TenantTime Time
+@{ var e = Model.Exam; ViewData["Title"] = e?.Title ?? "Tạo đề thi"; }
+<div class="small text-muted mb-1"><a asp-page="Index">Đề thi</a></div>
+<div class="lms-page-header">
+    <div><h1>@(e?.Title ?? "Tạo đề thi")</h1>@if (e is not null) { @Labels.Badge(e.Status) }</div>
+    @if (e is not null)
+    {
+        <form method="post" asp-page-handler="Status" asp-route-id="@e.Id" class="d-flex gap-2">
+            @if (e.Status != ExamStatus.Published) { <button class="btn btn-success" name="status" value="Published">Mở đề</button> }
+            else { <button class="btn btn-outline-warning" name="status" value="Draft">Chuyển về nháp</button> }
+            <button class="btn btn-outline-secondary" name="status" value="Archived">Lưu trữ</button>
+            <a class="btn btn-outline-secondary" asp-page="Attempts" asp-route-id="@e.Id">Kết quả thi</a>
+        </form>
+    }
+</div>
+<div class="row g-4">
+    <div class="col-xl-5"><div class="card"><div class="card-header">Cấu hình</div><div class="card-body">
+        <form method="post" asp-page-handler="Save" asp-route-id="@e?.Id" class="row g-3">
+            <div asp-validation-summary="All" class="text-danger small col-12"></div>
+            <div class="col-12"><label class="form-label">Tên đề *</label><input class="form-control" asp-for="Input.Title" required /></div>
+            <div class="col-12"><label class="form-label">Hướng dẫn</label><textarea class="form-control" asp-for="Input.Description" rows="2"></textarea></div>
+            <div class="col-4"><label class="form-label">Thời gian (phút)</label><input class="form-control" asp-for="Input.TimeLimitMinutes" type="number" min="1" placeholder="∞" /></div>
+            <div class="col-4"><label class="form-label">Điểm đạt (%)</label><input class="form-control" asp-for="Input.PassScorePercent" type="number" min="0" max="100" step="0.5" /></div>
+            <div class="col-4"><label class="form-label">Số lượt (0=∞)</label><input class="form-control" asp-for="Input.MaxAttempts" type="number" min="0" /></div>
+            <div class="col-6"><label class="form-label">Mở đề từ</label><input class="form-control" type="datetime-local" name="Input.AvailableFrom" value="@Time.Input(Model.Input.AvailableFrom)" /></div>
+            <div class="col-6"><label class="form-label">Đóng đề lúc</label><input class="form-control" type="datetime-local" name="Input.AvailableTo" value="@Time.Input(Model.Input.AvailableTo)" /></div>
+            <div class="col-12"><label class="form-label">Hiện kết quả</label><select class="form-select" name="Input.ResultVisibility">
+                @foreach (var r in Enum.GetValues<ResultVisibility>()) { <option value="@r" selected="@(r == Model.Input.ResultVisibility)">@Labels.Of(r)</option> }</select></div>
+            <div class="col-12">
+                <div class="form-check"><input class="form-check-input" asp-for="Input.ShuffleQuestions" /><label class="form-check-label" asp-for="Input.ShuffleQuestions">Đảo thứ tự câu hỏi</label></div>
+                <div class="form-check"><input class="form-check-input" asp-for="Input.ShuffleOptions" /><label class="form-check-label" asp-for="Input.ShuffleOptions">Đảo thứ tự đáp án</label></div>
+                <div class="form-check"><input class="form-check-input" asp-for="Input.PartialCredit" /><label class="form-check-label" asp-for="Input.PartialCredit">Cho điểm từng phần câu nhiều đáp án</label></div>
+                <div class="form-check"><input class="form-check-input" asp-for="Input.ShowCorrectAnswers" /><label class="form-check-label" asp-for="Input.ShowCorrectAnswers">Cho xem đáp án đúng sau khi thi</label></div>
+            </div>
+            <div class="col-12"><button class="btn btn-primary">Lưu cấu hình</button></div>
+        </form>
+    </div></div></div>
+    @if (e is not null)
+    {
+        <div class="col-xl-7 vstack gap-4">
+            <div class="card"><div class="card-header">Câu hỏi cố định (@e.Questions.Count)</div>
+                <div class="list-group list-group-flush">
+                    @foreach (var q in e.Questions)
+                    {
+                        <div class="list-group-item d-flex gap-2 align-items-start">
+                            <div class="flex-grow-1 small"><div>@q.Question?.Text</div><div class="text-muted">@(q.Question is { } qq ? Labels.Of(qq.Type) + " · " + qq.Points.ToString("0.##") + " điểm" : "")</div></div>
+                            <form method="post" asp-page-handler="RemoveQuestion" asp-route-id="@e.Id" asp-route-examQuestionId="@q.Id"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-x-lg"></i></button></form>
+                        </div>
+                    }
+                </div>
+                <div class="card-body border-top">
+                    <form method="get" class="d-flex gap-2 mb-2"><input type="hidden" name="id" value="@e.Id" />
+                        <select class="form-select" name="bankId" onchange="this.form.submit()"><option value="">(Chọn ngân hàng để thêm câu)</option>
+                            @foreach (var b in Model.Banks) { <option value="@b.Id" selected="@(b.Id == Model.BankId)">@b.Name (@b.QuestionCount)</option> }</select>
+                    </form>
+                    @if (Model.BankQuestions.Count > 0)
+                    {
+                        <form method="post" asp-page-handler="AddQuestions" asp-route-id="@e.Id">
+                            <div class="border rounded p-2 mb-2" style="max-height:300px;overflow:auto">
+                                @foreach (var q in Model.BankQuestions.Where(q => q.IsActive && e.Questions.All(x => x.QuestionId != q.Id)))
+                                {
+                                    <label class="d-flex gap-2 small py-1"><input class="form-check-input" type="checkbox" name="questionIds" value="@q.Id" /><span>@q.Text <span class="text-muted">(@Labels.Of(q.Type), @Labels.Of(q.Difficulty))</span></span></label>
+                                }
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary">Thêm câu đã chọn</button>
+                        </form>
+                    }
+                </div>
+            </div>
+            <div class="card"><div class="card-header">Lấy câu ngẫu nhiên mỗi lượt thi</div>
+                <div class="list-group list-group-flush">
+                    @foreach (var r in e.RandomRules)
+                    {
+                        <div class="list-group-item d-flex align-items-center">
+                            <span class="flex-grow-1 small">@r.Count câu từ "@(Model.Banks.FirstOrDefault(b => b.Id == r.BankId)?.Name)" @(r.Difficulty is { } d ? "· " + Labels.Of(d) : "· mọi độ khó")</span>
+                            <form method="post" asp-page-handler="RemoveRule" asp-route-id="@e.Id" asp-route-ruleId="@r.Id"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-x-lg"></i></button></form>
+                        </div>
+                    }
+                </div>
+                <div class="card-body border-top">
+                    <form method="post" asp-page-handler="AddRule" asp-route-id="@e.Id" class="row g-2">
+                        <div class="col-md-5"><select class="form-select form-select-sm" name="bankId" required>@foreach (var b in Model.Banks) { <option value="@b.Id">@b.Name (@b.QuestionCount)</option> }</select></div>
+                        <div class="col-md-3"><select class="form-select form-select-sm" name="difficulty"><option value="">Mọi độ khó</option>@foreach (var d in Enum.GetValues<Difficulty>()) { <option value="@d">@Labels.Of(d)</option> }</select></div>
+                        <div class="col-md-2"><input class="form-control form-control-sm" type="number" name="count" min="1" value="5" /></div>
+                        <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100">Thêm</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

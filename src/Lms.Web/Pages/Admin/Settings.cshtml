@@ -1,0 +1,32 @@
+@page
+@model SettingsModel
+@{ ViewData["Title"] = "Cấu hình doanh nghiệp"; var t = Model.Tenant!; }
+<div class="lms-page-header"><div><h1>Cấu hình doanh nghiệp</h1><p class="text-muted mb-0">Mã doanh nghiệp: <code>@t.Code</code></p></div></div>
+<div asp-validation-summary="All" class="alert alert-danger small" ></div>
+<div class="row g-4">
+    <div class="col-xl-6"><div class="card"><div class="card-header">Thương hiệu & đăng nhập</div><div class="card-body">
+        <form method="post" asp-page-handler="Profile" class="vstack gap-3">
+            <div><label class="form-label">Tên doanh nghiệp</label><input class="form-control" name="name" value="@t.Name" required /></div>
+            <div class="row g-2"><div class="col-4"><label class="form-label">Màu chủ đạo</label><input class="form-control form-control-color w-100" type="color" name="primaryColor" value="@t.PrimaryColor" /></div>
+                <div class="col-8"><label class="form-label">Múi giờ</label><input class="form-control" name="timeZoneId" value="@t.TimeZoneId" /></div></div>
+            <div><label class="form-label">Tên miền email được SSO (Microsoft/Google)</label><input class="form-control" name="ssoEmailDomains" value="@t.SsoEmailDomains" placeholder="congty.vn, congty.com" /></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="ssoAutoProvision" value="true" id="prov" checked="@t.SsoAutoProvision" /><label class="form-check-label" for="prov">Tự tạo tài khoản khi nhân viên đăng nhập SSO lần đầu</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="allowPasswordLogin" value="true" id="pwd" checked="@t.AllowPasswordLogin" /><label class="form-check-label" for="pwd">Cho phép đăng nhập bằng mật khẩu</label></div>
+            <div class="form-text">SSO cần cấu hình ứng dụng Microsoft Entra ID / Google ở biến môi trường (xem README). @(Model.SsoProviders.Count == 0 ? "Hiện chưa bật nhà cung cấp SSO nào." : "Đang bật: " + string.Join(", ", Model.SsoProviders))</div>
+            <div><button class="btn btn-primary">Lưu</button></div>
+        </form>
+    </div></div></div>
+    <div class="col-xl-6"><div class="card"><div class="card-header">Điểm thưởng, chứng chỉ, nhắc nhở</div><div class="card-body">
+        <form method="post" asp-page-handler="Settings" class="row g-3">
+            <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="values[@SettingKeys.GamificationEnabled]" value="1" id="game" checked="@(Model.Values[SettingKeys.GamificationEnabled] == "1")" />
+                <input type="hidden" name="values[@SettingKeys.GamificationEnabled]" value="0" /><label class="form-check-label" for="game">Bật điểm thưởng & huy hiệu</label></div></div>
+            @foreach (var (key, label) in new[] { (SettingKeys.PointsLesson, "Điểm / bài học"), (SettingKeys.PointsCourse, "Điểm / khoá học"), (SettingKeys.PointsExamPass, "Điểm / thi đạt"), (SettingKeys.PointsPerfectBonus, "Thưởng điểm tuyệt đối"), (SettingKeys.PointsPath, "Điểm / lộ trình") })
+            {
+                <div class="col-md-4 col-6"><label class="form-label small">@label</label><input class="form-control" type="number" min="0" name="values[@key]" value="@Model.Values[key]" /></div>
+            }
+            <div class="col-md-6"><label class="form-label">Người ký chứng chỉ</label><input class="form-control" name="values[@SettingKeys.CertificateSignerName]" value="@Model.Values[SettingKeys.CertificateSignerName]" /></div>
+            <div class="col-md-6"><label class="form-label">Chức vụ người ký</label><input class="form-control" name="values[@SettingKeys.CertificateSignerTitle]" value="@Model.Values[SettingKeys.CertificateSignerTitle]" /></div>
+            <div class="col-12"><button class="btn btn-primary">Lưu</button></div>
+        </form>
+    </div></div></div>
+</div>

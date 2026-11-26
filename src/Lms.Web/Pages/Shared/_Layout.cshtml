@@ -1,0 +1,83 @@
+@inject ICurrentUser CurrentUser
+@inject TenantTime Time
+@inject Lms.Modules.Engagement.Application.NotificationService Notifications
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    var tenant = Time.Tenant;
+    var unread = CurrentUser.UserId is { } uid ? await Notifications.UnreadCountAsync(uid) : 0;
+    var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var path = Context.Request.Path.Value ?? "/";
+    var appName = tenant?.Name ?? Config["App:Name"] ?? "LMS";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="@csrf" />
+    <title>@ViewData["Title"] · @appName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>:root { --lms-accent: @(tenant?.PrimaryColor ?? "#0f6cbd"); }</style>
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+<div class="lms-shell">
+    <aside class="lms-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
+        <div class="lms-brand">
+            <i class="bi bi-mortarboard-fill"></i>
+            <div><div class="fw-semibold text-truncate">@appName</div><small>Đào tạo trực tuyến</small></div>
+            <button type="button" class="btn-close btn-close-white d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Đóng"></button>
+        </div>
+        <nav class="lms-nav">
+            @foreach (var group in NavMenu.For(CurrentUser))
+            {
+                <div class="lms-nav-group">@group.Title</div>
+                @foreach (var item in group.Items)
+                {
+                    var active = item.Page == "/Index" ? path == "/" || path.Equals("/Index", StringComparison.OrdinalIgnoreCase)
+                        : path.StartsWith(item.Page.Replace("/Index", ""), StringComparison.OrdinalIgnoreCase);
+                    <a class="lms-nav-link @(active ? "active" : "")" asp-page="@item.Page"><i class="bi bi-@item.Icon"></i><span>@item.Title</span></a>
+                }
+            }
+        </nav>
+    </aside>
+    <div class="lms-main">
+        <header class="lms-topbar">
+            <button class="btn btn-link text-body d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Menu"><i class="bi bi-list fs-4"></i></button>
+            <form class="lms-search d-none d-md-flex" method="get" action="/Learn/Catalog" role="search">
+                <i class="bi bi-search"></i><input class="form-control" name="q" placeholder="Tìm khoá học..." value="@(path.StartsWith("/Learn/Catalog") ? Context.Request.Query["q"].ToString() : "")" />
+            </form>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <a class="btn btn-light position-relative" asp-page="/Notifications" title="Thông báo">
+                    <i class="bi bi-bell"></i>
+                    @if (unread > 0) { <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">@(unread > 99 ? "99+" : unread)</span> }
+                </a>
+                <div class="dropdown">
+                    <button class="btn btn-light dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
+                        <span class="lms-avatar">@((CurrentUser.FullName ?? "?").Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?[..1])</span>
+                        <span class="d-none d-sm-inline">@CurrentUser.FullName</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item-text small text-muted">@CurrentUser.Email</span></li>
+                        <li><a class="dropdown-item" asp-page="/Account/Me"><i class="bi bi-person me-2"></i>Tài khoản & mật khẩu</a></li>
+                        <li><a class="dropdown-item" asp-page="/Learn/MyLearning" asp-route-tab="certificates"><i class="bi bi-award me-2"></i>Chứng chỉ của tôi</a></li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li><form method="post" asp-page="/Account/Logout"><button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</button></form></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+        <main class="lms-content">
+            <partial name="_Flash" />
+            @RenderBody()
+        </main>
+    </div>
+</div>
+<script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

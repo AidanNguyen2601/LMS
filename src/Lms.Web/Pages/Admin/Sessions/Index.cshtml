@@ -1,0 +1,22 @@
+@page
+@model IndexModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Lớp học trực tuyến"; }
+<div class="lms-page-header"><div><h1>Lớp học trực tuyến</h1><p class="text-muted mb-0">Zoom, Microsoft Teams hoặc link họp có sẵn; điểm danh tính hoàn thành bài</p></div>
+    <a class="btn btn-primary" asp-page="Edit"><i class="bi bi-plus-lg me-1"></i>Tạo lớp</a></div>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Upcoming ? "active" : "")" asp-route-upcoming="true">Sắp diễn ra</a></li>
+    <li class="nav-item"><a class="nav-link @(!Model.Upcoming ? "active" : "")" asp-route-upcoming="false">Đã qua</a></li>
+</ul>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Lớp</th><th>Thời gian</th><th>Hình thức</th><th class="text-end">Học viên</th><th class="text-end">Có mặt</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+    @if (Model.Items.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">Không có lớp.</td></tr> }
+    @foreach (var s in Model.Items)
+    {
+        <tr><td><a class="fw-medium" asp-page="Edit" asp-route-id="@s.Id">@s.Title</a></td><td class="small">@Time.Format(s.StartAt) · @Labels.Minutes(s.DurationMinutes)</td>
+            <td class="small">@Labels.Of(s.Provider)</td><td class="text-end">@(s.Attendees.Count + (s.Capacity is { } c ? "/" + c : ""))</td><td class="text-end">@s.Attendees.Count(a => a.Attended)</td>
+            <td>@Labels.Badge(Labels.Of(s.Status), s.Status == SessionStatus.Scheduled ? "primary" : s.Status == SessionStatus.Completed ? "success" : "secondary")</td></tr>
+    }
+    </tbody>
+</table></div></div>

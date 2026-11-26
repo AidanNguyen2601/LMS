@@ -1,0 +1,12 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Lỗi";
+    Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : "_AuthLayout";
+}
+<div class="text-center py-5">
+    <div class="display-4 text-muted mb-3"><i class="bi bi-@(Model.Code == 404 ? "signpost" : Model.Code == 403 ? "shield-lock" : "exclamation-octagon")"></i></div>
+    <h2 class="h4">@Model.Title</h2>
+    <p class="text-muted">@Model.Message</p>
+    <a class="btn btn-primary" href="/">Về trang chủ</a>
+</div>

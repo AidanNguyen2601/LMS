@@ -1,0 +1,25 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Ngân hàng câu hỏi"; }
+<div class="lms-page-header"><h1>Ngân hàng câu hỏi</h1></div>
+<div class="row g-4">
+    <div class="col-lg-4"><div class="card"><div class="card-header">Tạo ngân hàng</div><div class="card-body">
+        <form method="post" asp-page-handler="Create" class="vstack gap-3">
+            <div asp-validation-summary="All" class="text-danger small"></div>
+            <div><label class="form-label">Tên *</label><input class="form-control" name="name" required /></div>
+            <div><label class="form-label">Mô tả</label><input class="form-control" name="description" /></div>
+            <button class="btn btn-primary">Tạo</button>
+        </form>
+    </div></div></div>
+    <div class="col-lg-8"><div class="card"><table class="table align-middle mb-0">
+        <thead><tr><th>Tên</th><th>Mô tả</th><th class="text-end">Câu hỏi</th><th></th></tr></thead>
+        <tbody>
+        @if (Model.Items.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-4">Chưa có ngân hàng câu hỏi.</td></tr> }
+        @foreach (var b in Model.Items)
+        {
+            <tr><td><a class="fw-medium" asp-page="Detail" asp-route-id="@b.Id">@b.Name</a></td><td class="small text-muted">@b.Description</td><td class="text-end">@b.QuestionCount</td>
+                <td class="text-end"><form method="post" asp-page-handler="Delete" asp-route-id="@b.Id" onsubmit="return confirm('Xoá ngân hàng?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+        }
+        </tbody>
+    </table></div></div>
+</div>

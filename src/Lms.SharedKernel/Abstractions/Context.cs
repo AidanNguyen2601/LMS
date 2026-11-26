@@ -1,0 +1,74 @@
+namespace Lms.SharedKernel.Abstractions;
+
+/// <summary>Tenant của request hiện tại (hoặc tenant job nền đang xử lý).</summary>
+public interface ITenantContext
+{
+    Guid? TenantId { get; }
+}
+
+/// <summary>Người dùng của request hiện tại. Job nền: IsAuthenticated = false.</summary>
+public interface ICurrentUser
+{
+    Guid? UserId { get; }
+    Guid? TenantId { get; }
+    string? Email { get; }
+    string? FullName { get; }
+    bool IsAuthenticated { get; }
+    bool IsPlatformAdmin { get; }
+    IReadOnlySet<string> Permissions { get; }
+    bool HasPermission(string permission);
+}
+
+public static class CurrentUserExtensions
+{
+    public static Guid RequireUserId(this ICurrentUser user) =>
+        user.UserId ?? throw new Errors.ForbiddenException("Bạn cần đăng nhập.");
+}
+
+public interface IClock
+{
+    DateTime UtcNow { get; }
+}
+
+public interface IPasswordHasher
+{
+    string Hash(string password);
+    bool Verify(string hash, string password, out bool needsRehash);
+}
+
+public interface IEmailSender
+{
+    bool IsConfigured { get; }
+    Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default);
+}
+
+/// <summary>Lưu file (video, tài liệu, gói SCORM). Bản hiện tại lưu đĩa cục bộ; có thể thay bằng S3/Azure Blob.</summary>
+public interface IFileStorage
+{
+    Task<string> SaveAsync(Stream content, string folder, string fileName, CancellationToken ct = default);
+    Task<Stream?> OpenReadAsync(string key, CancellationToken ct = default);
+    Task DeleteAsync(string key, CancellationToken ct = default);
+    Task DeleteFolderAsync(string folderKey, CancellationToken ct = default);
+    /// <summary>Đường dẫn vật lý của một thư mục (dùng khi giải nén gói SCORM).</summary>
+    string GetPhysicalPath(string key);
+}
+
+/// <summary>Cấu hình theo từng doanh nghiệp (bảng TenantSettings).</summary>
+public interface ITenantSettings
+{
+    Task<string?> GetAsync(string key, CancellationToken ct = default);
+    Task<int> GetIntAsync(string key, int defaultValue, CancellationToken ct = default);
+    Task SetAsync(string key, string? value, CancellationToken ct = default);
+}
+
+/// <summary>Thông báo trong ứng dụng (chuông) và email.</summary>
+public interface INotificationService
+{
+    Task NotifyAsync(Guid userId, string title, string message, string? link = null, bool sendEmail = false, CancellationToken ct = default);
+}
+
+public interface IAppUrls
+{
+    string BaseUrl { get; }
+    string Absolute(string relativePath);
+}

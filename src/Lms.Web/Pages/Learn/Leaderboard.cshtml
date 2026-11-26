@@ -1,0 +1,35 @@
+@page
+@model LeaderboardModel
+@{ ViewData["Title"] = "Bảng xếp hạng"; }
+<div class="lms-page-header">
+    <div><h1>Bảng xếp hạng</h1><p class="text-muted mb-0">Điểm từ hoàn thành bài học, khoá học, bài thi và lộ trình</p></div>
+    <form method="get" class="d-flex gap-2">
+        <select class="form-select" name="month" onchange="this.form.submit()"><option value="false" selected="@(!Model.Month)">Mọi thời gian</option><option value="true" selected="@Model.Month">Tháng này</option></select>
+        <select class="form-select" name="departmentId" onchange="this.form.submit()"><option value="">Mọi phòng ban</option>
+            @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.DepartmentId)">@d.Name</option> }</select>
+    </form>
+</div>
+<div class="row g-4">
+    <div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th style="width:70px">Hạng</th><th>Học viên</th><th>Phòng ban</th><th class="text-end">Huy hiệu</th><th class="text-end">Điểm</th></tr></thead>
+        <tbody>
+        @if (Model.Rows.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">Chưa có điểm.</td></tr> }
+        @foreach (var r in Model.Rows)
+        {
+            <tr class="@(r.UserId == Model.Me ? "table-primary" : "")">
+                <td>@if (r.Rank <= 3) { <i class="bi bi-trophy-fill" style="color:@(r.Rank == 1 ? "#f59f00" : r.Rank == 2 ? "#adb5bd" : "#d9480f")"></i> } else { @r.Rank }</td>
+                <td class="fw-medium">@r.FullName</td><td class="small text-muted">@r.Department</td><td class="text-end">@r.Badges</td><td class="text-end fw-semibold">@r.Points</td>
+            </tr>
+        }
+        </tbody>
+    </table></div></div></div>
+    <div class="col-lg-4"><div class="card"><div class="card-header">Huy hiệu có thể đạt</div><div class="list-group list-group-flush">
+        @foreach (var b in Model.Badges)
+        {
+            <div class="list-group-item d-flex gap-3 align-items-center">
+                <span class="lms-badge-icon" style="--chip:@b.Color"><i class="bi bi-@b.Icon"></i></span>
+                <div><div class="fw-medium">@b.Name @if (Model.MyBadges.Contains(b.Id)) { <i class="bi bi-check-circle-fill text-success"></i> }</div><div class="small text-muted">@Lms.Modules.Engagement.Application.BadgeEvaluator.RuleLabel(b.Rule, b.Threshold)</div></div>
+            </div>
+        }
+    </div></div></div>
+</div>
