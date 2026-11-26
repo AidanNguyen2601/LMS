@@ -128,7 +128,8 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 |---|---|
 | `lms-web` tự tắt | `docker compose logs web --tail 80` |
 | Báo thiếu `POSTGRES_PASSWORD` | Chưa tạo file `.env` từ `.env.example` |
-| Cổng 8090/5432 đã dùng | Đổi phần trước dấu `:` trong `docker-compose.yml` (VD `127.0.0.1:8091:8080`) |
+| Cổng 8090 đã dùng | Trong `.env` đặt `WEB_PORT=8091` và `APP_BASE_URL=http://127.0.0.1:8091`, rồi `docker compose up -d` |
+| Cổng 5432 đã dùng | Đổi phần trước dấu `:` của dịch vụ `db` trong `docker-compose.yml` (VD `127.0.0.1:5433:5432`) |
 | Không đăng nhập được, báo sai mã doanh nghiệp | Nhập `demo` (chữ thường) |
 | Chứng chỉ PDF lỗi font | Docker đã cài DejaVu; chạy Windows không Docker dùng Arial; hoặc cấu hình `Certificates:FontRegular/FontBold` |
 | Sau khi thêm migration báo bảng đã tồn tại | Database cũ tạo bằng EnsureCreated → xoá volume `lms_pgdata` một lần (mất dữ liệu demo) |

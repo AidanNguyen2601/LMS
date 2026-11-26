@@ -23,9 +23,9 @@ dotnet run --project src/Lms.Web        # chạy không Docker (cần PostgreSQL
 
 **Tuyệt đối không chạy** `docker compose down -v` (xoá database và file bài giảng) trừ khi chủ dự án yêu cầu rõ ràng.
 
-## Việc cần làm đầu tiên (nền tảng mới bàn giao)
+## Việc cần làm đầu tiên (nền tảng mới bàn giao) — ĐÃ XONG 26/11/2026
 
-Bản nền tảng được build-check bằng stub (môi trường tạo ra không tải được NuGet), chưa build với package thật:
+Đã build với package thật (EF Core 10.0.15, Npgsql 10.0.4), 56 test đạt, đã có migration `Initial`, đã smoke test các luồng chính. Giữ lại các bước dưới để tham khảo:
 1. `dotnet build` → sửa lỗi nếu có (thường là khác biệt nhỏ API EF Core/Npgsql/OpenIdConnect). Chạy `dotnet test`.
 2. Tạo migration đầu tiên **trước khi có dữ liệu thật**:
    ```bash
