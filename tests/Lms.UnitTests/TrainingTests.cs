@@ -240,3 +240,71 @@ public class BudgetCalculatorTests
         Assert.DoesNotContain(Lms.SharedKernel.Security.Permissions.TrainingPlanApprove, roles[Lms.SharedKernel.Security.DefaultRoles.TrainingManager]);
     }
 }
+
+public class EvaluationStatsTests
+{
+    private static readonly EvaluationQuestion Q1 = new() { Text = "Hữu ích", Type = EvaluationQuestionType.Rating, SortOrder = 1 };
+    private static readonly EvaluationQuestion Q2 = new() { Text = "Dễ hiểu", Type = EvaluationQuestionType.Rating, SortOrder = 2, IsRequired = false };
+    private static readonly EvaluationQuestion Q3 = new() { Text = "Góp ý", Type = EvaluationQuestionType.Text, SortOrder = 3, IsRequired = false };
+    private static EvaluationAnswer R(EvaluationQuestion q, int v) => new() { QuestionId = q.Id, Rating = v };
+
+    [Fact]
+    public void Summarize_AveragesDistributionAndComments()
+    {
+        IReadOnlyList<IReadOnlyList<EvaluationAnswer>> subs =
+        [
+            [R(Q1, 5), R(Q2, 4), new() { QuestionId = Q3.Id, Text = " Rất hay " }],
+            [R(Q1, 3)],
+        ];
+        var s = EvaluationStats.Summarize([Q1, Q2, Q3], requested: 4, subs);
+        Assert.Equal(50m, s.ResponseRate);
+        Assert.Equal(4m, s.Questions[0].Average);
+        Assert.Equal([0, 0, 1, 0, 1], s.Questions[0].Distribution);
+        Assert.Equal(4m, s.OverallAverage); // (5+3+4)/3
+        Assert.Equal(["Rất hay"], s.Questions[2].Comments);
+    }
+
+    [Fact]
+    public void Summarize_NoSubmissions()
+    {
+        var s = EvaluationStats.Summarize([Q1], 0, []);
+        Assert.Null(s.OverallAverage);
+        Assert.Equal(0m, s.ResponseRate);
+    }
+
+    [Theory]
+    [InlineData(60, 80, 70, 50)]     // chỉ số cần tăng
+    [InlineData(10, 2, 4, 75)]       // chỉ số cần giảm (sự cố)
+    [InlineData(10, 2, 1, 112.5)]    // vượt mục tiêu
+    public void MetricAchievement_WorksBothDirections(double baseline, double target, double actual, double expected) =>
+        Assert.Equal((decimal)expected, EvaluationStats.MetricAchievement((decimal)baseline, (decimal)target, (decimal)actual));
+
+    [Fact]
+    public void MetricAchievement_NullWhenNotMeasured() => Assert.Null(EvaluationStats.MetricAchievement(1, 2, null));
+
+    [Fact]
+    public void Validate_RequiredAndRange()
+    {
+        var errors = EvaluationStats.Validate([Q1, Q2, Q3], new Dictionary<Guid, (int?, string?)> { [Q2.Id] = (7, null) });
+        Assert.Equal(2, errors.Count); // Q1 bắt buộc chưa chấm, Q2 ngoài 1–5
+        Assert.Empty(EvaluationStats.Validate([Q1, Q3], new Dictionary<Guid, (int?, string?)> { [Q1.Id] = (3, null) }));
+    }
+}
+
+public class KnowledgeCalculatorTests
+{
+    [Fact]
+    public void Improvement_OnlyOnPairedLearners()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid();
+        var post = new Dictionary<Guid, decimal> { [a] = 90, [b] = 70 };
+        var pre = new Dictionary<Guid, decimal> { [a] = 50, [c] = 30 };
+        var k = Lms.Modules.Assessment.Application.KnowledgeCalculator.Compute(post, new HashSet<Guid> { a }, pre);
+        Assert.Equal(2, k.Learners);
+        Assert.Equal(80m, k.PostAverage);
+        Assert.Equal(50m, k.PassRate);
+        Assert.Equal(40m, k.PreAverage);
+        Assert.Equal(1, k.Paired);
+        Assert.Equal(40m, k.PairedImprovement);
+    }
+}

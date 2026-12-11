@@ -109,3 +109,74 @@ internal sealed class TrainingExpenseConfig : IEntityTypeConfiguration<TrainingE
         b.HasOne<TrainingPlanItem>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class EvaluationFormConfig : IEntityTypeConfiguration<EvaluationForm>
+{
+    public void Configure(EntityTypeBuilder<EvaluationForm> b)
+    {
+        b.ToTable("evaluation_forms", Schema.Name);
+        b.Property(x => x.Title).HasMaxLength(300);
+        b.Property(x => x.Intro).HasMaxLength(2000);
+        b.HasMany(x => x.Questions).WithOne().HasForeignKey(x => x.FormId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class EvaluationQuestionConfig : IEntityTypeConfiguration<EvaluationQuestion>
+{
+    public void Configure(EntityTypeBuilder<EvaluationQuestion> b)
+    {
+        b.ToTable("evaluation_questions", Schema.Name);
+        b.Property(x => x.Text).HasMaxLength(1000);
+    }
+}
+
+internal sealed class CourseEvaluationSettingConfig : IEntityTypeConfiguration<CourseEvaluationSetting>
+{
+    public void Configure(EntityTypeBuilder<CourseEvaluationSetting> b)
+    {
+        b.ToTable("course_evaluation_settings", Schema.Name);
+        b.HasIndex(x => new { x.TenantId, x.CourseId }).IsUnique();
+        b.HasOne<EvaluationForm>().WithMany().HasForeignKey(x => x.ReactionFormId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<EvaluationForm>().WithMany().HasForeignKey(x => x.BehaviorFormId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class EvaluationRequestConfig : IEntityTypeConfiguration<EvaluationRequest>
+{
+    public void Configure(EntityTypeBuilder<EvaluationRequest> b)
+    {
+        b.ToTable("evaluation_requests", Schema.Name);
+        b.HasIndex(x => new { x.CompletionId, x.Level }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.RespondentId, x.Status });
+        b.HasIndex(x => new { x.TenantId, x.CourseId, x.Level });
+        // Phiếu đã trả lời là dữ liệu lịch sử: không cho xoá mẫu phiếu đang được dùng
+        b.HasOne<EvaluationForm>().WithMany().HasForeignKey(x => x.FormId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Answers).WithOne().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class EvaluationAnswerConfig : IEntityTypeConfiguration<EvaluationAnswer>
+{
+    public void Configure(EntityTypeBuilder<EvaluationAnswer> b)
+    {
+        b.ToTable("evaluation_answers", Schema.Name);
+        b.Property(x => x.Text).HasMaxLength(4000);
+        b.HasIndex(x => new { x.RequestId, x.QuestionId }).IsUnique();
+        b.HasOne<EvaluationQuestion>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class ResultMetricConfig : IEntityTypeConfiguration<ResultMetric>
+{
+    public void Configure(EntityTypeBuilder<ResultMetric> b)
+    {
+        b.ToTable("result_metrics", Schema.Name);
+        b.Property(x => x.Name).HasMaxLength(300);
+        b.Property(x => x.Unit).HasMaxLength(50);
+        b.Property(x => x.Note).HasMaxLength(1000);
+        b.Property(x => x.Baseline).HasPrecision(18, 4);
+        b.Property(x => x.Target).HasPrecision(18, 4);
+        b.Property(x => x.Actual).HasPrecision(18, 4);
+        b.HasIndex(x => new { x.TenantId, x.CourseId });
+    }
+}

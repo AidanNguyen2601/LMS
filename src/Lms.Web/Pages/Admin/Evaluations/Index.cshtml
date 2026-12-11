@@ -1,0 +1,45 @@
+@page
+@model Lms.Web.Pages.Admin.Evaluations.IndexModel
+@{ ViewData["Title"] = "Đánh giá sau đào tạo"; string Score(decimal? v) => v is { } x ? x.ToString("0.00") + " / 5" : "—"; }
+<div class="lms-page-header"><div><h1>Đánh giá sau đào tạo</h1>
+    <p class="text-muted mb-0">Mô hình Kirkpatrick: (1) Phản ứng của học viên · (2) Kiến thức qua điểm thi · (3) Hành vi do quản lý đánh giá · (4) Kết quả kinh doanh</p></div></div>
+<div asp-validation-summary="All" class="alert alert-danger small"></div>
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card"><div class="card-header">Khoá học</div><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Khoá học</th><th>Thiết lập</th><th class="text-end">Cấp 1</th><th class="text-end">Cấp 3</th><th class="text-end">Chỉ số cấp 4</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr><td><a class="fw-medium" asp-page="Course" asp-route-id="@r.CourseId">@r.Title</a><div class="small text-muted">@r.Code</div></td>
+                    <td>@(r.Configured ? Labels.Badge("Đang bật", "success") : Labels.Badge("Chưa bật", "secondary"))</td>
+                    <td class="text-end">@Score(r.ReactionAverage)<div class="small text-muted">@r.ReactionSubmitted phiếu</div></td>
+                    <td class="text-end">@Score(r.BehaviorAverage)<div class="small text-muted">@r.BehaviorSubmitted phiếu</div></td>
+                    <td class="text-end">@r.Metrics</td></tr>
+            }
+            </tbody>
+        </table></div></div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card mb-3"><div class="card-header">Mẫu phiếu đánh giá</div>
+            <ul class="list-group list-group-flush">
+            @foreach (var f in Model.Forms)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div><a asp-page="Form" asp-route-id="@f.Id">@f.Title</a><div class="small text-muted">Cấp @((int)f.Level) · @f.Questions.Count câu @(f.IsActive ? "" : "· ngừng dùng")</div></div>
+                </li>
+            }
+            @if (Model.Forms.Count == 0) { <li class="list-group-item small text-muted">Chưa có mẫu phiếu.</li> }
+            </ul>
+            <div class="card-body border-top vstack gap-2">
+                <form method="post" asp-page-handler="Defaults"><button class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-magic me-1"></i>Tạo mẫu phiếu chuẩn (cấp 1 + cấp 3)</button></form>
+                <form method="post" asp-page-handler="CreateForm" class="d-flex gap-2">
+                    <input class="form-control form-control-sm" name="NewTitle" placeholder="Tên mẫu phiếu mới" maxlength="300" required />
+                    <select class="form-select form-select-sm" name="NewLevel" style="max-width:110px"><option value="Reaction">Cấp 1</option><option value="Behavior">Cấp 3</option></select>
+                    <button class="btn btn-sm btn-primary">Tạo</button>
+                </form>
+            </div>
+        </div>
+        <div class="small text-muted">Phiếu cấp 1 tự gửi khi học viên hoàn thành khoá học; phiếu cấp 3 gửi quản lý trực tiếp sau số ngày thiết lập (nhân viên cần có quản lý trực tiếp trong hồ sơ).</div>
+    </div>
+</div>

@@ -1,0 +1,42 @@
+@page
+@model Lms.Web.Pages.Admin.Evaluations.FormModel
+@{ var f = Model.F; ViewData["Title"] = f.Title; }
+<div class="small text-muted mb-1"><a asp-page="Index">Đánh giá sau đào tạo</a></div>
+<partial name="_PageHeader" model="@((f.Title, (string?)$"Cấp {(int)f.Level} — {(f.Level == EvaluationLevel.Reaction ? "học viên đánh giá khoá học" : "quản lý đánh giá áp dụng sau đào tạo")}"))" />
+<div asp-validation-summary="All" class="alert alert-danger small"></div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card"><div class="card-header">Câu hỏi (@f.Questions.Count)</div>
+            <ol class="list-group list-group-flush list-group-numbered">
+            @foreach (var q in f.Questions)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                    <div class="ms-2 me-auto">@q.Text <div class="small text-muted">@(q.Type == EvaluationQuestionType.Rating ? "Thang 1–5" : "Tự luận") · @(q.IsRequired ? "bắt buộc" : "không bắt buộc")</div></div>
+                    <form method="post" asp-page-handler="DeleteQuestion" asp-route-id="@f.Id" asp-route-questionId="@q.Id" onsubmit="return confirm('Xoá câu hỏi?')"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button></form>
+                </li>
+            }
+            </ol>
+            <div class="card-body border-top">
+                <form method="post" asp-page-handler="AddQuestion" asp-route-id="@f.Id" class="row g-2">
+                    <div class="col-12"><input class="form-control" name="text" maxlength="1000" required placeholder="Nội dung câu hỏi" /></div>
+                    <div class="col-md-4"><select class="form-select" name="type"><option value="Rating">Thang điểm 1–5</option><option value="Text">Tự luận</option></select></div>
+                    <div class="col-md-4 pt-2"><div class="form-check"><input class="form-check-input" type="checkbox" name="required" value="true" id="req" checked /><label class="form-check-label" for="req">Bắt buộc</label></div><input type="hidden" name="required" value="false" /></div>
+                    <div class="col-md-4"><button class="btn btn-primary w-100">Thêm câu hỏi</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card"><div class="card-header">Thông tin mẫu phiếu</div><div class="card-body">
+            <form method="post" asp-page-handler="Save" asp-route-id="@f.Id" class="vstack gap-3">
+                <div><label class="form-label">Tên</label><input class="form-control" name="title" value="@f.Title" maxlength="300" required /></div>
+                <div><label class="form-label">Cấp</label><select class="form-select" name="level">
+                    <option value="Reaction" selected="@(f.Level == EvaluationLevel.Reaction)">Cấp 1 — Phản ứng (học viên)</option>
+                    <option value="Behavior" selected="@(f.Level == EvaluationLevel.Behavior)">Cấp 3 — Hành vi (quản lý)</option></select></div>
+                <div><label class="form-label">Lời dẫn</label><textarea class="form-control" rows="3" name="intro" maxlength="2000">@f.Intro</textarea></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="active" value="true" id="act" checked="@f.IsActive" /><label class="form-check-label" for="act">Đang dùng (bỏ chọn để ngừng gửi phiếu mới)</label><input type="hidden" name="active" value="false" /></div>
+                <div><button class="btn btn-primary">Lưu</button></div>
+            </form>
+        </div></div>
+    </div>
+</div>

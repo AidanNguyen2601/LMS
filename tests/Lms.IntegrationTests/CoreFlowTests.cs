@@ -412,3 +412,68 @@ public class TrainingPlanTests(LmsFixture f)
         await Assert.ThrowsAsync<ValidationException>(() => plans.DeleteExpenseAsync(plan.Id, expenseId)); // đã đóng
     }
 }
+
+[Collection(DbCollection.Name)]
+public class EvaluationTests(LmsFixture f)
+{
+    [Fact]
+    public async Task CourseCompletion_CreatesReaction_ThenBehaviorForManager_AndReport()
+    {
+        var learner = await f.DemoUserAsync("binh@demo.vn");
+        Assert.NotNull(learner.ManagerId);
+        Guid courseId, completionId = Guid.NewGuid();
+        await using (var s = f.Scope())
+        {
+            var ev = s.ServiceProvider.GetRequiredService<EvaluationService>();
+            await ev.EnsureDefaultFormsAsync();
+            var forms = await ev.FormsAsync();
+            courseId = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Course>().Where(c => c.Code == "KN-01").Select(c => c.Id).SingleAsync();
+            await ev.SaveSettingAsync(courseId, forms.Single(x => x.Level == EvaluationLevel.Reaction).Id, forms.Single(x => x.Level == EvaluationLevel.Behavior).Id, 30, null);
+            // Phát sự kiện như khi học viên hoàn thành khoá học
+            await s.ServiceProvider.GetRequiredService<Lms.SharedKernel.Events.IEventBus>().PublishAsync(
+                new Lms.SharedKernel.Events.CourseCompleted(f.DemoTenantId, learner.Id, courseId, Guid.NewGuid(), completionId, DateTime.UtcNow, 90));
+        }
+
+        Guid reactionId;
+        await using (var s = f.Scope())
+        {
+            var ev = s.ServiceProvider.GetRequiredService<EvaluationService>();
+            var pending = await ev.PendingForAsync(learner.Id);
+            reactionId = pending.Single(p => p.CourseId == courseId && p.Level == EvaluationLevel.Reaction).RequestId;
+            Assert.Empty(await ev.PendingForAsync(learner.ManagerId!.Value)); // cấp 3 chưa đến hạn
+            var fill = await ev.ToFillAsync(reactionId, learner.Id);
+            await Assert.ThrowsAsync<ForbiddenException>(() => ev.ToFillAsync(reactionId, learner.ManagerId!.Value));
+            var answers = fill.Form.Questions.ToDictionary(q => q.Id, q => q.Type == EvaluationQuestionType.Rating ? ((int?)4, (string?)null) : (null, "Nội dung thực tế"));
+            await Assert.ThrowsAsync<ValidationException>(() => ev.SubmitAsync(reactionId, learner.Id, new Dictionary<Guid, (int?, string?)>()));
+            await ev.SubmitAsync(reactionId, learner.Id, answers);
+            await Assert.ThrowsAsync<ValidationException>(() => ev.SubmitAsync(reactionId, learner.Id, answers)); // gửi lại
+        }
+
+        // Đến hạn cấp 3: job báo quản lý
+        await using (var s = f.Scope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            var req = await db.Set<EvaluationRequest>().SingleAsync(r => r.CompletionId == completionId && r.Level == EvaluationLevel.Behavior);
+            Assert.Equal(learner.ManagerId, req.RespondentId);
+            req.AvailableAt = DateTime.UtcNow.AddMinutes(-1);
+            await db.SaveChangesAsync();
+            Assert.True(await s.ServiceProvider.GetRequiredService<EvaluationService>().NotifyDueAsync() >= 1);
+            Assert.Contains(await s.ServiceProvider.GetRequiredService<EvaluationService>().PendingForAsync(learner.ManagerId!.Value), p => p.RequestId == req.Id && p.SubjectName != null);
+        }
+
+        await using (var s = f.Scope())
+        {
+            var ev = s.ServiceProvider.GetRequiredService<EvaluationService>();
+            await ev.SaveMetricAsync(courseId, null, new MetricInput { Name = "Khiếu nại về giao tiếp/tháng", Baseline = 10, Target = 4, Actual = 7 });
+            var report = await ev.CourseReportAsync(courseId);
+            var l1 = Assert.Single(report.Reaction).Stat;
+            Assert.Equal(1, l1.Submitted);
+            Assert.Equal(4m, l1.OverallAverage);
+            Assert.Equal(1, Assert.Single(report.Behavior).Stat.Requested);
+            Assert.Equal(50m, Assert.Single(report.Metrics).Achievement);
+            var row = (await ev.OverviewAsync()).Single(r => r.CourseId == courseId);
+            Assert.True(row.Configured);
+            Assert.Equal(4m, row.ReactionAverage);
+        }
+    }
+}

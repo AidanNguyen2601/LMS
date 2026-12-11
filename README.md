@@ -68,6 +68,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **Đào tạo lại định kỳ** cho khoá học và lộ trình (VD an toàn lao động 12 tháng), gia hạn, miễn đào tạo có lý do
 - **Báo cáo tuân thủ** theo phòng ban/đợt giao (biểu đồ), **tuân thủ theo kỳ** (tháng/quý, xu hướng), báo cáo nhóm cho quản lý, thống kê khoá học — **xuất Excel (.xlsx), PDF, CSV**
 - **Kế hoạch & ngân sách đào tạo năm** (*Quản lý đào tạo → Kế hoạch & ngân sách*): hạng mục theo tháng, dự toán, quy trình Nháp → Gửi duyệt → Duyệt/Từ chối → Đóng, ghi chi phí thực tế theo loại, so sánh dự toán–thực chi theo quý, cảnh báo vượt, chi phí/học viên hoàn thành (gắn đợt giao), xuất Excel/PDF
+- **Đánh giá sau đào tạo (Kirkpatrick)** (*Quản lý đào tạo → Đánh giá sau đào tạo*): mẫu phiếu (tạo sẵn mẫu chuẩn), bật theo khoá học — học viên nhận phiếu cấp 1 khi hoàn thành, quản lý trực tiếp nhận phiếu cấp 3 sau N ngày; báo cáo 4 cấp (điểm TB, phân bố, góp ý ẩn danh, điểm thi trước/sau, chỉ số kết quả % đạt), xuất Excel. Học viên/quản lý trả lời ở *Học tập → Phiếu đánh giá*
 - **Mẫu email theo doanh nghiệp** (*Hệ thống → Mẫu email*): sửa tiêu đề/nội dung từng loại email, lời chào, chân thư; gửi thử
 
 ### Nền tảng & tích hợp
@@ -132,6 +133,7 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 10. `hr@demo.vn` → *Tài khoản → Xác thực 2 lớp* → quét QR bằng Authenticator → lưu mã dự phòng → đăng xuất, đăng nhập lại phải nhập mã. `admin@demo.vn` → Người dùng → *Tắt 2FA* nếu mất điện thoại.
 11. `admin@demo.vn` → *Cấu hình* (tải logo) · *Mẫu email* (sửa + gửi thử) · *Chứng chỉ đã cấp* (thu hồi → mở `/Verify`) · *Tuân thủ theo kỳ* → Xuất Excel/PDF.
 12. `hr@demo.vn` → *Kế hoạch & ngân sách* → lập kế hoạch, thêm hạng mục (gắn đợt giao), *Gửi duyệt* → `admin@demo.vn` duyệt → `hr` ghi chi phí → xem biểu đồ theo quý, xuất PDF.
+13. `admin@demo.vn` → *Đánh giá sau đào tạo* → *Tạo mẫu phiếu chuẩn* → mở một khoá học → chọn phiếu cấp 1/cấp 3 → học viên hoàn thành khoá sẽ thấy *Đánh giá khoá học* (trang khoá học, *Phiếu đánh giá*) → xem báo cáo 4 cấp.
 
 ## 7. Đưa lên Internet (HTTPS)
 

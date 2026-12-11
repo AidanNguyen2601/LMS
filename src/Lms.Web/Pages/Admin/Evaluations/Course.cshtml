@@ -1,0 +1,79 @@
+@page
+@model Lms.Web.Pages.Admin.Evaluations.CourseModel
+@{
+    var r = Model.R; var k = Model.K; var st = r.Setting;
+    ViewData["Title"] = "Đánh giá: " + r.CourseTitle;
+    string P(decimal? v) => v is { } x ? x.ToString("0.#") + "%" : "—";
+}
+<div class="small text-muted mb-1"><a asp-page="Index">Đánh giá sau đào tạo</a></div>
+<div class="lms-page-header"><div><h1>@r.CourseTitle</h1><p class="text-muted mb-0">Đánh giá hiệu quả đào tạo theo 4 cấp Kirkpatrick</p></div>
+    <partial name="_ExportMenu" model="@(new[] { "xlsx" })" /></div>
+<div asp-validation-summary="All" class="alert alert-danger small"></div>
+
+<div class="card mb-4"><div class="card-header">Thiết lập</div><div class="card-body">
+    <form method="post" asp-page-handler="Settings" asp-route-id="@r.CourseId" class="row g-3">
+        <div class="col-md-4"><label class="form-label">Phiếu cấp 1 (học viên, khi hoàn thành)</label><select class="form-select" name="reactionFormId"><option value="">(Không gửi)</option>
+            @foreach (var f in Model.Forms.Where(f => f.Level == EvaluationLevel.Reaction)) { <option value="@f.Id" selected="@(f.Id == st?.ReactionFormId)">@f.Title</option> }</select></div>
+        <div class="col-md-4"><label class="form-label">Phiếu cấp 3 (quản lý trực tiếp)</label><select class="form-select" name="behaviorFormId"><option value="">(Không gửi)</option>
+            @foreach (var f in Model.Forms.Where(f => f.Level == EvaluationLevel.Behavior)) { <option value="@f.Id" selected="@(f.Id == st?.BehaviorFormId)">@f.Title</option> }</select></div>
+        <div class="col-md-2"><label class="form-label">Gửi sau (ngày)</label><input class="form-control" type="number" min="7" max="365" name="behaviorDelayDays" value="@(st?.BehaviorDelayDays ?? 60)" /></div>
+        <div class="col-md-6"><label class="form-label">Bài kiểm tra đầu vào (so sánh cấp 2)</label><select class="form-select" name="preTestExamId"><option value="">(Không có)</option>
+            @foreach (var e in Model.Exams) { <option value="@e.Id" selected="@(e.Id == st?.PreTestExamId)">@e.Title</option> }</select>
+            <div class="form-text">Điểm cuối khoá lấy từ các bài thi trong khoá học. Giao bài kiểm tra đầu vào trước khi học (VD là bài đầu tiên của khoá).</div></div>
+        <div class="col-md-6 d-flex align-items-end gap-2"><button class="btn btn-primary">Lưu thiết lập</button>
+            @if (Model.Forms.Count == 0) { <a class="btn btn-outline-secondary" asp-page="Index">Tạo mẫu phiếu trước</a> }</div>
+    </form>
+    <div class="small text-muted mt-2">Phiếu được tạo khi học viên hoàn thành khoá học <em>sau</em> khi bật thiết lập.</div>
+</div></div>
+
+<div class="row g-4">
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header"><span class="badge text-bg-primary me-2">Cấp 1</span>Phản ứng — học viên đánh giá khoá học</div><div class="card-body">
+        @if (r.Reaction.Count == 0) { <p class="text-muted small mb-0">Chưa có phiếu nào.</p> }
+        @foreach (var f in r.Reaction) { <partial name="_LevelStat" model="f" /> }
+    </div></div></div>
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header"><span class="badge text-bg-primary me-2">Cấp 2</span>Kiến thức — điểm thi</div><div class="card-body">
+        <div class="row g-3 text-center">
+            <div class="col-4"><div class="fs-4 fw-semibold">@P(k.PostAverage)</div><div class="small text-muted">Điểm TB cuối khoá<br />(@k.Learners học viên)</div></div>
+            <div class="col-4"><div class="fs-4 fw-semibold">@P(k.PassRate)</div><div class="small text-muted">Tỷ lệ đạt</div></div>
+            <div class="col-4"><div class="fs-4 fw-semibold">@P(k.PreAverage)</div><div class="small text-muted">Điểm TB đầu vào<br />(@k.PreLearners học viên)</div></div>
+        </div>
+        @if (k.PairedImprovement is { } imp)
+        {
+            <div class="alert @(imp >= 0 ? "alert-success" : "alert-warning") small mt-3 mb-0"><i class="bi bi-graph-up-arrow me-1"></i>Tiến bộ trung bình <strong>@(imp >= 0 ? "+" : "")@imp.ToString("0.#") điểm %</strong> trên @k.Paired học viên có cả điểm đầu vào và cuối khoá.</div>
+        }
+        else if (st?.PreTestExamId is null) { <p class="small text-muted mt-3 mb-0">Chọn bài kiểm tra đầu vào ở phần thiết lập để đo mức tiến bộ.</p> }
+    </div></div></div>
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header"><span class="badge text-bg-primary me-2">Cấp 3</span>Hành vi — quản lý đánh giá áp dụng</div><div class="card-body">
+        @if (r.BehaviorWaiting > 0) { <p class="small text-muted">@r.BehaviorWaiting phiếu chưa đến hạn gửi quản lý.</p> }
+        @if (r.Behavior.Count == 0) { <p class="text-muted small mb-0">Chưa có phiếu nào đến hạn.</p> }
+        @foreach (var f in r.Behavior) { <partial name="_LevelStat" model="f" /> }
+    </div></div></div>
+    <div class="col-xl-6" id="level4"><div class="card h-100"><div class="card-header"><span class="badge text-bg-primary me-2">Cấp 4</span>Kết quả — chỉ số kinh doanh</div>
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Chỉ số</th><th class="text-end">Ban đầu</th><th class="text-end">Mục tiêu</th><th class="text-end">Thực tế</th><th style="width:130px">Đạt</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var m in r.Metrics)
+            {
+                var a = m.Achievement;
+                <tr><td><div class="fw-medium">@m.Metric.Name</div><div class="small text-muted">@m.Metric.Unit @(m.Metric.MeasuredOn is { } d ? "· đo " + d.ToString("dd/MM/yyyy") : "") @m.Metric.Note</div></td>
+                    <td class="text-end">@m.Metric.Baseline.ToString("0.##")</td><td class="text-end">@m.Metric.Target.ToString("0.##")</td><td class="text-end">@(m.Metric.Actual?.ToString("0.##") ?? "—")</td>
+                    <td>@if (a is { } x) { <div class="progress" style="height:8px"><div class="progress-bar @(x >= 100 ? "bg-success" : x >= 50 ? "" : "bg-warning")" style="width:@(Math.Clamp(x, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div></div><small>@x.ToString("0.#")%</small> } else { <span class="small text-muted">chưa đo</span> }</td>
+                    <td class="text-end"><form method="post" asp-page-handler="DeleteMetric" asp-route-id="@r.CourseId" asp-route-metricId="@m.Metric.Id" onsubmit="return confirm('Xoá chỉ số?')"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button></form></td></tr>
+            }
+            </tbody>
+        </table></div>
+        <div class="card-body border-top">
+            <form method="post" asp-page-handler="Metric" asp-route-id="@r.CourseId" class="row g-2">
+                <div class="col-md-6"><input class="form-control form-control-sm" name="Metric.Name" required maxlength="300" placeholder="Tên chỉ số (VD: Số sự cố bảo mật/tháng)" /></div>
+                <div class="col-md-2"><input class="form-control form-control-sm" name="Metric.Unit" maxlength="50" placeholder="Đơn vị" /></div>
+                <div class="col-md-2"><input class="form-control form-control-sm" type="number" step="any" name="Metric.Baseline" required placeholder="Ban đầu" /></div>
+                <div class="col-md-2"><input class="form-control form-control-sm" type="number" step="any" name="Metric.Target" required placeholder="Mục tiêu" /></div>
+                <div class="col-md-2"><input class="form-control form-control-sm" type="number" step="any" name="Metric.Actual" placeholder="Thực tế" /></div>
+                <div class="col-md-3"><input class="form-control form-control-sm" type="date" name="Metric.MeasuredOn" title="Ngày đo" /></div>
+                <div class="col-md-5"><input class="form-control form-control-sm" name="Metric.Note" maxlength="1000" placeholder="Ghi chú / nguồn số liệu" /></div>
+                <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Thêm</button></div>
+            </form>
+            <div class="form-text">% đạt = (thực tế − ban đầu) ÷ (mục tiêu − ban đầu); dùng được cho chỉ số cần giảm (VD sự cố: 10 → 2).</div>
+        </div>
+    </div></div>
+</div>

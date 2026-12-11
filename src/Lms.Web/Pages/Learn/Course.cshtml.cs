@@ -5,15 +5,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Lms.Web.Pages.Learn;
 
-public sealed class CourseModel(LearnerService learner, EnrollmentService enrollments) : LmsPageModel
+public sealed class CourseModel(LearnerService learner, EnrollmentService enrollments, Lms.Modules.Training.Application.EvaluationService evaluations) : LmsPageModel
 {
     public CourseDetail? Detail { get; private set; }
     public bool CanManage => CurrentUser.HasPermission(Permissions.CoursesManage);
+    /// <summary>Phiếu đánh giá khoá học (cấp 1) đang chờ học viên trả lời.</summary>
+    public Guid? PendingEvaluationId { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
         Detail = await learner.GetCourseDetailAsync(UserId, id, CanManage, Ct);
         if (Detail is null || !Detail.CanView) return NotFound();
+        PendingEvaluationId = await evaluations.PendingReactionForCourseAsync(UserId, id, Ct);
         return Page();
     }
 

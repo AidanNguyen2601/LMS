@@ -42,7 +42,7 @@ Modular monolith: một ứng dụng triển khai, chia thành module nghiệp v
 |---|---|---|
 | `UserCreated` | Tạo/nhập/SSO người dùng | Training: tự giao các đợt đào tạo tự động |
 | `LessonCompleted` | Learning.ProgressService | Engagement: cộng điểm |
-| `CourseCompleted` | Learning.ProgressService | Assessment: cấp chứng chỉ · Training: đánh dấu hoàn thành đợt giao · Learning: cập nhật lộ trình · Engagement: điểm, huy hiệu, thông báo |
+| `CourseCompleted` | Learning.ProgressService | Assessment: cấp chứng chỉ · Training: đánh dấu hoàn thành đợt giao, tạo phiếu đánh giá Kirkpatrick · Learning: cập nhật lộ trình · Engagement: điểm, huy hiệu, thông báo |
 | `LearningPathCompleted` | Learning.LearningPathService | Assessment: chứng chỉ lộ trình · Training · Engagement |
 | `ExamPassed` | Assessment.AttemptService | Learning: hoàn thành bài loại Bài thi · Engagement: điểm |
 | `SessionAttended` | Training.SessionService (điểm danh) | Learning: hoàn thành bài loại Lớp trực tuyến |

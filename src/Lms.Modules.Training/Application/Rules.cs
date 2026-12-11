@@ -231,3 +231,56 @@ public static class BudgetCalculator
     /// <summary>Chi phí bình quân trên mỗi học viên hoàn thành (null nếu chưa ai hoàn thành).</summary>
     public static decimal? CostPerCompletion(decimal actual, int completed) => completed <= 0 ? null : Math.Round(actual / completed, 0);
 }
+
+public sealed record QuestionStat(Guid QuestionId, string Text, EvaluationQuestionType Type, int Responses, decimal? Average, IReadOnlyList<int> Distribution, IReadOnlyList<string> Comments);
+public sealed record LevelStat(int Requested, int Submitted, decimal ResponseRate, decimal? OverallAverage, IReadOnlyList<QuestionStat> Questions);
+
+/// <summary>Thống kê phiếu đánh giá (cấp 1, 3) và mức đạt chỉ số kết quả (cấp 4). Thuần C# — xem tests.</summary>
+public static class EvaluationStats
+{
+    public static LevelStat Summarize(IReadOnlyList<EvaluationQuestion> questions, int requested, IReadOnlyList<IReadOnlyList<EvaluationAnswer>> submissions)
+    {
+        var all = submissions.SelectMany(s => s).ToList();
+        var stats = questions.OrderBy(q => q.SortOrder).Select(q =>
+        {
+            var answers = all.Where(a => a.QuestionId == q.Id).ToList();
+            if (q.Type == EvaluationQuestionType.Rating)
+            {
+                var ratings = answers.Where(a => a.Rating is >= 1 and <= 5).Select(a => a.Rating!.Value).ToList();
+                var dist = Enumerable.Range(1, 5).Select(v => ratings.Count(r => r == v)).ToList();
+                return new QuestionStat(q.Id, q.Text, q.Type, ratings.Count, ratings.Count == 0 ? null : Math.Round((decimal)ratings.Average(), 2), dist, []);
+            }
+            var comments = answers.Where(a => !string.IsNullOrWhiteSpace(a.Text)).Select(a => a.Text!.Trim()).ToList();
+            return new QuestionStat(q.Id, q.Text, q.Type, comments.Count, null, [], comments);
+        }).ToList();
+        var allRatings = stats.Where(s => s.Type == EvaluationQuestionType.Rating && s.Average is not null).ToList();
+        decimal? overall = allRatings.Count == 0 ? null
+            : Math.Round(allRatings.Sum(s => s.Average!.Value * s.Responses) / allRatings.Sum(s => s.Responses), 2);
+        var rate = requested == 0 ? 0 : Math.Round(submissions.Count * 100m / requested, 1);
+        return new LevelStat(requested, submissions.Count, rate, overall, stats);
+    }
+
+    /// <summary>
+    /// % đạt mục tiêu của chỉ số = (thực tế − ban đầu) / (mục tiêu − ban đầu). Dùng được cả chỉ số cần tăng và cần giảm
+    /// (VD số sự cố: ban đầu 10, mục tiêu 2, thực tế 4 → 75%). Null nếu chưa đo hoặc mục tiêu = ban đầu.
+    /// </summary>
+    public static decimal? MetricAchievement(decimal baseline, decimal target, decimal? actual) =>
+        actual is not { } a || target == baseline ? null : Math.Round((a - baseline) * 100m / (target - baseline), 1);
+
+    /// <summary>Kiểm tra câu trả lời trước khi lưu: câu bắt buộc phải trả lời, điểm từ 1 đến 5. Trả về danh sách lỗi.</summary>
+    public static List<string> Validate(IReadOnlyList<EvaluationQuestion> questions, IReadOnlyDictionary<Guid, (int? Rating, string? Text)> answers)
+    {
+        var errors = new List<string>();
+        foreach (var q in questions.OrderBy(q => q.SortOrder))
+        {
+            answers.TryGetValue(q.Id, out var a);
+            if (q.Type == EvaluationQuestionType.Rating)
+            {
+                if (a.Rating is { } r && r is < 1 or > 5) errors.Add($"\"{q.Text}\": điểm phải từ 1 đến 5.");
+                else if (q.IsRequired && a.Rating is null) errors.Add($"Chưa chấm điểm: \"{q.Text}\".");
+            }
+            else if (q.IsRequired && string.IsNullOrWhiteSpace(a.Text)) errors.Add($"Chưa trả lời: \"{q.Text}\".");
+        }
+        return errors;
+    }
+}

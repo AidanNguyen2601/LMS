@@ -1,0 +1,45 @@
+@page
+@model EvaluateModel
+@{
+    var e = Model.E!; var f = e.Form;
+    ViewData["Title"] = f.Title;
+    var done = e.Request.Status != EvaluationRequestStatus.Pending;
+}
+<div class="small text-muted mb-1"><a asp-page="/Learn/Evaluations">Phiếu đánh giá</a></div>
+<div class="lms-page-header"><div><h1>@f.Title</h1>
+    <p class="text-muted mb-0">Khoá học: <strong>@e.CourseTitle</strong> @if (e.SubjectName is not null) { <span>· Nhân viên: <strong>@e.SubjectName</strong></span> }</p></div></div>
+@if (!string.IsNullOrWhiteSpace(f.Intro)) { <p class="lms-prose">@f.Intro</p> }
+@if (done)
+{
+    <div class="alert alert-success">Bạn đã gửi phiếu này. Cảm ơn bạn!</div>
+}
+else
+{
+    <form method="post" asp-route-id="@Model.Id" class="vstack gap-3" style="max-width:820px">
+        <div asp-validation-summary="All" class="alert alert-danger small"></div>
+        @if (e.Request.Level == EvaluationLevel.Reaction) { <p class="small text-muted mb-0"><i class="bi bi-incognito me-1"></i>Góp ý của bạn được tổng hợp ẩn danh. Thang điểm: 1 = rất không đồng ý … 5 = rất đồng ý.</p> }
+        else { <p class="small text-muted mb-0">Thang điểm: 1 = không áp dụng … 5 = áp dụng rất tốt, cải thiện rõ rệt.</p> }
+        @foreach (var q in f.Questions)
+        {
+            <div class="card"><div class="card-body">
+                <div class="fw-medium mb-2">@q.Text @if (q.IsRequired) { <span class="text-danger">*</span> }</div>
+                @if (q.Type == EvaluationQuestionType.Rating)
+                {
+                    <div class="btn-group flex-wrap" role="group" aria-label="@q.Text">
+                    @for (var v = 1; v <= 5; v++)
+                    {
+                        var id = $"q{q.Id:N}_{v}";
+                        <input type="radio" class="btn-check" name="Ratings[@q.Id]" id="@id" value="@v" checked="@(Model.Ratings.GetValueOrDefault(q.Id) == v)" />
+                        <label class="btn btn-outline-primary" for="@id" style="min-width:3.2rem">@v</label>
+                    }
+                    </div>
+                }
+                else
+                {
+                    <textarea class="form-control" rows="3" name="Texts[@q.Id]" maxlength="4000">@Model.Texts.GetValueOrDefault(q.Id)</textarea>
+                }
+            </div></div>
+        }
+        <div><button class="btn btn-primary"><i class="bi bi-send me-1"></i>Gửi đánh giá</button></div>
+    </form>
+}

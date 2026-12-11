@@ -1,0 +1,28 @@
+@* Một khối thống kê phiếu đánh giá (cấp 1 hoặc 3) cho một mẫu phiếu *@
+@model Lms.Modules.Training.Application.FormStat
+@{ var s = Model.Stat; }
+<div class="mb-3">
+    <div class="d-flex flex-wrap gap-3 align-items-baseline mb-2">
+        <span class="fw-semibold">@Model.FormTitle</span>
+        <span class="small text-muted">@s.Submitted/@s.Requested phiếu đã trả lời (@s.ResponseRate.ToString("0.#")%)</span>
+        @if (s.OverallAverage is { } avg) { <span class="badge text-bg-@(avg >= 4 ? "success" : avg >= 3 ? "warning" : "danger") fs-6">@avg.ToString("0.00") / 5</span> }
+    </div>
+    <table class="table table-sm align-middle mb-0">
+        <tbody>
+        @foreach (var q in s.Questions.Where(q => q.Type == EvaluationQuestionType.Rating))
+        {
+            var total = Math.Max(1, q.Distribution.Sum());
+            <tr><td class="small">@q.Text</td>
+                <td style="width:180px"><div class="progress" style="height:10px" title="Phân bố 1→5: @string.Join(" / ", q.Distribution)">
+                    @for (var i = 0; i < 5; i++) { <div class="progress-bar" style="width:@((q.Distribution[i] * 100.0 / total).ToString(System.Globalization.CultureInfo.InvariantCulture))%;background:@(new[] { "#e03131", "#f76707", "#fab005", "#74b816", "#2f9e44" }[i])"></div> }
+                </div></td>
+                <td class="text-end fw-semibold small" style="width:70px">@(q.Average?.ToString("0.00") ?? "—")</td></tr>
+        }
+        </tbody>
+    </table>
+    @foreach (var q in s.Questions.Where(q => q.Type == EvaluationQuestionType.Text && q.Comments.Count > 0))
+    {
+        <details class="mt-2"><summary class="small">@q.Text (@q.Comments.Count góp ý, ẩn danh)</summary>
+            <ul class="small mt-2">@foreach (var c in q.Comments) { <li class="lms-prose">@c</li> }</ul></details>
+    }
+</div>

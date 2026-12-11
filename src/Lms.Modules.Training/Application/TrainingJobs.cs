@@ -9,11 +9,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Training.Application;
 
-public sealed record JobRunSummary(int Synced, int Renewed, int Reminders, int SessionReminders);
+public sealed record JobRunSummary(int Synced, int Renewed, int Reminders, int SessionReminders, int Evaluations = 0);
 
 /// <summary>Việc chạy nền theo từng doanh nghiệp (gọi từ worker ở Infrastructure, đã đặt tenant).</summary>
 public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService assignments, EnrollmentService enrollments, UserDirectory directory,
-    INotificationService notifications, ITenantContext tenantContext, ILogger<TrainingJobs> logger)
+    INotificationService notifications, ITenantContext tenantContext, EvaluationService evaluations, ILogger<TrainingJobs> logger)
 {
     public static readonly TimeSpan SyncInterval = TimeSpan.FromHours(1);
 
@@ -26,7 +26,8 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
         var renewed = await RenewRecurringAsync(ct);
         var reminders = await SendRemindersAsync(ct);
         var sessions = await SessionRemindersAsync(ct);
-        return new JobRunSummary(synced, renewed, reminders, sessions);
+        var evaluationNotices = await evaluations.NotifyDueAsync(ct);
+        return new JobRunSummary(synced, renewed, reminders, sessions, evaluationNotices);
     }
 
     private async Task<int> AutoSyncAsync(CancellationToken ct)

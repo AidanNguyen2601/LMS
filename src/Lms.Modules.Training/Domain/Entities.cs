@@ -157,3 +157,82 @@ public sealed class TrainingExpense : TenantEntity
     public string? Vendor { get; set; }
     public string? InvoiceNo { get; set; }
 }
+
+// ---------- Đánh giá sau đào tạo (Kirkpatrick) ----------
+
+/// <summary>Cấp đánh giá Kirkpatrick: 1 Phản ứng (học viên), 3 Hành vi (quản lý). Cấp 2 lấy từ điểm thi, cấp 4 từ chỉ số kết quả.</summary>
+public enum EvaluationLevel { Reaction = 1, Behavior = 3 }
+public enum EvaluationQuestionType { Rating = 1, Text = 2 }
+
+/// <summary>Mẫu phiếu đánh giá (bộ câu hỏi), dùng lại cho nhiều khoá học.</summary>
+public sealed class EvaluationForm : TenantEntity
+{
+    public string Title { get; set; } = "";
+    public EvaluationLevel Level { get; set; } = EvaluationLevel.Reaction;
+    public string? Intro { get; set; }
+    public bool IsActive { get; set; } = true;
+    public List<EvaluationQuestion> Questions { get; set; } = [];
+}
+
+public sealed class EvaluationQuestion : TenantEntity
+{
+    public Guid FormId { get; set; }
+    public string Text { get; set; } = "";
+    public EvaluationQuestionType Type { get; set; } = EvaluationQuestionType.Rating;
+    public bool IsRequired { get; set; } = true;
+    public int SortOrder { get; set; }
+}
+
+/// <summary>Thiết lập đánh giá của một khoá học: phiếu cấp 1, phiếu cấp 3 (sau N ngày), đề kiểm tra đầu vào (so sánh cấp 2).</summary>
+public sealed class CourseEvaluationSetting : TenantEntity
+{
+    public Guid CourseId { get; set; }
+    public Guid? ReactionFormId { get; set; }
+    public Guid? BehaviorFormId { get; set; }
+    public int BehaviorDelayDays { get; set; } = 60;
+    /// <summary>Đề thi kiểm tra đầu vào (module Thi) — so sánh với điểm thi cuối khoá.</summary>
+    public Guid? PreTestExamId { get; set; }
+}
+
+public enum EvaluationRequestStatus { Pending = 0, Submitted = 1, Cancelled = 2 }
+
+/// <summary>Một phiếu cần trả lời: cấp 1 cho học viên, cấp 3 cho quản lý trực tiếp (về nhân viên SubjectUserId).</summary>
+public sealed class EvaluationRequest : TenantEntity
+{
+    public Guid FormId { get; set; }
+    public EvaluationLevel Level { get; set; }
+    public Guid CourseId { get; set; }
+    /// <summary>Lần hoàn thành khoá học (CourseCompletion) sinh ra phiếu — mỗi lần hoàn thành một phiếu mỗi cấp.</summary>
+    public Guid CompletionId { get; set; }
+    /// <summary>Nhân viên được đánh giá (học viên).</summary>
+    public Guid SubjectUserId { get; set; }
+    /// <summary>Người trả lời: học viên (cấp 1) hoặc quản lý (cấp 3).</summary>
+    public Guid RespondentId { get; set; }
+    public DateTime AvailableAt { get; set; }
+    public bool Notified { get; set; }
+    public EvaluationRequestStatus Status { get; set; }
+    public DateTime? SubmittedAt { get; set; }
+    public List<EvaluationAnswer> Answers { get; set; } = [];
+}
+
+[NotAudited]
+public sealed class EvaluationAnswer : TenantEntity
+{
+    public Guid RequestId { get; set; }
+    public Guid QuestionId { get; set; }
+    public int? Rating { get; set; }
+    public string? Text { get; set; }
+}
+
+/// <summary>Cấp 4 — Kết quả: chỉ số kinh doanh gắn với khoá học (VD: số sự cố bảo mật/tháng, tỷ lệ khiếu nại).</summary>
+public sealed class ResultMetric : TenantEntity
+{
+    public Guid CourseId { get; set; }
+    public string Name { get; set; } = "";
+    public string? Unit { get; set; }
+    public decimal Baseline { get; set; }
+    public decimal Target { get; set; }
+    public decimal? Actual { get; set; }
+    public DateOnly? MeasuredOn { get; set; }
+    public string? Note { get; set; }
+}
