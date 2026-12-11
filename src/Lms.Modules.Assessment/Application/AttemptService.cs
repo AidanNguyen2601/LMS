@@ -18,7 +18,7 @@ public sealed record ResultView(ExamAttempt Attempt, Exam Exam, bool ShowScore, 
 public sealed record PendingReviewItem(Guid AttemptQuestionId, Guid AttemptId, string ExamTitle, Guid UserId, string QuestionText, string? Answer, decimal Points, DateTime SubmittedAt);
 
 /// <summary>Làm bài thi: bắt đầu lượt, lưu đáp án (tự lưu), nộp bài, chấm tự động/chấm tay, xem kết quả.</summary>
-public sealed class AttemptService(DbContext db, IClock clock, IEventBus events)
+public sealed class AttemptService(DbContext db, IClock clock, IEventBus events, INotificationService notifications)
 {
     /// <summary>Thời gian ân hạn khi nộp bài trễ do mạng chậm.</summary>
     private static readonly TimeSpan Grace = TimeSpan.FromSeconds(30);
@@ -219,7 +219,24 @@ public sealed class AttemptService(DbContext db, IClock clock, IEventBus events)
         target.GraderComment = comment;
         target.GradedBy = graderId;
         var exam = await db.Set<Exam>().FirstAsync(e => e.Id == attempt.ExamId, ct);
+        var wasPending = attempt.Status == AttemptStatus.PendingReview;
         await ApplyTotalsAsync(attempt, exam, ct);
+        if (wasPending && attempt.Status == AttemptStatus.Graded)
+        {
+            var (title, message) = GradedMessage(exam, attempt, clock.UtcNow);
+            await notifications.NotifyAsync(attempt.UserId, title, message, $"/Learn/ExamResult?id={attempt.Id}", true, ct);
+        }
+    }
+
+    /// <summary>Nội dung thông báo khi chấm xong tự luận — chỉ ghi điểm nếu đề thi cho xem kết quả lúc này.</summary>
+    public static (string Title, string Message) GradedMessage(Exam exam, ExamAttempt attempt, DateTime now)
+    {
+        var showScore = exam.ResultVisibility == ResultVisibility.Immediately
+                        || (exam.ResultVisibility == ResultVisibility.AfterClose && exam.AvailableTo < now);
+        var message = showScore
+            ? $"Bài thi \"{exam.Title}\" (lượt {attempt.AttemptNo}) đã được chấm: {attempt.ScorePercent:0.#}% — {(attempt.Passed ? "Đạt" : "Chưa đạt")}."
+            : $"Bài thi \"{exam.Title}\" (lượt {attempt.AttemptNo}) đã được chấm xong.";
+        return ("Bài thi đã được chấm", message);
     }
 
     private async Task<ExamAttempt> LoadOwnAsync(Guid userId, Guid attemptId, CancellationToken ct)

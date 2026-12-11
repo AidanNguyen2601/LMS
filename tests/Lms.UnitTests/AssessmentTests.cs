@@ -134,3 +134,33 @@ public class QuestionCsvParserTests
         Assert.Equal(2m, questions[1].Points);
     }
 }
+
+public class GradedNotificationTests
+{
+    private static readonly DateTime Now = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void ShowsScore_WhenResultVisibleImmediately()
+    {
+        var exam = new Exam { Title = "Tự luận", ResultVisibility = ResultVisibility.Immediately };
+        var (_, msg) = AttemptService.GradedMessage(exam, new ExamAttempt { AttemptNo = 1, ScorePercent = 85, Passed = true }, Now);
+        Assert.Contains("85%", msg);
+        Assert.Contains("Đạt", msg);
+    }
+
+    [Fact]
+    public void HidesScore_WhenResultNeverShown()
+    {
+        var exam = new Exam { Title = "Tự luận", ResultVisibility = ResultVisibility.Never };
+        var (_, msg) = AttemptService.GradedMessage(exam, new ExamAttempt { AttemptNo = 2, ScorePercent = 40 }, Now);
+        Assert.DoesNotContain("40", msg);
+    }
+
+    [Fact]
+    public void HidesScore_AfterClose_WhileExamStillOpen()
+    {
+        var exam = new Exam { Title = "Tự luận", ResultVisibility = ResultVisibility.AfterClose, AvailableTo = Now.AddDays(1) };
+        var (_, msg) = AttemptService.GradedMessage(exam, new ExamAttempt { AttemptNo = 1, ScorePercent = 90 }, Now);
+        Assert.DoesNotContain("90", msg);
+    }
+}
