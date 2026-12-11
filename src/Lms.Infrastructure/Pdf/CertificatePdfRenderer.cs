@@ -72,6 +72,34 @@ public sealed class CertificatePdfRenderer(IConfiguration config) : ICertificate
         if (!string.IsNullOrWhiteSpace(d.SignerTitle)) page.TextCentered(bold, 12, sx, 150, d.SignerTitle!, ink);
         page.Line(sx - 90, 108, sx + 90, 108, muted, 0.6);
         if (!string.IsNullOrWhiteSpace(d.SignerName)) page.TextCentered(regular, 12, sx, 90, d.SignerName!, ink);
+
+        // Mã QR tra cứu (giữa, phía dưới): quét bằng điện thoại → mở trang /Verify
+        DrawQr(page, d.VerifyUrl, cx - 40, 62, 80);
+        page.TextCentered(regular, 8, cx, 52, "Quét để kiểm tra", muted);
+
+        if (d.Revoked)
+        {
+            page.Rect(W - 230, H - 150, 168, 36, "#c92a2a", 2.5);
+            page.TextCentered(bold, 18, W - 146, H - 138, "ĐÃ THU HỒI", "#c92a2a");
+        }
         return pdf.Build();
+    }
+
+    /// <summary>Vẽ QR bằng các hình chữ nhật đặc (gộp ô đen liền nhau theo hàng cho file nhỏ).</summary>
+    internal static void DrawQr(PdfPage page, string text, double x, double y, double size)
+    {
+        var m = Qr.QrCodes.Matrix(text);
+        var n = m.GetLength(0);
+        var cell = size / n;
+        page.FillRect(x, y, size, size, "#ffffff");
+        for (var r = 0; r < n; r++)
+            for (var c = 0; c < n; c++)
+            {
+                if (!m[r, c]) continue;
+                var start = c;
+                while (c + 1 < n && m[r, c + 1]) c++;
+                // PDF: gốc toạ độ ở dưới-trái → hàng 0 của QR nằm trên cùng
+                page.FillRect(x + start * cell, y + size - (r + 1) * cell, (c - start + 1) * cell, cell, "#000000");
+            }
     }
 }

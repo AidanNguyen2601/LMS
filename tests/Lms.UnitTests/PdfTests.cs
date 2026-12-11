@@ -35,3 +35,28 @@ public class CertificatePdfTests
         Assert.True(font.UnitsPerEm > 0);
     }
 }
+
+public class QrCodeTests
+{
+    [Fact]
+    public void Matrix_IsSquare_WithFinderPatternInsideQuietZone()
+    {
+        var m = Lms.Infrastructure.Qr.QrCodes.Matrix("https://lms.local/Verify?code=CERT-2026-ABCD2345");
+        var n = m.GetLength(0);
+        Assert.Equal(n, m.GetLength(1));
+        Assert.True(n >= 21 + 8);
+        Assert.False(m[0, 0]);          // viền trắng
+        Assert.True(m[4, 4]);           // góc ô định vị trên-trái
+        Assert.True(m[4, 10]);
+        Assert.False(m[5, 5]);          // vòng trắng bên trong ô định vị
+    }
+
+    [Fact]
+    public void Svg_ContainsPath()
+    {
+        var svg = Lms.Infrastructure.Qr.QrCodes.Svg("otpauth://totp/LMS:a@b.vn?secret=ABC", 160);
+        Assert.StartsWith("<svg", svg);
+        Assert.Contains("<path", svg);
+        Assert.Contains("width=\"160\"", svg);
+    }
+}

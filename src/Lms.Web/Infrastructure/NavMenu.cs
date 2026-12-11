@@ -30,6 +30,7 @@ public static class NavMenu
             new("Đề thi", "/Admin/Exams/Index", "clipboard-check", Permissions.AssessmentsManage),
             new("Chấm bài tự luận", "/Admin/Grading", "pencil-square", Permissions.AssessmentsGrade),
             new("Giao đào tạo", "/Admin/Assignments/Index", "send-check", Permissions.TrainingManage),
+            new("Chứng chỉ đã cấp", "/Admin/Certificates", "patch-check", Permissions.TrainingManage),
             new("Lớp học trực tuyến", "/Admin/Sessions/Index", "calendar-event", Permissions.SessionsManage),
             new("Huy hiệu", "/Admin/Badges", "award", Permissions.GamificationManage),
         ]),

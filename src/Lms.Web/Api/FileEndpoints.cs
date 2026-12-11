@@ -67,7 +67,7 @@ public static class FileEndpoints
 
         files.MapGet("/certificates/{id:guid}/pdf", async (Guid id, ICurrentUser user, CertificateService certs, CancellationToken ct) =>
         {
-            var cert = await certs.GetAsync(id, user.RequireUserId(), user.HasPermission(Permissions.ReportsView), ct);
+            var cert = await certs.GetAsync(id, user.RequireUserId(), user.HasPermission(Permissions.ReportsView) || user.HasPermission(Permissions.TrainingManage), ct);
             var pdf = await certs.RenderPdfAsync(cert, ct);
             return Results.File(pdf, "application/pdf", $"{cert.Code}.pdf");
         });

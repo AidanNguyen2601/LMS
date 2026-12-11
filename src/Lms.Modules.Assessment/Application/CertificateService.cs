@@ -6,6 +6,7 @@ using Lms.Modules.Organization.Domain;
 using Lms.SharedKernel.Abstractions;
 using Lms.SharedKernel.Errors;
 using Lms.SharedKernel.Events;
+using Lms.SharedKernel.Paging;
 using Lms.SharedKernel.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +14,8 @@ namespace Lms.Modules.Assessment.Application;
 
 /// <summary>Dữ liệu in lên chứng chỉ PDF.</summary>
 public sealed record CertificateDocument(string OrganizationName, string AccentColor, string Title, string RecipientName, string Code,
-    DateTime IssuedAtLocal, DateTime? ExpiresAtLocal, decimal? Score, string VerifyUrl, string? SignerName, string? SignerTitle, string SourceLabel);
+    DateTime IssuedAtLocal, DateTime? ExpiresAtLocal, decimal? Score, string VerifyUrl, string? SignerName, string? SignerTitle, string SourceLabel,
+    bool Revoked = false);
 
 /// <summary>Vẽ chứng chỉ ra PDF. Bản cài sẵn ở Infrastructure/Pdf (không phụ thuộc thư viện có bản quyền).</summary>
 public interface ICertificateRenderer
@@ -78,16 +80,46 @@ public sealed class CertificateService(DbContext db, IClock clock, UserDirectory
             TimeZoneInfo.ConvertTimeFromUtc(cert.IssuedAt, tz), cert.ExpiresAt is { } e ? TimeZoneInfo.ConvertTimeFromUtc(e, tz) : null, cert.Score,
             urls.Absolute($"/Verify?code={cert.Code}"), await settings.GetAsync(SettingKeys.CertificateSignerName, ct),
             await settings.GetAsync(SettingKeys.CertificateSignerTitle, ct),
-            cert.SourceType == CertificateSource.Course ? "đã hoàn thành khoá học" : "đã hoàn thành lộ trình đào tạo");
+            cert.SourceType == CertificateSource.Course ? "đã hoàn thành khoá học" : "đã hoàn thành lộ trình đào tạo", cert.Revoked);
         return renderer.Render(doc);
     }
 
+    /// <summary>Danh sách chứng chỉ cho quản trị: tìm theo mã, tên người nhận, tên chứng chỉ.</summary>
+    public async Task<PagedResult<Certificate>> SearchAsync(string? q, bool? revoked, int page, CancellationToken ct = default)
+    {
+        var query = db.Set<Certificate>().AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var p = $"%{q.Trim()}%";
+            query = query.Where(c => EF.Functions.ILike(c.Code, p) || EF.Functions.ILike(c.RecipientName, p) || EF.Functions.ILike(c.Title, p));
+        }
+        if (revoked is { } r) query = query.Where(c => c.Revoked == r);
+        return await query.OrderByDescending(c => c.IssuedAt).ToPagedAsync(page, 30, ct);
+    }
+
+    /// <summary>Thu hồi (không xoá — giữ lịch sử). Trang tra cứu công khai và file PDF sẽ ghi "đã thu hồi".</summary>
     public async Task RevokeAsync(Guid id, string reason, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(reason)) throw new ValidationException("Nhập lý do thu hồi.");
         var cert = await db.Set<Certificate>().FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new NotFoundException("chứng chỉ");
+        if (cert.Revoked) throw new ValidationException("Chứng chỉ đã bị thu hồi trước đó.");
         cert.Revoked = true;
-        cert.RevokedReason = reason;
+        cert.RevokedReason = reason.Trim().Length > 500 ? reason.Trim()[..500] : reason.Trim();
         await db.SaveChangesAsync(ct);
+        await notifications.NotifyAsync(cert.UserId, "Chứng chỉ đã bị thu hồi", $"Chứng chỉ \"{cert.Title}\" (mã {cert.Code}) đã bị thu hồi. Lý do: {cert.RevokedReason}",
+            "/Learn/MyLearning?tab=certificates", true, ct);
+    }
+
+    /// <summary>Khôi phục chứng chỉ thu hồi nhầm.</summary>
+    public async Task RestoreAsync(Guid id, CancellationToken ct = default)
+    {
+        var cert = await db.Set<Certificate>().FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new NotFoundException("chứng chỉ");
+        if (!cert.Revoked) return;
+        cert.Revoked = false;
+        cert.RevokedReason = null;
+        await db.SaveChangesAsync(ct);
+        await notifications.NotifyAsync(cert.UserId, "Chứng chỉ đã được khôi phục", $"Chứng chỉ \"{cert.Title}\" (mã {cert.Code}) có hiệu lực trở lại.",
+            "/Learn/MyLearning?tab=certificates", false, ct);
     }
 
     private static TimeZoneInfo FindZone(string id)

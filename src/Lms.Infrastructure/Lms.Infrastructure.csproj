@@ -13,6 +13,7 @@
   <ItemGroup>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="QRCoder" />
     <InternalsVisibleTo Include="Lms.UnitTests" />
   </ItemGroup>
 </Project>

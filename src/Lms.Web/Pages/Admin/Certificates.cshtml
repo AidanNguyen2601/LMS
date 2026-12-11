@@ -1,0 +1,57 @@
+@page
+@model CertificatesModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Chứng chỉ đã cấp"; }
+<div class="lms-page-header"><div><h1>Chứng chỉ đã cấp</h1><p class="text-muted mb-0">Thu hồi chứng chỉ cấp sai hoặc vi phạm; trang tra cứu công khai và file PDF sẽ ghi "đã thu hồi"</p></div></div>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6"><input class="form-control" name="q" value="@Model.Q" placeholder="Mã chứng chỉ, tên người nhận, tên khoá học/lộ trình" /></div>
+    <div class="col-md-3"><select class="form-select" name="state">
+        <option value="">Mọi trạng thái</option>
+        <option value="valid" selected="@(Model.State == "valid")">Đang hiệu lực</option>
+        <option value="revoked" selected="@(Model.State == "revoked")">Đã thu hồi</option></select></div>
+    <div class="col-md-3"><button class="btn btn-outline-primary w-100">Lọc</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Mã</th><th>Người nhận</th><th>Chứng chỉ</th><th>Ngày cấp</th><th>Hiệu lực đến</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var c in Model.Result.Items)
+    {
+        var expired = c.ExpiresAt is { } e && e < DateTime.UtcNow;
+        <tr>
+            <td class="small"><code>@c.Code</code></td>
+            <td>@c.RecipientName</td>
+            <td class="small">@c.Title</td>
+            <td class="small">@Time.Date(c.IssuedAt)</td>
+            <td class="small">@(c.ExpiresAt is null ? "Không thời hạn" : Time.Date(c.ExpiresAt))</td>
+            <td>
+                @if (c.Revoked) { @Labels.Badge("Đã thu hồi", "danger") <div class="small text-muted">@c.RevokedReason</div> }
+                else if (expired) { @Labels.Badge("Hết hạn", "warning") }
+                else { @Labels.Badge("Hiệu lực", "success") }
+            </td>
+            <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-secondary" href="/certificates/@c.Id/pdf" target="_blank" title="Xem PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+                @if (c.Revoked)
+                {
+                    <form method="post" asp-page-handler="Restore" asp-route-id="@c.Id" class="d-inline" onsubmit="return confirm('Khôi phục chứng chỉ này?')">
+                        <button class="btn btn-sm btn-outline-success">Khôi phục</button></form>
+                }
+                else
+                {
+                    <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#rv-@c.Id">Thu hồi</button>
+                }
+            </td>
+        </tr>
+        @if (!c.Revoked)
+        {
+            <tr class="collapse" id="rv-@c.Id"><td colspan="7" class="bg-light">
+                <form method="post" asp-page-handler="Revoke" asp-route-id="@c.Id" class="d-flex gap-2">
+                    <input class="form-control form-control-sm" name="reason" maxlength="500" required placeholder="Lý do thu hồi (người nhận sẽ thấy lý do này)" />
+                    <button class="btn btn-sm btn-danger text-nowrap">Xác nhận thu hồi</button>
+                </form>
+            </td></tr>
+        }
+    }
+    @if (Model.Result.Total == 0) { <tr><td colspan="7" class="text-center text-muted py-4">Không có chứng chỉ phù hợp.</td></tr> }
+    </tbody>
+</table></div></div>
+<partial name="_Pager" model="@((Model.Result.Page, Model.Result.TotalPages, Model.Result.Total))" />
