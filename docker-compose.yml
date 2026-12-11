@@ -94,7 +94,30 @@ services:
     entrypoint: ["sh", "/backup.sh"]
     restart: unless-stopped
 
+  # HTTPS khi đưa ra Internet (chỉ chạy khi bật profile): docker compose --profile proxy up -d
+  # Cần LMS_DOMAIN (tên miền đã trỏ DNS về máy chủ), ACME_EMAIL, APP_BASE_URL=https://<tên miền> trong .env
+  proxy:
+    image: caddy:2
+    container_name: lms-proxy
+    profiles: ["proxy"]
+    depends_on:
+      - web
+    environment:
+      LMS_DOMAIN: ${LMS_DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data       # chứng chỉ Let's Encrypt (giữ lại để không bị giới hạn số lần cấp)
+      - caddy_config:/config
+    restart: unless-stopped
+
 volumes:
   pgdata:
   files:
   keys:
+  caddy_data:
+  caddy_config:

@@ -122,7 +122,24 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 7. Tải một gói SCORM mẫu (VD từ scorm.com/scorm-explained/technical-scorm/golf-examples) → Gói SCORM/xAPI → tạo bài loại SCORM → học viên học hết → bài tự hoàn thành.
 8. `admin@lms.local` (mã `system`) → Doanh nghiệp (nền tảng) → tạo doanh nghiệp mới → đăng nhập bằng mã mới, dữ liệu trống và tách biệt.
 
-## 7. Sao lưu & khôi phục
+## 7. Đưa lên Internet (HTTPS)
+
+Service `proxy` (Caddy) đứng trước ứng dụng, **tự xin và gia hạn chứng chỉ Let's Encrypt**, chuyển HTTP → HTTPS, bật HSTS, nén. Chỉ chạy khi bật profile `proxy`, nên môi trường phát triển không bị ảnh hưởng.
+
+1. Máy chủ có IP công khai, mở cổng **80 và 443**; trỏ DNS (bản ghi A) của tên miền, VD `lms.congty.vn`, về IP máy chủ.
+2. Trong `.env`:
+   ```
+   LMS_DOMAIN=lms.congty.vn
+   ACME_EMAIL=it@congty.vn            # Let's Encrypt gửi cảnh báo hết hạn chứng chỉ
+   APP_BASE_URL=https://lms.congty.vn # link trong email, SSO, mã QR chứng chỉ
+   ASPNETCORE_ENVIRONMENT=Production
+   ```
+   Doanh nghiệp có tên miền riêng (khai báo ở *Doanh nghiệp (nền tảng)*): thêm vào `LMS_DOMAIN`, cách nhau dấu phẩy: `LMS_DOMAIN=lms.congty.vn, hoc.khachhang.vn`.
+3. `docker compose --profile proxy up -d` → mở `https://lms.congty.vn`. Xem nhật ký: `docker compose logs proxy`.
+
+Cổng 8090 của ứng dụng vẫn chỉ mở trên `127.0.0.1` (không truy cập được từ ngoài); mọi truy cập đi qua Caddy. SSO: đổi Redirect URI ở Microsoft/Google sang `https://<tên miền>/signin-microsoft` (`/signin-google`). Cấu hình Caddy: `deploy/Caddyfile`.
+
+## 8. Sao lưu & khôi phục
 
 Service `backup` trong docker-compose tự chạy `pg_dump` khi khởi động và sau đó **mỗi 24 giờ**, lưu vào thư mục `backups/` của dự án (đã nằm trong `.gitignore`), tự xoá bản cũ hơn 14 ngày. Xem nhật ký: `docker compose logs backup`.
 
@@ -149,7 +166,7 @@ Thử bản sao lưu có dùng được không (không ảnh hưởng dữ liệ
 
 > Bản sao lưu chứa dữ liệu nhân sự: lưu ở nơi an toàn, không đưa lên Git/kho công khai. Nên chép định kỳ ra máy/ổ khác (quy tắc 3-2-1).
 
-## 8. Xử lý sự cố
+## 9. Xử lý sự cố
 
 | Hiện tượng | Cách xử lý |
 |---|---|
@@ -161,7 +178,7 @@ Thử bản sao lưu có dùng được không (không ảnh hưởng dữ liệ
 | Chứng chỉ PDF lỗi font | Docker đã cài DejaVu; chạy Windows không Docker dùng Arial; hoặc cấu hình `Certificates:FontRegular/FontBold` |
 | Sau khi thêm migration báo bảng đã tồn tại | Database cũ tạo bằng EnsureCreated → xoá volume `lms_pgdata` một lần (mất dữ liệu demo) |
 
-## 9. Tài liệu
+## 10. Tài liệu
 
 - `CLAUDE.md` — quy tắc cho Claude Code
 - `docs/ARCHITECTURE.md` — kiến trúc, module, luồng sự kiện, bảo mật, multi-tenant

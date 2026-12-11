@@ -1,0 +1,33 @@
+# Reverse proxy HTTPS cho LMS (Caddy tự xin & gia hạn chứng chỉ Let's Encrypt).
+# Bật: đặt LMS_DOMAIN, ACME_EMAIL trong .env rồi chạy: docker compose --profile proxy up -d
+# Nhiều tên miền (tên miền riêng của từng doanh nghiệp): LMS_DOMAIN=lms.congty.vn, hoc.khachhang.vn
+{
+	email {$ACME_EMAIL}
+}
+
+{$LMS_DOMAIN} {
+	encode zstd gzip
+
+	# Cho phép tải video/gói SCORM lớn (khớp giới hạn 2 GB của ứng dụng)
+	request_body {
+		max_size 2GB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Caddy tự gửi X-Forwarded-For/Proto/Host → ứng dụng biết request là HTTPS (cookie Secure, link tuyệt đối đúng)
+	reverse_proxy web:8080 {
+		transport http {
+			read_timeout 10m
+			write_timeout 10m
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
