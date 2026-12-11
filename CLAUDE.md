@@ -17,7 +17,8 @@ Hệ thống đào tạo trực tuyến (LMS) cho doanh nghiệp, đa doanh nghi
 docker compose up --build -d            # build + chạy
 docker compose logs web --tail 80       # xem lỗi
 dotnet build                            # kiểm tra biên dịch (cần .NET 10 SDK)
-dotnet test                             # chạy unit test (tests/Lms.UnitTests)
+dotnet test tests/Lms.UnitTests        # unit test logic thuần (nhanh, không cần Docker)
+dotnet test tests/Lms.IntegrationTests # test tích hợp PostgreSQL thật (Testcontainers, cần Docker đang chạy)
 dotnet run --project src/Lms.Web        # chạy không Docker (cần PostgreSQL ở 127.0.0.1:5432)
 ```
 
@@ -48,6 +49,7 @@ src/
   Lms.Infrastructure/        LmsDbContext, DbInitializer/DemoSeeder, EventBus, SMTP, lưu file, PDF chứng chỉ, Zoom/Teams, job nền
   Lms.Web/                   Program.cs, Infrastructure/ (auth, quyền, middleware), Pages/ (Razor), Api/ (REST v1, xAPI, file)
 tests/Lms.UnitTests/         Test logic thuần
+tests/Lms.IntegrationTests/  Test service với PostgreSQL thật (LmsFixture: migration + dữ liệu demo, mỗi lớp test dùng chung)
 ```
 
 Mỗi module: `Domain/` (entity), `Application/` (service, logic thuần, handler sự kiện), `Persistence/` (cấu hình EF, schema riêng), `XxxModule.cs` (đăng ký DI).
@@ -81,6 +83,7 @@ Mỗi module: `Domain/` (entity), `Application/` (service, logic thuần, handle
 ### Service và lỗi
 - Lỗi nghiệp vụ: ném `ValidationException` / `NotFoundException` / `ForbiddenException` (thông báo tiếng Việt). Web tự hiển thị; API trả ProblemDetails.
 - Logic tính toán (chấm điểm, tiến độ, nhắc hạn, đối tượng giao...) viết thành class tĩnh thuần C# và **viết unit test**.
+- Luồng nghiệp vụ chạm database (phân tách tenant, đăng nhập, giao đào tạo, chứng chỉ...) → thêm test vào `tests/Lms.IntegrationTests` (dùng `f.Scope(tenantId)` như một request).
 - Truy vấn EF: tránh hàm C# không dịch được sang SQL; báo cáo phức tạp → lấy dữ liệu rồi tính trong bộ nhớ, hoặc viết view/SQL riêng.
 
 ### Razor Pages
