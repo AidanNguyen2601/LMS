@@ -6,11 +6,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace Lms.Web.Pages.Admin.Users;
 
 [HasPermission(Permissions.UsersManage)]
-public sealed class EditModel(UserService users, UserDirectory directory, RoleService roles, UserContextCache cache) : LmsPageModel
+public sealed class EditModel(UserService users, UserDirectory directory, RoleService roles, UserContextCache cache, TwoFactorService twoFactor) : LmsPageModel
 {
     [BindProperty(SupportsGet = true)] public Guid? Id { get; set; }
     [BindProperty] public UserInput Input { get; set; } = new();
     [TempData] public string? TempPassword { get; set; }
+    public bool TwoFactorEnabled { get; private set; }
     public List<LookupItem> Departments { get; private set; } = [];
     public List<LookupItem> JobTitles { get; private set; } = [];
     public List<LookupItem> Users { get; private set; } = [];
@@ -22,6 +23,7 @@ public sealed class EditModel(UserService users, UserDirectory directory, RoleSe
         if (Id is { } id)
         {
             var u = await users.GetAsync(id, Ct);
+            TwoFactorEnabled = u.TwoFactorEnabled;
             Input = new UserInput
             {
                 FullName = u.FullName, Email = u.Email, EmployeeCode = u.EmployeeCode, Phone = u.Phone, DepartmentId = u.DepartmentId, JobTitleId = u.JobTitleId,
@@ -44,6 +46,11 @@ public sealed class EditModel(UserService users, UserDirectory directory, RoleSe
             }
         }, () => RedirectToPage(new { id = newId }), "Đã lưu người dùng.", LoadAsync);
     }
+
+    /// <summary>Tắt 2FA giúp nhân viên mất điện thoại (họ đăng nhập lại bằng mật khẩu rồi tự bật lại).</summary>
+    public Task<IActionResult> OnPostResetTwoFactorAsync() =>
+        RunAndRedirectAsync(async () => { await twoFactor.AdminResetAsync(Id!.Value, Ct); cache.Invalidate(Id.Value); },
+            "Đã tắt xác thực 2 lớp của người dùng.", () => RedirectToPage(new { id = Id }));
 
     public async Task<IActionResult> OnPostResetPasswordAsync()
     {

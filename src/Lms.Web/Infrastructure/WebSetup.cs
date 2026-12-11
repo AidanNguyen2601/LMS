@@ -19,6 +19,7 @@ public static class AuthSchemes
     public const string Cookie = "lms.cookie";    // giao diện web
     public const string Bearer = "lms.bearer";    // app mobile / tích hợp (/api/v1/auth/token)
     public const string External = "lms.external"; // cookie tạm khi đăng nhập SSO
+    public const string TwoFactor = "lms.2fa";    // cookie tạm giữa bước mật khẩu và bước nhập mã 2FA
     public const string Microsoft = "microsoft";
     public const string Google = "google";
 }
@@ -66,6 +67,14 @@ public static class WebSetup
                 o.BearerTokenExpiration = TimeSpan.FromHours(1);
                 o.RefreshTokenExpiration = TimeSpan.FromDays(14);
             })
+            .AddCookie(AuthSchemes.TwoFactor, o =>
+            {
+                o.Cookie.Name = "lms.2fa";
+                o.Cookie.HttpOnly = true;
+                o.Cookie.SameSite = SameSiteMode.Strict;
+                o.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                o.SlidingExpiration = false;
+            })
             .AddCookie(AuthSchemes.External, o =>
             {
                 o.Cookie.Name = "lms.external";
@@ -109,7 +118,7 @@ public static class WebSetup
         services.AddRazorPages(o =>
         {
             o.Conventions.AuthorizeFolder("/");
-            foreach (var page in new[] { "/Account/Login", "/Account/ExternalCallback", "/Account/ForgotPassword", "/Account/ResetPassword", "/Account/AccessDenied", "/Verify", "/Error" })
+            foreach (var page in new[] { "/Account/Login", "/Account/ExternalCallback", "/Account/ForgotPassword", "/Account/ResetPassword", "/Account/TwoFactor", "/Account/AccessDenied", "/Verify", "/Error" })
                 o.Conventions.AllowAnonymousToPage(page);
         });
         services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");

@@ -16,6 +16,7 @@
                 <dt class="col-5">Mã nhân viên</dt><dd class="col-7">@(Model.Info?.EmployeeCode ?? "—")</dd>
                 <dt class="col-5">Phòng ban</dt><dd class="col-7">@(Model.Info?.DepartmentName ?? "—")</dd>
                 <dt class="col-5">Quyền</dt><dd class="col-7">@(CurrentPermissions.Count == 0 ? "Học viên" : string.Join(", ", CurrentPermissions))</dd>
+                <dt class="col-5">Xác thực 2 lớp</dt><dd class="col-7">@(Model.TwoFactorEnabled ? "Đang bật" : "Chưa bật") · <a asp-page="/Account/Security">@(Model.TwoFactorEnabled ? "Quản lý" : "Bật ngay")</a></dd>
             </dl>
         </div></div>
     </div>

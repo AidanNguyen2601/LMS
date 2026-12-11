@@ -98,3 +98,10 @@ public interface IHtmlSanitizer
 {
     string Sanitize(string html);
 }
+
+/// <summary>Mã hoá dữ liệu bí mật lưu database (VD khoá 2FA). Bản cài: ASP.NET Data Protection (khoá trên volume).</summary>
+public interface ISecretProtector
+{
+    string Protect(string plaintext);
+    string? Unprotect(string protectedText);
+}

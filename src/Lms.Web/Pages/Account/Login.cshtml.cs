@@ -34,9 +34,19 @@ public sealed class LoginModel(AuthService auth, IAuthenticationSchemeProvider s
         var t = HostTenant ?? await auth.FindTenantByCodeAsync(TenantCode, HttpContext.RequestAborted);
         if (t is null) { ModelState.AddModelError("", "Mã doanh nghiệp không đúng."); return Page(); }
         var result = await auth.PasswordSignInAsync(t, Email, Password, HttpContext.RequestAborted);
-        if (!result.Success) { ModelState.AddModelError("", result.Error!); return Page(); }
-        await SignInAsync(result.User!, Remember);
+        if (!result.Success && !result.RequiresTwoFactor) { ModelState.AddModelError("", result.Error!); return Page(); }
         Response.Cookies.Append(TenantCookie, t.Code, new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), HttpOnly = true, SameSite = SameSiteMode.Lax });
+        if (result.RequiresTwoFactor)
+        {
+            // Bước 2: lưu tạm (5 phút) ai đang đăng nhập, chuyển sang trang nhập mã
+            var pending = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [
+                new System.Security.Claims.Claim(LmsClaims.UserId, result.User!.Id.ToString()), new System.Security.Claims.Claim("remember", Remember ? "1" : "0"),
+            ], AuthSchemes.TwoFactor));
+            await HttpContext.SignInAsync(AuthSchemes.TwoFactor, pending);
+            return RedirectToPage("/Account/TwoFactor", new { returnUrl = Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : "/" });
+        }
+        await SignInAsync(result.User!, Remember);
         if (result.User!.MustChangePassword) return RedirectToPage("/Account/Me", new { force = true });
         return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/");
     }

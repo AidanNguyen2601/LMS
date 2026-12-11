@@ -25,7 +25,7 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, ITenant
     /// <summary>Dùng trong query filter; EF đọc giá trị theo từng instance DbContext.</summary>
     public Guid CurrentTenantId => tenant.TenantId ?? Guid.Empty;
 
-    private static readonly HashSet<string> MaskedProperties = ["PasswordHash", "SecurityStamp", "DataJson", "Raw", "Body", "Description"];
+    private static readonly HashSet<string> MaskedProperties = ["PasswordHash", "SecurityStamp", "TwoFactorSecret", "TwoFactorRecoveryCodes", "DataJson", "Raw", "Body", "Description"];
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -297,3 +297,65 @@ public class RichTextLessonTests(LmsFixture f)
         Assert.Equal("<h2>Tiêu đề</h2><p>Nội dung <strong>đậm</strong></p>", saved.Body);
     }
 }
+
+[Collection(DbCollection.Name)]
+public class TwoFactorTests(LmsFixture f)
+{
+    [Fact]
+    public async Task FullFlow_Enable_Login_RecoveryCode_AdminReset()
+    {
+        var user = await f.DemoUserAsync("cuong@demo.vn");
+        byte[] secret;
+        List<string> recovery;
+        await using (var s = f.Scope())
+        {
+            var tf = s.ServiceProvider.GetRequiredService<TwoFactorService>();
+            var setup = await tf.BeginSetupAsync(user.Id, "Demo");
+            secret = Totp.FromBase32(setup.SecretBase32);
+            await Assert.ThrowsAsync<ValidationException>(() => tf.EnableAsync(user.Id, "000000"));
+            recovery = await tf.EnableAsync(user.Id, Totp.Code(secret, Totp.StepAt(DateTime.UtcNow)));
+            Assert.Equal(10, recovery.Count);
+            var stored = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<User>().AsNoTracking().SingleAsync(u => u.Id == user.Id);
+            Assert.DoesNotContain(setup.SecretBase32, stored.TwoFactorSecret);       // khoá lưu đã mã hoá
+            Assert.DoesNotContain(recovery[0], stored.TwoFactorRecoveryCodes);       // chỉ lưu bản băm
+        }
+
+        await using (var s = f.Scope(Guid.Empty)) // đăng nhập: chưa có tenant
+        {
+            var auth = s.ServiceProvider.GetRequiredService<AuthService>();
+            var tf = s.ServiceProvider.GetRequiredService<TwoFactorService>();
+            var tenant = (await auth.FindTenantByCodeAsync("demo"))!;
+            var step1 = await auth.PasswordSignInAsync(tenant, "cuong@demo.vn", LmsFixture.DemoPassword);
+            Assert.False(step1.Success);
+            Assert.True(step1.RequiresTwoFactor);
+            Assert.False((await tf.VerifyLoginAsync(user.Id, "999999")).Success);
+            // Mã của bước vừa dùng khi bật không được dùng lại → dùng bước kế tiếp (cho phép lệch +1)
+            Assert.True((await tf.VerifyLoginAsync(user.Id, Totp.Code(secret, Totp.StepAt(DateTime.UtcNow) + 1))).Success);
+            Assert.True((await tf.VerifyLoginAsync(user.Id, recovery[0].ToUpperInvariant())).Success);
+            Assert.False((await tf.VerifyLoginAsync(user.Id, recovery[0])).Success); // mã dự phòng chỉ dùng một lần
+            Assert.Equal(9, await tf.RecoveryCodesLeftAsync(user.Id));
+        }
+
+        await using (var s = f.Scope())
+        {
+            await s.ServiceProvider.GetRequiredService<TwoFactorService>().AdminResetAsync(user.Id);
+            var auth = s.ServiceProvider.GetRequiredService<AuthService>();
+            var result = await auth.PasswordSignInAsync((await auth.FindTenantByCodeAsync("demo"))!, "cuong@demo.vn", LmsFixture.DemoPassword);
+            Assert.True(result.Success);
+            Assert.False(result.RequiresTwoFactor);
+        }
+    }
+
+    [Fact]
+    public async Task WrongCodes_LockAccount()
+    {
+        var user = await f.DemoUserAsync("giangvien@demo.vn");
+        await using var s = f.Scope();
+        var tf = s.ServiceProvider.GetRequiredService<TwoFactorService>();
+        var setup = await tf.BeginSetupAsync(user.Id, "Demo");
+        await tf.EnableAsync(user.Id, Totp.Code(Totp.FromBase32(setup.SecretBase32), Totp.StepAt(DateTime.UtcNow)));
+        for (var i = 0; i < AuthService.MaxFailedAttempts; i++) await tf.VerifyLoginAsync(user.Id, "000000");
+        var r = await tf.VerifyLoginAsync(user.Id, "000001");
+        Assert.Contains("tạm khoá", r.Error);
+    }
+}

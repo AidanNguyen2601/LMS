@@ -8,12 +8,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lms.Modules.Organization.Application;
 
-public sealed record LoginResult(bool Success, string? Error, User? User = null);
+/// <summary>RequiresTwoFactor: mật khẩu đúng nhưng tài khoản bật 2FA → phải nhập mã (TwoFactorService.VerifyLoginAsync) mới được đăng nhập.</summary>
+public sealed record LoginResult(bool Success, string? Error, User? User = null, bool RequiresTwoFactor = false);
 
 /// <summary>Xác thực đăng nhập: mật khẩu (có khoá tạm khi sai nhiều lần) và SSO (Microsoft Entra ID / Google).</summary>
 public sealed class AuthService(DbContext db, IPasswordHasher hasher, IClock clock, IEventBus events)
 {
     public const int MaxFailedAttempts = 5;
+    internal const string InvalidCodeMessage = "Mã xác thực không đúng.";
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
     private const string InvalidMessage = "Email hoặc mật khẩu không đúng.";
 
@@ -58,10 +60,16 @@ public sealed class AuthService(DbContext db, IPasswordHasher hasher, IClock clo
             return new(false, InvalidMessage);
         }
 
+        if (needsRehash) user.PasswordHash = hasher.Hash(password);
+        if (user.TwoFactorEnabled)
+        {
+            // Chưa xoá bộ đếm sai: tránh dò mã 2FA bằng cách nhập lại mật khẩu để reset bộ đếm
+            await db.SaveChangesAsync(ct);
+            return new(false, null, user, RequiresTwoFactor: true);
+        }
         user.AccessFailedCount = 0;
         user.LockoutEnd = null;
         user.LastLoginAt = now;
-        if (needsRehash) user.PasswordHash = hasher.Hash(password);
         await db.SaveChangesAsync(ct);
         return new(true, null, user);
     }

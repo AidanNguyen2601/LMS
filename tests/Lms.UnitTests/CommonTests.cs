@@ -207,3 +207,60 @@ public class RichTextTests
     [Fact]
     public void IsHtml_PlainComparisonIsNotHtml() => Assert.False(Lms.SharedKernel.Text.RichText.IsHtml("a < b và c > d"));
 }
+
+public class TotpTests
+{
+    private static readonly byte[] RfcSecret = System.Text.Encoding.ASCII.GetBytes("12345678901234567890");
+    private static DateTime At(long unix) => DateTimeOffset.FromUnixTimeSeconds(unix).UtcDateTime;
+
+    [Theory] // RFC 6238 phụ lục B (SHA1, 8 chữ số)
+    [InlineData(59L, "94287082")]
+    [InlineData(1111111109L, "07081804")]
+    [InlineData(1111111111L, "14050471")]
+    [InlineData(1234567890L, "89005924")]
+    [InlineData(2000000000L, "69279037")]
+    public void Code_MatchesRfcVectors(long unix, string expected) =>
+        Assert.Equal(expected, Lms.Modules.Organization.Application.Totp.Code(RfcSecret, Lms.Modules.Organization.Application.Totp.StepAt(At(unix)), 8));
+
+    [Fact]
+    public void Verify_AllowsOneStepDrift_RejectsReplayAndGarbage()
+    {
+        var now = At(1_800_000_000);
+        var step = Lms.Modules.Organization.Application.Totp.StepAt(now);
+        var prev = Lms.Modules.Organization.Application.Totp.Code(RfcSecret, step - 1);
+        Assert.Equal(step - 1, Lms.Modules.Organization.Application.Totp.Verify(RfcSecret, prev, now));
+        Assert.Equal(step - 1, Lms.Modules.Organization.Application.Totp.Verify(RfcSecret, prev[..3] + " " + prev[3..], now)); // cho phép dấu cách
+        Assert.Null(Lms.Modules.Organization.Application.Totp.Verify(RfcSecret, prev, now, lastUsedStep: step - 1));          // dùng lại
+        Assert.Null(Lms.Modules.Organization.Application.Totp.Verify(RfcSecret, Lms.Modules.Organization.Application.Totp.Code(RfcSecret, step - 3), now));
+        Assert.Null(Lms.Modules.Organization.Application.Totp.Verify(RfcSecret, "12345", now));
+        Assert.Null(Lms.Modules.Organization.Application.Totp.Verify(RfcSecret, null, now));
+    }
+
+    [Theory] // RFC 4648
+    [InlineData("foobar", "MZXW6YTBOI")]
+    [InlineData("f", "MY")]
+    [InlineData("fooba", "MZXW6YTB")]
+    public void Base32_RoundTrip(string text, string b32)
+    {
+        Assert.Equal(b32, Lms.Modules.Organization.Application.Totp.ToBase32(System.Text.Encoding.ASCII.GetBytes(text)));
+        Assert.Equal(text, System.Text.Encoding.ASCII.GetString(Lms.Modules.Organization.Application.Totp.FromBase32(b32.ToLowerInvariant() + "==")));
+    }
+
+    [Fact]
+    public void RecoveryCodes_AreUnique_AndHashIgnoresFormatting()
+    {
+        var codes = Lms.Modules.Organization.Application.Totp.NewRecoveryCodes();
+        Assert.Equal(10, codes.Distinct().Count());
+        Assert.Matches("^[a-z2-9]{4}-[a-z2-9]{4}$", codes[0]);
+        Assert.Equal(Lms.Modules.Organization.Application.Totp.HashRecoveryCode("abcd-efgh"), Lms.Modules.Organization.Application.Totp.HashRecoveryCode(" ABCDEFGH "));
+    }
+
+    [Fact]
+    public void ProvisioningUri_HasSecretAndIssuer()
+    {
+        var uri = Lms.Modules.Organization.Application.Totp.ProvisioningUri("Công ty A", "an@a.vn", RfcSecret);
+        Assert.StartsWith("otpauth://totp/", uri);
+        Assert.Contains("secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", uri);
+        Assert.Contains("issuer=C%C3%B4ng%20ty%20A", uri);
+    }
+}

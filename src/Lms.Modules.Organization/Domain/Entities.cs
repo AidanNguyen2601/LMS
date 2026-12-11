@@ -51,6 +51,14 @@ public sealed class User : TenantEntity
     public DateTime? LockoutEnd { get; set; }
     public string? ExternalProvider { get; set; }
     public string? ExternalSubject { get; set; }
+    /// <summary>Xác thực 2 lớp (TOTP) đã bật.</summary>
+    public bool TwoFactorEnabled { get; set; }
+    /// <summary>Khoá TOTP (Base32) đã mã hoá bằng ISecretProtector. Có giá trị khi đang cài đặt hoặc đã bật.</summary>
+    public string? TwoFactorSecret { get; set; }
+    /// <summary>Băm SHA-256 các mã dự phòng chưa dùng, cách nhau dấu ;</summary>
+    public string? TwoFactorRecoveryCodes { get; set; }
+    /// <summary>Bước TOTP đã dùng gần nhất (chống dùng lại cùng mã).</summary>
+    public long? TwoFactorLastStep { get; set; }
     /// <summary>Đổi khi đổi mật khẩu/khoá/đổi quyền → các phiên đăng nhập cũ bị đăng xuất.</summary>
     public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
     public List<UserRole> Roles { get; set; } = [];

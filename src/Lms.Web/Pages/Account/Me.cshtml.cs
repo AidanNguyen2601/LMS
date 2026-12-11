@@ -12,6 +12,7 @@ public sealed class MeModel(AuthService auth, UserDirectory directory, LmsDbCont
 {
     public UserOrgInfo? Info { get; private set; }
     public IReadOnlySet<string> Perms { get; private set; } = new HashSet<string>();
+    public bool TwoFactorEnabled { get; private set; }
     [BindProperty(SupportsGet = true)] public bool Force { get; set; }
     [BindProperty] public string? CurrentPassword { get; set; }
     [BindProperty] public string NewPassword { get; set; } = "";
@@ -41,5 +42,6 @@ public sealed class MeModel(AuthService auth, UserDirectory directory, LmsDbCont
     {
         Info = await directory.GetAsync(UserId, Ct);
         Perms = CurrentUser.Permissions;
+        TwoFactorEnabled = await db.Set<User>().Where(u => u.Id == UserId).Select(u => u.TwoFactorEnabled).FirstOrDefaultAsync(Ct);
     }
 }

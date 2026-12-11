@@ -1,0 +1,68 @@
+@page
+@model SecurityModel
+@{ ViewData["Title"] = "Xác thực 2 lớp"; }
+<div class="small text-muted mb-1"><a asp-page="/Account/Me">Tài khoản của tôi</a></div>
+<partial name="_PageHeader" model="@(("Xác thực 2 lớp", (string?)"Bảo vệ tài khoản bằng mã 6 số trên điện thoại, ngoài mật khẩu"))" />
+<div asp-validation-summary="All" class="alert alert-danger small"></div>
+@if (Model.NewCodes is { } codes)
+{
+    <div class="card border-warning mb-4"><div class="card-body">
+        <h2 class="h6"><i class="bi bi-life-preserver me-1"></i>Mã dự phòng — chỉ hiện một lần</h2>
+        <p class="small mb-2">Lưu vào nơi an toàn (in ra, trình quản lý mật khẩu). Mỗi mã dùng được <strong>một lần</strong> để đăng nhập khi mất điện thoại.</p>
+        <div class="row row-cols-2 row-cols-md-5 g-2 font-monospace mb-2">@foreach (var c in codes) { <div class="col"><div class="border rounded px-2 py-1 text-center bg-light">@c</div></div> }</div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(@Json.Serialize(string.Join("\n", codes)))"><i class="bi bi-clipboard me-1"></i>Sao chép</button>
+    </div></div>
+}
+@if (Model.IsSsoOnly)
+{
+    <div class="alert alert-info small">Tài khoản đăng nhập bằng SSO (Microsoft/Google) — bật xác thực nhiều lớp ở tài khoản Microsoft/Google của doanh nghiệp.</div>
+}
+else if (Model.Enabled)
+{
+    <div class="row g-4">
+        <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+            <h2 class="h6"><i class="bi bi-shield-check text-success me-1"></i>Đang bật</h2>
+            <p class="small text-muted">Mỗi lần đăng nhập bằng mật khẩu, hệ thống sẽ hỏi mã 6 số. Còn <strong>@Model.RecoveryLeft</strong> mã dự phòng chưa dùng.</p>
+            <form method="post" asp-page-handler="Regenerate" class="d-flex gap-2">
+                <input class="form-control" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Mã 6 số hiện tại" required />
+                <button class="btn btn-outline-primary text-nowrap">Tạo mã dự phòng mới</button>
+            </form>
+        </div></div></div>
+        <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+            <h2 class="h6 text-danger">Tắt xác thực 2 lớp</h2>
+            <form method="post" asp-page-handler="Disable" class="d-flex gap-2" onsubmit="return confirm('Tắt xác thực 2 lớp? Tài khoản sẽ kém an toàn hơn.')">
+                <input class="form-control" type="password" name="password" autocomplete="current-password" placeholder="Mật khẩu hiện tại" required />
+                <button class="btn btn-outline-danger text-nowrap">Tắt</button>
+            </form>
+        </div></div></div>
+    </div>
+}
+else if (Model.Setup is { } s)
+{
+    <div class="card"><div class="card-body">
+        <div class="row g-4 align-items-center">
+            <div class="col-md-auto text-center">
+                <div class="border rounded p-2 d-inline-block bg-white">@Html.Raw(Model.QrSvg)</div>
+            </div>
+            <div class="col">
+                <ol class="small ps-3">
+                    <li>Cài <strong>Google Authenticator</strong> hoặc <strong>Microsoft Authenticator</strong> trên điện thoại.</li>
+                    <li>Trong ứng dụng chọn <em>Thêm tài khoản → Quét mã QR</em> và quét mã bên cạnh.<br />
+                        Không quét được? Nhập khoá thủ công: <code class="user-select-all">@string.Join(" ", Enumerable.Range(0, (s.SecretBase32.Length + 3) / 4).Select(i => s.SecretBase32.Substring(i * 4, Math.Min(4, s.SecretBase32.Length - i * 4))))</code></li>
+                    <li>Nhập mã 6 số ứng dụng hiển thị để hoàn tất.</li>
+                </ol>
+                <form method="post" asp-page-handler="Enable" class="d-flex gap-2" style="max-width:360px">
+                    <input class="form-control" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required autofocus />
+                    <button class="btn btn-primary text-nowrap">Bật 2FA</button>
+                </form>
+            </div>
+        </div>
+    </div></div>
+}
+else
+{
+    <div class="card"><div class="card-body">
+        <p>Xác thực 2 lớp <strong>chưa bật</strong>. Khi bật, kẻ gian biết mật khẩu của bạn vẫn không đăng nhập được nếu không có điện thoại của bạn.</p>
+        <form method="post" asp-page-handler="Start"><button class="btn btn-primary"><i class="bi bi-shield-lock me-1"></i>Bắt đầu cài đặt</button></form>
+    </div></div>
+}

@@ -16,6 +16,7 @@ using Lms.Modules.Training;
 using Lms.Modules.Training.Application;
 using Lms.SharedKernel.Abstractions;
 using Lms.SharedKernel.Events;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +40,8 @@ public static class DependencyInjection
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddSingleton<IHtmlSanitizer, HtmlContentSanitizer>();
+        services.AddDataProtection();
+        services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IAppUrls, AppUrls>();

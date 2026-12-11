@@ -16,7 +16,8 @@ using Microsoft.Extensions.Options;
 
 namespace Lms.Web.Api;
 
-public sealed record TokenRequest(string Tenant, string Email, string Password);
+/// <summary>Code: mã 6 số (hoặc mã dự phòng) khi tài khoản bật xác thực 2 lớp; không bật thì bỏ trống.</summary>
+public sealed record TokenRequest(string Tenant, string Email, string Password, string? Code = null);
 public sealed record RefreshRequest(string RefreshToken);
 public sealed record VideoProgressRequest(int Position, int Duration, int Watched);
 public sealed record TimeRequest(int Seconds);
@@ -44,11 +45,19 @@ public static class ApiEndpoints
 
     private static void MapAuth(RouteGroupBuilder api)
     {
-        api.MapPost("/auth/token", async (TokenRequest req, AuthService auth, CancellationToken ct) =>
+        api.MapPost("/auth/token", async (TokenRequest req, AuthService auth, TwoFactorService twoFactor, CancellationToken ct) =>
         {
             var tenant = await auth.FindTenantByCodeAsync(req.Tenant, ct);
             if (tenant is null) return Results.Problem("Mã doanh nghiệp không đúng.", statusCode: 400);
             var result = await auth.PasswordSignInAsync(tenant, req.Email, req.Password, ct);
+            if (result.RequiresTwoFactor)
+            {
+                // Mật khẩu đúng, cần thêm mã 2FA: thiếu mã → 401 kèm twoFactorRequired=true để app hiện ô nhập mã rồi gửi lại cùng mật khẩu
+                if (string.IsNullOrWhiteSpace(req.Code))
+                    return Results.Problem("Tài khoản bật xác thực 2 lớp: gửi kèm mã 6 số trong trường code.", statusCode: 401,
+                        extensions: new Dictionary<string, object?> { ["twoFactorRequired"] = true });
+                result = await twoFactor.VerifyLoginAsync(result.User!.Id, req.Code, ct);
+            }
             if (!result.Success) return Results.Problem(result.Error, statusCode: 400);
             return Results.SignIn(LmsClaims.Build(result.User!, AuthSchemes.Bearer), authenticationScheme: AuthSchemes.Bearer);
         }).AllowAnonymous().RequireRateLimiting("login");

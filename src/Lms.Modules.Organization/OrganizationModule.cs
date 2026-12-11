@@ -11,6 +11,7 @@ public static class OrganizationModule
     public static IServiceCollection AddOrganizationModule(this IServiceCollection services)
     {
         services.AddScoped<AuthService>();
+        services.AddScoped<TwoFactorService>();
         services.AddScoped<UserService>();
         services.AddScoped<OrgService>();
         services.AddScoped<RoleService>();

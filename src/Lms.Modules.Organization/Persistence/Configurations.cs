@@ -37,6 +37,8 @@ internal sealed class UserConfig : IEntityTypeConfiguration<User>
         b.Property(x => x.ExternalProvider).HasMaxLength(50);
         b.Property(x => x.ExternalSubject).HasMaxLength(200);
         b.Property(x => x.SecurityStamp).HasMaxLength(64);
+        b.Property(x => x.TwoFactorSecret).HasMaxLength(1000);
+        b.Property(x => x.TwoFactorRecoveryCodes).HasMaxLength(1000);
         b.HasIndex(x => new { x.TenantId, x.NormalizedEmail }).IsUnique();
         b.HasIndex(x => new { x.TenantId, x.EmployeeCode });
         b.HasIndex(x => new { x.ExternalProvider, x.ExternalSubject });

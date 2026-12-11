@@ -64,6 +64,7 @@
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><span class="dropdown-item-text small text-muted">@CurrentUser.Email</span></li>
                         <li><a class="dropdown-item" asp-page="/Account/Me"><i class="bi bi-person me-2"></i>Tài khoản & mật khẩu</a></li>
+                        <li><a class="dropdown-item" asp-page="/Account/Security"><i class="bi bi-shield-lock me-2"></i>Xác thực 2 lớp</a></li>
                         <li><a class="dropdown-item" asp-page="/Learn/MyLearning" asp-route-tab="certificates"><i class="bi bi-award me-2"></i>Chứng chỉ của tôi</a></li>
                         <li><hr class="dropdown-divider" /></li>
                         <li><form method="post" asp-page="/Account/Logout"><button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</button></form></li>
