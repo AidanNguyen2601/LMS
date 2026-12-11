@@ -51,23 +51,27 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - Danh mục, khoá học (mã, cấp độ, thời lượng, ảnh bìa, công khai/chỉ người được giao, tự đăng ký, học tuần tự)
 - Chương → bài giảng 7 loại: **Video** (tải lên MP4 hoặc link mp4/YouTube/Vimeo, đo % đã xem, chống tua), **Tài liệu** (PDF xem trực tiếp, Word/PPT tải về), **Bài đọc**, **SCORM 1.2/2004/xAPI**, **Bài thi**, **Lớp trực tuyến**, **Liên kết ngoài**
 - Sắp xếp, nhân bản khoá học, xuất bản có kiểm tra thiếu nội dung, lưu trữ
-- **Lộ trình học** (chuỗi khoá học), tiến độ khoá/lộ trình tự tính, bảng điểm (transcript), học viên xem thử bài "Xem thử"
+- **Lộ trình học** (chuỗi khoá học, có thể **khoá cứng tuần tự**), tiến độ khoá/lộ trình tự tính, bảng điểm (transcript), học viên xem thử bài "Xem thử"
+- **Trình soạn thảo định dạng** cho bài đọc và mô tả khoá học (đậm, tiêu đề, danh sách, liên kết...), HTML được lọc an toàn phía máy chủ
 
 ### Thi & đánh giá
 - Ngân hàng câu hỏi: một đáp án, nhiều đáp án, đúng/sai, điền khuyết, tự luận; độ khó; nhập từ CSV
 - Đề thi: câu cố định + **lấy ngẫu nhiên** theo ngân hàng/độ khó, đảo câu/đáp án, giới hạn thời gian & số lượt, khung giờ mở/đóng, điểm đạt, điểm từng phần
 - Làm bài: tự lưu từng câu, đồng hồ, **tự nộp khi hết giờ** (cả phía server), chấm tự động, **chấm tự luận** bởi giảng viên
-- **Chứng chỉ PDF** tiếng Việt (có hạn hiệu lực), mã tra cứu công khai tại `/Verify`
+- **Chứng chỉ PDF** tiếng Việt (có hạn hiệu lực), **mã QR** + mã tra cứu công khai tại `/Verify`; màn hình *Chứng chỉ đã cấp* để **thu hồi/khôi phục** (có lý do, báo người nhận)
+- Học viên nhận thông báo + email khi bài tự luận được chấm xong
 
 ### Quản lý đào tạo doanh nghiệp
 - Phòng ban (cây), chức danh, quản lý trực tiếp; **nhập nhân sự từ CSV** (đồng bộ HRM, cũng có API)
 - **Giao đào tạo bắt buộc** cho toàn công ty / phòng ban (gồm phòng con) / chức danh / cá nhân; hạn theo ngày cố định hoặc N ngày sau khi giao; **tự giao cho nhân viên mới**
 - **Nhắc hạn tự động** (VD 7-3-1 ngày trước hạn), nhắc quá hạn định kỳ, **báo quản lý trực tiếp**; chống gửi trùng
-- **Đào tạo lại định kỳ** (VD an toàn lao động 12 tháng), gia hạn, miễn đào tạo có lý do
-- **Báo cáo tuân thủ** theo phòng ban/đợt giao (biểu đồ, xuất CSV), báo cáo nhóm cho quản lý, thống kê khoá học
+- **Đào tạo lại định kỳ** cho khoá học và lộ trình (VD an toàn lao động 12 tháng), gia hạn, miễn đào tạo có lý do
+- **Báo cáo tuân thủ** theo phòng ban/đợt giao (biểu đồ), **tuân thủ theo kỳ** (tháng/quý, xu hướng), báo cáo nhóm cho quản lý, thống kê khoá học — **xuất Excel (.xlsx), PDF, CSV**
+- **Mẫu email theo doanh nghiệp** (*Hệ thống → Mẫu email*): sửa tiêu đề/nội dung từng loại email, lời chào, chân thư; gửi thử
 
 ### Nền tảng & tích hợp
-- **Multi-tenant**: mỗi doanh nghiệp dữ liệu riêng, thương hiệu (màu), múi giờ, tên miền riêng; trang quản trị nền tảng tạo doanh nghiệp
+- **Multi-tenant**: mỗi doanh nghiệp dữ liệu riêng, thương hiệu (màu, **logo**), múi giờ, tên miền riêng; trang quản trị nền tảng tạo doanh nghiệp
+- **Bảo mật tài khoản**: quên mật khẩu qua email (link 30 phút, dùng một lần), **xác thực 2 lớp** bằng Google/Microsoft Authenticator + 10 mã dự phòng (*Tài khoản → Xác thực 2 lớp*; quản trị tắt giúp khi nhân viên mất điện thoại)
 - **Phân quyền** theo tính năng (14 quyền), 5 vai trò mẫu, vai trò tuỳ chỉnh
 - **SSO** Microsoft Entra ID (Azure AD) & Google (OpenID Connect), giới hạn theo tên miền email, tự tạo tài khoản
 - **SCORM 1.2/2004** runtime + **xAPI** (LRS tối giản)
@@ -96,7 +100,7 @@ Tất cả cấu hình qua file `.env` (Docker) hoặc `appsettings.json` / User
 ## 5. REST API (app mobile, tích hợp)
 
 ```http
-POST /api/v1/auth/token        {"tenant":"demo","email":"an@demo.vn","password":"Demo@2026"}
+POST /api/v1/auth/token        {"tenant":"demo","email":"an@demo.vn","password":"Demo@2026","code":"123456"}   (code: chỉ khi bật 2FA; thiếu → 401 twoFactorRequired)
 → {"tokenType":"Bearer","accessToken":"...","expiresIn":3600,"refreshToken":"..."}
 POST /api/v1/auth/refresh      {"refreshToken":"..."}
 GET  /api/v1/me | /me/courses | /me/paths | /me/transcript | /me/certificates | /me/sessions
@@ -123,6 +127,9 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 6. `admin@demo.vn` → Báo cáo tuân thủ → lọc phòng ban → Xuất CSV.
 7. Tải một gói SCORM mẫu (VD từ scorm.com/scorm-explained/technical-scorm/golf-examples) → Gói SCORM/xAPI → tạo bài loại SCORM → học viên học hết → bài tự hoàn thành.
 8. `admin@lms.local` (mã `system`) → Doanh nghiệp (nền tảng) → tạo doanh nghiệp mới → đăng nhập bằng mã mới, dữ liệu trống và tách biệt.
+9. Đăng nhập → *Quên mật khẩu?* → nhập email → Mailpit có link đặt lại (30 phút, dùng một lần).
+10. `hr@demo.vn` → *Tài khoản → Xác thực 2 lớp* → quét QR bằng Authenticator → lưu mã dự phòng → đăng xuất, đăng nhập lại phải nhập mã. `admin@demo.vn` → Người dùng → *Tắt 2FA* nếu mất điện thoại.
+11. `admin@demo.vn` → *Cấu hình* (tải logo) · *Mẫu email* (sửa + gửi thử) · *Chứng chỉ đã cấp* (thu hồi → mở `/Verify`) · *Tuân thủ theo kỳ* → Xuất Excel/PDF.
 
 ## 7. Đưa lên Internet (HTTPS)
 
