@@ -61,8 +61,10 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
                 t.DueAt = due;
                 t.CompletedAt = null;
                 if (t.EnrollmentId is { } eid) await enrollments.ResetForNewCycleAsync(eid, due, ct);
+                else if (t.PathEnrollmentId is { } pid) await enrollments.ResetPathForNewCycleAsync(pid, due, ct);
                 await db.SaveChangesAsync(ct);
-                await notifications.NotifyAsync(t.UserId, "Đến kỳ đào tạo lại", $"\"{a.Title}\" cần hoàn thành lại trước {due:dd/MM/yyyy}.", $"/Learn/Course?id={a.CourseId}", true,
+                var link = a.TargetType == AssignmentTargetType.Course ? $"/Learn/Course?id={a.CourseId}" : $"/Learn/Paths?id={a.LearningPathId}";
+                await notifications.NotifyAsync(t.UserId, "Đến kỳ đào tạo lại", $"\"{a.Title}\" cần hoàn thành lại trước {due:dd/MM/yyyy}.", link, true,
                     Email(EmailKinds.TrainingRetraining, ("DotGiao", a.Title), ("Han", $"{due:dd/MM/yyyy}")), ct);
                 count++;
             }

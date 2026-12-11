@@ -142,12 +142,22 @@ internal sealed class CourseCertificateHandler(DbContext db, CertificateService 
     }
 }
 
-internal sealed class PathCertificateHandler(DbContext db, CertificateService certificates) : IEventHandler<LearningPathCompleted>
+public sealed class PathCertificateHandler(DbContext db, CertificateService certificates) : IEventHandler<LearningPathCompleted>
 {
     public async Task HandleAsync(LearningPathCompleted e, CancellationToken ct)
     {
         var path = await db.Set<LearningPath>().FirstOrDefaultAsync(p => p.Id == e.LearningPathId, ct);
         if (path is not { CertificateEnabled: true }) return;
-        await certificates.IssueAsync(e.UserId, CertificateSource.LearningPath, path.Id, e.PathEnrollmentId, path.Title, null, null, ct);
+        // Mỗi lần hoàn thành (mỗi chu kỳ đào tạo lại) một chứng chỉ; xử lý lặp cùng một lần hoàn thành không cấp trùng
+        await certificates.IssueAsync(e.UserId, CertificateSource.LearningPath, path.Id, CompletionReference(e.PathEnrollmentId, e.CompletedAt), path.Title, null, null, ct);
+    }
+
+    /// <summary>Mã tham chiếu cố định cho (ghi danh lộ trình, thời điểm hoàn thành).</summary>
+    public static Guid CompletionReference(Guid pathEnrollmentId, DateTime completedAt)
+    {
+        var bytes = new byte[24];
+        pathEnrollmentId.TryWriteBytes(bytes);
+        BitConverter.TryWriteBytes(bytes.AsSpan(16), completedAt.Ticks);
+        return new Guid(MD5.HashData(bytes));
     }
 }

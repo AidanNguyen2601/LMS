@@ -164,3 +164,16 @@ public class GradedNotificationTests
         Assert.DoesNotContain("90", msg);
     }
 }
+
+public class PathCertificateReferenceTests
+{
+    [Fact]
+    public void SameCompletion_SameReference_DifferentCycle_NewReference()
+    {
+        var pe = Guid.NewGuid();
+        var t1 = new DateTime(2026, 1, 10, 3, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(PathCertificateHandler.CompletionReference(pe, t1), PathCertificateHandler.CompletionReference(pe, t1));
+        Assert.NotEqual(PathCertificateHandler.CompletionReference(pe, t1), PathCertificateHandler.CompletionReference(pe, t1.AddYears(1)));
+        Assert.NotEqual(PathCertificateHandler.CompletionReference(pe, t1), PathCertificateHandler.CompletionReference(Guid.NewGuid(), t1));
+    }
+}

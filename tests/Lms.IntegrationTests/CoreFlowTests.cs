@@ -229,3 +229,51 @@ public class SequentialPathTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class PathRecurrenceTests(LmsFixture f)
+{
+    [Fact]
+    public async Task CompletedPathTarget_RenewsWholePath()
+    {
+        Guid targetId, pathEnrollmentId;
+        DateTime completedAt;
+        await using (var s = f.Scope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            var a = await db.Set<Lms.Modules.Training.Domain.TrainingAssignment>().SingleAsync(x => x.Title == "Hội nhập Phòng Công nghệ");
+            a.RecurrenceMonths = 12;
+            var t = await db.Set<Lms.Modules.Training.Domain.AssignmentTarget>().Where(x => x.AssignmentId == a.Id).OrderBy(x => x.Id).FirstAsync();
+            completedAt = DateTime.UtcNow.AddMonths(-12).AddDays(10); // trong cửa sổ 30 ngày trước hạn đào tạo lại
+            t.Status = Lms.Modules.Training.Domain.TargetStatus.Completed;
+            t.CompletedAt = completedAt;
+            var pe = await db.Set<PathEnrollment>().SingleAsync(x => x.Id == t.PathEnrollmentId);
+            pe.Status = EnrollmentStatus.Completed; pe.CompletedAt = completedAt; pe.ProgressPercent = 100;
+            var courseIds = await db.Set<LearningPathItem>().Where(i => i.PathId == pe.PathId).Select(i => i.CourseId).ToListAsync();
+            foreach (var e in await db.Set<Enrollment>().Where(e => e.UserId == t.UserId && courseIds.Contains(e.CourseId)).ToListAsync())
+            { e.Status = EnrollmentStatus.Completed; e.CompletedAt = completedAt; e.ProgressPercent = 100; }
+            await db.SaveChangesAsync();
+            (targetId, pathEnrollmentId) = (t.Id, pe.Id);
+        }
+
+        await using (var s = f.Scope())
+        {
+            var summary = await s.ServiceProvider.GetRequiredService<Lms.Modules.Training.Application.TrainingJobs>().RunAsync(CancellationToken.None);
+            Assert.True(summary.Renewed >= 1);
+        }
+
+        await using (var s = f.Scope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            var t = await db.Set<Lms.Modules.Training.Domain.AssignmentTarget>().SingleAsync(x => x.Id == targetId);
+            Assert.Equal(2, t.Cycle);
+            Assert.Equal(Lms.Modules.Training.Domain.TargetStatus.Assigned, t.Status);
+            Assert.Equal(completedAt.AddMonths(12), t.DueAt!.Value, TimeSpan.FromSeconds(1));
+            var pe = await db.Set<PathEnrollment>().SingleAsync(x => x.Id == pathEnrollmentId);
+            Assert.Equal(EnrollmentStatus.NotStarted, pe.Status);
+            var courseIds = await db.Set<LearningPathItem>().Where(i => i.PathId == pe.PathId).Select(i => i.CourseId).ToListAsync();
+            var enrollments = await db.Set<Enrollment>().Where(e => e.UserId == t.UserId && courseIds.Contains(e.CourseId)).ToListAsync();
+            Assert.All(enrollments, e => { Assert.Equal(EnrollmentStatus.NotStarted, e.Status); Assert.Equal(2, e.Cycle); });
+        }
+    }
+}

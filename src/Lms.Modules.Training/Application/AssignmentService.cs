@@ -82,8 +82,8 @@ public sealed class AssignmentService(DbContext db, IClock clock, UserDirectory 
             .Require(input.TargetType != AssignmentTargetType.LearningPath || input.LearningPathId is not null, nameof(input.LearningPathId), "Chọn lộ trình.")
             .Require(input.DueMode != DueMode.FixedDate || input.DueDate is not null, nameof(input.DueDate), "Chọn ngày hạn.")
             .Require(input.DueMode != DueMode.DaysAfterAssigned || input.DueDays is > 0, nameof(input.DueDays), "Số ngày phải > 0.")
-            .Require(input.RecurrenceMonths is null || (input.RecurrenceMonths > 0 && input.TargetType == AssignmentTargetType.Course), nameof(input.RecurrenceMonths),
-                "Đào tạo lại định kỳ chỉ áp dụng cho khoá học, số tháng > 0.")
+            .Require(input.RecurrenceMonths is null || input.RecurrenceMonths is > 0 and <= 120, nameof(input.RecurrenceMonths),
+                "Số tháng đào tạo lại phải từ 1 đến 120.")
             .Require(input.Audiences.Count > 0, "Audiences", "Chọn ít nhất một đối tượng.")
             .ThrowIfInvalid();
         if (input.CourseId is { } cid && !await db.Set<Course>().AnyAsync(c => c.Id == cid && c.Status == CourseStatus.Published, ct))
@@ -214,6 +214,7 @@ public sealed class AssignmentService(DbContext db, IClock clock, UserDirectory 
         if (t.Status == TargetStatus.Exempt) t.Status = TargetStatus.Assigned;
         t.DueAt = newDueUtc;
         if (t.EnrollmentId is { } eid && await db.Set<Enrollment>().FirstOrDefaultAsync(e => e.Id == eid, ct) is { } enr) enr.DueAt = newDueUtc;
+        if (t.PathEnrollmentId is { } pid && await db.Set<PathEnrollment>().FirstOrDefaultAsync(e => e.Id == pid, ct) is { } pe) pe.DueAt = newDueUtc;
         await db.SaveChangesAsync(ct);
     }
 }

@@ -21,7 +21,7 @@
         <div class="col-md-4" data-due="FixedDate"><label class="form-label">Ngày hạn</label><input class="form-control" type="date" name="DueDateLocal" value="@Time.InputDate(i.DueDate)" /></div>
         <div class="col-md-4" data-due="DaysAfterAssigned"><label class="form-label">Số ngày</label><input class="form-control" type="number" min="1" name="Input.DueDays" value="@i.DueDays" /></div>
         <div class="col-md-6"><label class="form-label">Đào tạo lại sau (tháng)</label><input class="form-control" type="number" min="1" name="Input.RecurrenceMonths" value="@i.RecurrenceMonths" placeholder="Để trống = không lặp lại" />
-            <div class="form-text">Mở chu kỳ mới trước hạn 30 ngày (chỉ áp dụng khoá học).</div></div>
+            <div class="form-text">Mở chu kỳ mới trước hạn 30 ngày. Lộ trình: học lại mọi khoá trong lộ trình, nhận chứng chỉ lộ trình mới.</div></div>
         <div class="col-md-6 pt-md-2">
             <div class="form-check"><input class="form-check-input" type="checkbox" name="Input.IsMandatory" value="true" id="mand" checked="@i.IsMandatory" /><input type="hidden" name="Input.IsMandatory" value="false" /><label class="form-check-label" for="mand">Bắt buộc (tính vào báo cáo tuân thủ)</label></div>
             <div class="form-check"><input class="form-check-input" type="checkbox" name="Input.AutoAssignNewUsers" value="true" id="auto" checked="@i.AutoAssignNewUsers" /><input type="hidden" name="Input.AutoAssignNewUsers" value="false" /><label class="form-check-label" for="auto">Tự giao cho nhân viên mới thuộc đối tượng</label></div>

@@ -75,6 +75,31 @@ public sealed class EnrollmentService(DbContext db, IClock clock, UserDirectory 
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Đào tạo lại định kỳ cho lộ trình: mở chu kỳ mới của lộ trình và của mọi khoá học trong lộ trình mà học viên đã hoàn thành
+    /// (khoá đang học dở giữ nguyên tiến độ, chỉ cập nhật hạn). Lịch sử hoàn thành vẫn giữ ở CourseCompletion và chứng chỉ cũ.
+    /// </summary>
+    public async Task ResetPathForNewCycleAsync(Guid pathEnrollmentId, DateTime? dueAt, CancellationToken ct = default)
+    {
+        var pe = await db.Set<PathEnrollment>().FirstOrDefaultAsync(x => x.Id == pathEnrollmentId, ct) ?? throw new NotFoundException("ghi danh lộ trình");
+        var courseIds = await db.Set<LearningPathItem>().Where(i => i.PathId == pe.PathId).Select(i => i.CourseId).ToListAsync(ct);
+        var courseEnrollments = await db.Set<Enrollment>().Where(e => e.UserId == pe.UserId && courseIds.Contains(e.CourseId)).ToListAsync(ct);
+        foreach (var e in courseEnrollments)
+        {
+            if (e.Status == EnrollmentStatus.Completed) await ResetForNewCycleAsync(e.Id, dueAt, ct);
+            else { e.DueAt = dueAt; e.Source = EnrollmentSource.Assigned; }
+        }
+        // Khoá mới thêm vào lộ trình sau lần học trước → ghi danh luôn
+        var missing = courseIds.Except(courseEnrollments.Select(e => e.CourseId)).ToList();
+        foreach (var cid in missing) await EnrollManyAsync(cid, [pe.UserId], EnrollmentSource.Assigned, dueAt, viaPath: true, ct);
+        pe.Status = EnrollmentStatus.NotStarted;
+        pe.ProgressPercent = 0;
+        pe.CompletedAt = null;
+        pe.DueAt = dueAt;
+        pe.Source = EnrollmentSource.Assigned;
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<PagedResult<EnrollmentRow>> CourseEnrollmentsAsync(Guid courseId, string? q, EnrollmentStatus? status, int page, CancellationToken ct = default)
     {
         var query = db.Set<Enrollment>().AsNoTracking().Where(e => e.CourseId == courseId);
