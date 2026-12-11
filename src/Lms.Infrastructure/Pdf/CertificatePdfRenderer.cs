@@ -5,33 +5,14 @@ using Microsoft.Extensions.Configuration;
 namespace Lms.Infrastructure.Pdf;
 
 /// <summary>Chứng chỉ A4 ngang. Font: Certificates:FontRegular / FontBold, mặc định DejaVu Sans (Docker cài sẵn) hoặc Arial (Windows).</summary>
-public sealed class CertificatePdfRenderer(IConfiguration config) : ICertificateRenderer
+public sealed class CertificatePdfRenderer(PdfFonts fonts) : ICertificateRenderer
 {
-    private static readonly string[] RegularCandidates =
-        ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", @"C:\Windows\Fonts\arial.ttf", "/Library/Fonts/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf"];
-    private static readonly string[] BoldCandidates =
-        ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", @"C:\Windows\Fonts\arialbd.ttf", "/Library/Fonts/Arial Bold.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"];
-    private (TrueTypeFont Regular, TrueTypeFont Bold)? _fonts;
-    private readonly object _lock = new();
-
-    private (TrueTypeFont Regular, TrueTypeFont Bold) Fonts()
-    {
-        lock (_lock)
-        {
-            if (_fonts is { } f) return f;
-            string Pick(string? configured, string[] candidates) =>
-                (configured is { Length: > 0 } ? [configured, .. candidates] : candidates).FirstOrDefault(File.Exists)
-                ?? throw new FileNotFoundException("Không tìm thấy font TrueType để in chứng chỉ. Cấu hình Certificates:FontRegular / Certificates:FontBold.");
-            var regular = TrueTypeFont.Load(Pick(config["Certificates:FontRegular"], RegularCandidates));
-            var bold = TrueTypeFont.Load(Pick(config["Certificates:FontBold"], BoldCandidates));
-            _fonts = (regular, bold);
-            return _fonts.Value;
-        }
-    }
+    /// <summary>Cho test: tự tạo bộ font từ cấu hình.</summary>
+    public CertificatePdfRenderer(IConfiguration config) : this(new PdfFonts(config)) { }
 
     public byte[] Render(CertificateDocument d)
     {
-        var (regularFont, boldFont) = Fonts();
+        var (regularFont, boldFont) = fonts.Get();
         var pdf = new PdfWriter { Title = $"Chứng chỉ {d.Code}" };
         var regular = pdf.AddFont(regularFont);
         var bold = pdf.AddFont(boldFont);

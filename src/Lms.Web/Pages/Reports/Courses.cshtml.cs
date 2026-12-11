@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Lms.Web.Pages.Reports;
 
 [HasPermission(Permissions.ReportsView)]
-public sealed class CoursesModel(ComplianceReportService reports) : LmsPageModel
+public sealed class CoursesModel(ComplianceReportService reports, ReportExports exports) : LmsPageModel
 {
     public List<CourseStat> Items { get; private set; } = [];
 
@@ -17,6 +17,12 @@ public sealed class CoursesModel(ComplianceReportService reports) : LmsPageModel
     {
         var items = await reports.CourseStatsAsync(Ct);
         return File(Csv.Write(["Mã", "Khoá học", "Ghi danh", "Đang học", "Hoàn thành", "Tỷ lệ hoàn thành %", "Tiến độ TB %"],
-            items.Select(c => new object?[] { c.Code, c.Title, c.Enrolled, c.InProgress, c.Completed, c.CompletionRate, c.AvgProgress })), "text/csv", "thong-ke-khoa-hoc.csv");
+            items.Select(c => new object?[] { c.Code, c.Title, c.Enrolled, c.InProgress, c.Completed, c.CompletionRate, c.AvgProgress })), "text/csv", exports.FileName("thong-ke-khoa-hoc", "csv"));
     }
+
+    public async Task<IActionResult> OnGetXlsxAsync() =>
+        File(exports.CoursesXlsx(await reports.CourseStatsAsync(Ct)), ReportExports.XlsxMime, exports.FileName("thong-ke-khoa-hoc", "xlsx"));
+
+    public async Task<IActionResult> OnGetPdfAsync() =>
+        File(exports.CoursesPdf(await reports.CourseStatsAsync(Ct)), "application/pdf", exports.FileName("thong-ke-khoa-hoc", "pdf"));
 }

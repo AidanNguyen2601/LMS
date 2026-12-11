@@ -192,10 +192,11 @@ public static class ApiEndpoints
             var csv = await reader.ReadToEndAsync(ct);
             return Results.Ok(await users.ImportAsync(csv, defaultRoleId, ct));
         }).RequirePermission(Permissions.UsersManage).Accepts<string>("text/csv");
-        admin.MapGet("/reports/compliance", async (ComplianceReportService reports, Guid? assignmentId, Guid? departmentId, string? format, CancellationToken ct) =>
+        admin.MapGet("/reports/compliance", async (ComplianceReportService reports, ReportExports exports, Guid? assignmentId, Guid? departmentId, string? format, CancellationToken ct) =>
         {
             var r = await reports.BuildAsync(new ComplianceFilter(assignmentId, departmentId), ct);
             if (format == "csv") return Results.File(ComplianceReportService.ToCsv(r), "text/csv", $"tuan-thu-dao-tao-{DateTime.UtcNow:yyyyMMdd}.csv");
+            if (format == "xlsx") return Results.File(exports.ComplianceXlsx(r), ReportExports.XlsxMime, exports.FileName("tuan-thu-dao-tao", "xlsx"));
             return Results.Ok(new { r.Totals, r.ByDepartment, r.ByAssignment, Rows = r.Rows.Select(x => new { x.AssignmentTitle, x.Target }) });
         }).RequirePermission(Permissions.ReportsView);
     }

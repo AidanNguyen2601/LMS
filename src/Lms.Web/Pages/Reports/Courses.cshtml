@@ -1,7 +1,7 @@
 @page
 @model CoursesModel
 @{ ViewData["Title"] = "Thống kê khoá học"; }
-<div class="lms-page-header"><h1>Thống kê khoá học</h1><a class="btn btn-outline-secondary" asp-page-handler="Csv"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a></div>
+<div class="lms-page-header"><h1>Thống kê khoá học</h1><partial name="_ExportMenu" model="@(new[] { "xlsx", "pdf", "csv" })" /></div>
 <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
     <thead><tr><th>Mã</th><th>Khoá học</th><th class="text-end">Ghi danh</th><th class="text-end">Đang học</th><th class="text-end">Hoàn thành</th><th style="min-width:180px">Tỷ lệ hoàn thành</th><th class="text-end">Tiến độ TB</th></tr></thead>
     <tbody>

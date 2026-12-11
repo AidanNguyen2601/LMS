@@ -95,3 +95,51 @@ public class ImageSnifferTests
     public void Rejects_SvgAndText() =>
         Assert.Null(Lms.Modules.Organization.Application.ImageSniffer.Detect("<svg onload=alert(1)>"u8));
 }
+
+public class XlsxTests
+{
+    private static Dictionary<string, System.Xml.Linq.XDocument> Open(byte[] bytes)
+    {
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
+        return zip.Entries.ToDictionary(e => e.FullName, e => { using var s = e.Open(); return System.Xml.Linq.XDocument.Load(s); });
+    }
+
+    [Theory]
+    [InlineData(0, "A")]
+    [InlineData(25, "Z")]
+    [InlineData(26, "AA")]
+    [InlineData(701, "ZZ")]
+    [InlineData(702, "AAA")]
+    public void ColumnName_Works(int index, string expected) => Assert.Equal(expected, Lms.SharedKernel.Text.XlsxWorkbook.ColumnName(index));
+
+    [Fact]
+    public void Workbook_HasValidPartsAndTypedCells()
+    {
+        var bytes = new Lms.SharedKernel.Text.XlsxWorkbook()
+            .AddSheet("Chi tiết", ["Họ tên", "Tiến độ", "Hạn", "Tỷ lệ"],
+                [["Nguyễn Văn <A> & \"B\"", 75, new DateTime(2026, 12, 31, 17, 0, 0), 92.5m], ["=HYPERLINK(\"x\")", null, null, 0m]])
+            .AddSheet("Chi tiết", ["X"], []) // trùng tên → tự đổi
+            .ToBytes();
+        var parts = Open(bytes);
+        Assert.Contains("xl/workbook.xml", parts.Keys);
+        Assert.Contains("xl/worksheets/sheet2.xml", parts.Keys);
+        System.Xml.Linq.XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        var names = parts["xl/workbook.xml"].Descendants(ns + "sheet").Select(s => (string)s.Attribute("name")!).ToList();
+        Assert.Equal(["Chi tiết", "Chi tiết (2)"], names);
+
+        var cells = parts["xl/worksheets/sheet1.xml"].Descendants(ns + "c").ToDictionary(c => (string)c.Attribute("r")!);
+        Assert.Equal("Nguyễn Văn <A> & \"B\"", cells["A2"].Value);
+        Assert.Equal("75", cells["B2"].Element(ns + "v")!.Value);                    // số thật, không phải chữ
+        Assert.Equal("2", (string)cells["C2"].Attribute("s")!);                       // kiểu ngày giờ
+        Assert.Equal(new DateTime(2026, 12, 31, 17, 0, 0).ToOADate().ToString("R", System.Globalization.CultureInfo.InvariantCulture), cells["C2"].Element(ns + "v")!.Value);
+        Assert.Equal("inlineStr", (string)cells["A3"].Attribute("t")!);              // công thức chỉ là chữ, Excel không chạy
+        Assert.NotNull(parts["xl/worksheets/sheet1.xml"].Descendants(ns + "autoFilter").SingleOrDefault());
+    }
+
+    [Fact]
+    public void InvalidXmlChars_AreStripped()
+    {
+        var bytes = Lms.SharedKernel.Text.XlsxWorkbook.Single("S", ["A"], [["a\u0001b\u0008c"]]);
+        Assert.Equal("abc", Open(bytes)["xl/worksheets/sheet1.xml"].Descendants().First(e => e.Name.LocalName == "c" && (string?)e.Attribute("r") == "A2").Value);
+    }
+}

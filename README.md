@@ -107,7 +107,7 @@ GET  /api/v1/exams/{id}        POST /api/v1/exams/{id}/attempts
 GET  /api/v1/attempts/{id}     PUT /api/v1/attempts/{id}/answers/{questionId}     POST /api/v1/attempts/{id}/submit
 GET  /api/v1/notifications     POST /api/v1/notifications/read     GET /api/v1/leaderboard
 POST /api/v1/admin/users/import         (text/csv, quyền users.manage)
-GET  /api/v1/admin/reports/compliance?format=csv   (quyền reports.view)
+GET  /api/v1/admin/reports/compliance?format=csv|xlsx   (quyền reports.view)
 ```
 Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `docs/ARCHITECTURE.md`.
 

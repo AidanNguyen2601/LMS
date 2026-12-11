@@ -33,6 +33,7 @@ public static class WebSetup
         services.AddSingleton<UserContextCache>();
         services.AddSingleton<ContentAccessCache>();
         services.AddSingleton<PasswordResetTokens>();
+        services.AddScoped<ReportExports>();
 
         // Khoá mã hoá cookie lưu trên volume → build lại container không bị đăng xuất
         var keysPath = config["DataProtection:KeysPath"] is { Length: > 0 } k ? k : "data/keys";

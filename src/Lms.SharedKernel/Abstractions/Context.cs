@@ -72,3 +72,17 @@ public interface IAppUrls
     string BaseUrl { get; }
     string Absolute(string relativePath);
 }
+
+/// <summary>Một cột của bảng báo cáo PDF. Weight: tỉ lệ độ rộng so với các cột khác.</summary>
+public sealed record PdfColumn(string Header, double Weight = 1, bool AlignRight = false);
+
+/// <summary>Một bảng trong báo cáo PDF (có tiêu đề mục). Ô là chuỗi đã định dạng sẵn (ngày theo giờ doanh nghiệp, %...).</summary>
+public sealed record PdfTable(string? Heading, IReadOnlyList<PdfColumn> Columns, IReadOnlyList<IReadOnlyList<string>> Rows);
+
+public sealed record PdfReport(string Title, string? Subtitle, IReadOnlyList<string> SummaryLines, IReadOnlyList<PdfTable> Tables, string AccentColor = "#0f6cbd");
+
+/// <summary>In báo cáo dạng bảng ra PDF (A4 ngang, tiếng Việt, lặp tiêu đề cột mỗi trang, số trang).</summary>
+public interface IReportPdfRenderer
+{
+    byte[] Render(PdfReport report);
+}

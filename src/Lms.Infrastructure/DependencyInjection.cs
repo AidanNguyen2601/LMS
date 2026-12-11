@@ -41,7 +41,9 @@ public static class DependencyInjection
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IAppUrls, AppUrls>();
-        services.AddSingleton<ICertificateRenderer, CertificatePdfRenderer>();
+        services.AddSingleton<PdfFonts>();
+        services.AddSingleton<ICertificateRenderer>(sp => new CertificatePdfRenderer(sp.GetRequiredService<PdfFonts>()));
+        services.AddSingleton<IReportPdfRenderer, ReportPdfRenderer>();
         services.AddScoped<IEventBus, InProcessEventBus>();
         services.AddScoped<AuditQueryService>();
 

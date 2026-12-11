@@ -1,6 +1,7 @@
 @page
 @model TeamModel
 @{ ViewData["Title"] = "Nhân viên của tôi"; }
-<div class="lms-page-header"><div><h1>Nhân viên của tôi</h1><p class="text-muted mb-0">Tình hình đào tạo của nhân viên cấp dưới (trực tiếp và gián tiếp)</p></div></div>
+<div class="lms-page-header"><div><h1>Nhân viên của tôi</h1><p class="text-muted mb-0">Tình hình đào tạo của nhân viên cấp dưới (trực tiếp và gián tiếp)</p></div>
+    @if (Model.Report.Totals.Total > 0) { <partial name="_ExportMenu" model="@(new[] { "xlsx", "pdf" })" /> }</div>
 @if (Model.Report.Totals.Total == 0) { <div class="alert alert-info">Chưa có nhân viên cấp dưới nào được giao đào tạo. Quản lý trực tiếp được khai báo ở hồ sơ người dùng.</div> }
 else { <partial name="_ComplianceBody" model="Model.Report" /> }

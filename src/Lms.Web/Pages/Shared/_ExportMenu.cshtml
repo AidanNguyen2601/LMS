@@ -1,0 +1,17 @@
+@* Nút "Xuất" (CSV/Excel/PDF): gọi handler Csv/Xlsx/Pdf của trang hiện tại, giữ nguyên bộ lọc trên URL. Model: các định dạng có hỗ trợ. *@
+@model string[]
+@{
+    string Link(string handler)
+    {
+        var q = Context.Request.Query.Where(kv => kv.Key != "handler").Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value.ToString())}").Append($"handler={handler}");
+        return Context.Request.Path + "?" + string.Join("&", q);
+    }
+}
+<div class="dropdown">
+    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-download me-1"></i>Xuất</button>
+    <ul class="dropdown-menu dropdown-menu-end">
+        @if (Model.Contains("xlsx")) { <li><a class="dropdown-item" href="@Link("Xlsx")"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Excel (.xlsx)</a></li> }
+        @if (Model.Contains("pdf")) { <li><a class="dropdown-item" href="@Link("Pdf")" target="_blank"><i class="bi bi-file-earmark-pdf me-2 text-danger"></i>PDF</a></li> }
+        @if (Model.Contains("csv")) { <li><a class="dropdown-item" href="@Link("Csv")"><i class="bi bi-filetype-csv me-2"></i>CSV</a></li> }
+    </ul>
+</div>
