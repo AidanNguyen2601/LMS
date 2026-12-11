@@ -67,12 +67,13 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **Nhắc hạn tự động** (VD 7-3-1 ngày trước hạn), nhắc quá hạn định kỳ, **báo quản lý trực tiếp**; chống gửi trùng
 - **Đào tạo lại định kỳ** cho khoá học và lộ trình (VD an toàn lao động 12 tháng), gia hạn, miễn đào tạo có lý do
 - **Báo cáo tuân thủ** theo phòng ban/đợt giao (biểu đồ), **tuân thủ theo kỳ** (tháng/quý, xu hướng), báo cáo nhóm cho quản lý, thống kê khoá học — **xuất Excel (.xlsx), PDF, CSV**
+- **Kế hoạch & ngân sách đào tạo năm** (*Quản lý đào tạo → Kế hoạch & ngân sách*): hạng mục theo tháng, dự toán, quy trình Nháp → Gửi duyệt → Duyệt/Từ chối → Đóng, ghi chi phí thực tế theo loại, so sánh dự toán–thực chi theo quý, cảnh báo vượt, chi phí/học viên hoàn thành (gắn đợt giao), xuất Excel/PDF
 - **Mẫu email theo doanh nghiệp** (*Hệ thống → Mẫu email*): sửa tiêu đề/nội dung từng loại email, lời chào, chân thư; gửi thử
 
 ### Nền tảng & tích hợp
 - **Multi-tenant**: mỗi doanh nghiệp dữ liệu riêng, thương hiệu (màu, **logo**), múi giờ, tên miền riêng; trang quản trị nền tảng tạo doanh nghiệp
 - **Bảo mật tài khoản**: quên mật khẩu qua email (link 30 phút, dùng một lần), **xác thực 2 lớp** bằng Google/Microsoft Authenticator + 10 mã dự phòng (*Tài khoản → Xác thực 2 lớp*; quản trị tắt giúp khi nhân viên mất điện thoại)
-- **Phân quyền** theo tính năng (14 quyền), 5 vai trò mẫu, vai trò tuỳ chỉnh
+- **Phân quyền** theo tính năng (16 quyền, gồm *Lập kế hoạch đào tạo* và *Duyệt kế hoạch*), 5 vai trò mẫu, vai trò tuỳ chỉnh
 - **SSO** Microsoft Entra ID (Azure AD) & Google (OpenID Connect), giới hạn theo tên miền email, tự tạo tài khoản
 - **SCORM 1.2/2004** runtime + **xAPI** (LRS tối giản)
 - **Zoom / Microsoft Teams**: tạo phòng họp tự động, mời học viên, điểm danh → hoàn thành bài
@@ -130,6 +131,7 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 9. Đăng nhập → *Quên mật khẩu?* → nhập email → Mailpit có link đặt lại (30 phút, dùng một lần).
 10. `hr@demo.vn` → *Tài khoản → Xác thực 2 lớp* → quét QR bằng Authenticator → lưu mã dự phòng → đăng xuất, đăng nhập lại phải nhập mã. `admin@demo.vn` → Người dùng → *Tắt 2FA* nếu mất điện thoại.
 11. `admin@demo.vn` → *Cấu hình* (tải logo) · *Mẫu email* (sửa + gửi thử) · *Chứng chỉ đã cấp* (thu hồi → mở `/Verify`) · *Tuân thủ theo kỳ* → Xuất Excel/PDF.
+12. `hr@demo.vn` → *Kế hoạch & ngân sách* → lập kế hoạch, thêm hạng mục (gắn đợt giao), *Gửi duyệt* → `admin@demo.vn` duyệt → `hr` ghi chi phí → xem biểu đồ theo quý, xuất PDF.
 
 ## 7. Đưa lên Internet (HTTPS)
 

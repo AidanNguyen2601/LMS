@@ -29,6 +29,7 @@ public static class NavMenu
             new("Ngân hàng câu hỏi", "/Admin/QuestionBanks/Index", "question-square", Permissions.AssessmentsManage),
             new("Đề thi", "/Admin/Exams/Index", "clipboard-check", Permissions.AssessmentsManage),
             new("Chấm bài tự luận", "/Admin/Grading", "pencil-square", Permissions.AssessmentsGrade),
+            new("Kế hoạch & ngân sách", "/Admin/Plans/Index", "piggy-bank", Permissions.TrainingPlanManage),
             new("Giao đào tạo", "/Admin/Assignments/Index", "send-check", Permissions.TrainingManage),
             new("Chứng chỉ đã cấp", "/Admin/Certificates", "patch-check", Permissions.TrainingManage),
             new("Lớp học trực tuyến", "/Admin/Sessions/Index", "calendar-event", Permissions.SessionsManage),

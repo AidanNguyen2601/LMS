@@ -5,6 +5,7 @@ using Lms.Modules.Learning.Domain;
 using Lms.Modules.Organization.Application;
 using Lms.Modules.Organization.Domain;
 using Lms.Modules.Training.Application;
+using Lms.Modules.Training.Domain;
 using Lms.SharedKernel.Errors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -357,5 +358,57 @@ public class TwoFactorTests(LmsFixture f)
         for (var i = 0; i < AuthService.MaxFailedAttempts; i++) await tf.VerifyLoginAsync(user.Id, "000000");
         var r = await tf.VerifyLoginAsync(user.Id, "000001");
         Assert.Contains("tạm khoá", r.Error);
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class TrainingPlanTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Workflow_Draft_Submit_Approve_Expense_Reopen_Close()
+    {
+        await using var s = f.Scope();
+        var plans = s.ServiceProvider.GetRequiredService<TrainingPlanService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var assignment = await db.Set<Lms.Modules.Training.Domain.TrainingAssignment>().FirstAsync(a => a.Title == "An toàn thông tin bắt buộc 2026");
+
+        var plan = await plans.SavePlanAsync(null, new PlanInput { Year = 2027, Title = "Kế hoạch đào tạo 2027", BudgetAmount = 100_000_000 });
+        await Assert.ThrowsAsync<ValidationException>(() => plans.SubmitAsync(plan.Id)); // chưa có hạng mục
+        var item = await plans.SaveItemAsync(plan.Id, null, new PlanItemInput
+        {
+            Title = "An toàn thông tin", PlannedMonth = 3, TargetLearners = 10, EstimatedCost = 20_000_000, AssignmentId = assignment.Id,
+        });
+        await Assert.ThrowsAsync<ValidationException>(() => plans.AddExpenseAsync(plan.Id, new ExpenseInput { Description = "x", Amount = 1 })); // chưa duyệt
+
+        await plans.SubmitAsync(plan.Id);
+        await Assert.ThrowsAsync<ValidationException>(() => plans.RejectAsync(plan.Id, " ")); // từ chối phải có lý do
+        await plans.ApproveAsync(plan.Id, "Đồng ý");
+
+        // Đã duyệt: khoá dự toán, không thêm hạng mục
+        await Assert.ThrowsAsync<ValidationException>(() => plans.SaveItemAsync(plan.Id, item.Id, new PlanItemInput
+            { Title = item.Title, PlannedMonth = 3, TargetLearners = 10, EstimatedCost = 99 }));
+        await Assert.ThrowsAsync<ValidationException>(() => plans.SaveItemAsync(plan.Id, null, new PlanItemInput { Title = "Mới", PlannedMonth = 1 }));
+        await plans.SaveItemAsync(plan.Id, item.Id, new PlanItemInput
+            { Title = item.Title, PlannedMonth = 3, TargetLearners = 10, EstimatedCost = 20_000_000, AssignmentId = assignment.Id, Status = PlanItemStatus.InProgress });
+
+        await plans.AddExpenseAsync(plan.Id, new ExpenseInput { ItemId = item.Id, SpentOn = new DateOnly(2027, 3, 15), Category = ExpenseCategory.Instructor, Description = "Thù lao giảng viên", Amount = 15_000_000 });
+        await plans.AddExpenseAsync(plan.Id, new ExpenseInput { SpentOn = new DateOnly(2027, 7, 1), Category = ExpenseCategory.Platform, Description = "Bản quyền nền tảng", Amount = 7_000_000 });
+
+        var d = await plans.DetailAsync(plan.Id);
+        Assert.Equal(22_000_000, d.Summary.Actual);
+        Assert.Equal(78_000_000, d.Summary.Remaining);
+        Assert.Equal(15_000_000, d.Items.Single().Actual);
+        Assert.True(d.Items.Single().Assigned > 0);
+        Assert.Equal(7_000_000, d.Summary.UnassignedActual);
+        Assert.Contains(plan.Id, (await plans.ListAsync(2027)).Select(p => p.Id));
+
+        await Assert.ThrowsAsync<ValidationException>(() => plans.DeletePlanAsync(plan.Id));
+        await plans.ReopenAsync(plan.Id, "Tăng ngân sách");
+        await plans.SavePlanAsync(plan.Id, new PlanInput { Year = 2027, Title = plan.Title, BudgetAmount = 120_000_000 });
+        await plans.SubmitAsync(plan.Id);
+        await plans.ApproveAsync(plan.Id, null);
+        await plans.CloseAsync(plan.Id);
+        var expenseId = (await plans.DetailAsync(plan.Id)).Expenses.First().Id;
+        await Assert.ThrowsAsync<ValidationException>(() => plans.DeleteExpenseAsync(plan.Id, expenseId)); // đã đóng
     }
 }

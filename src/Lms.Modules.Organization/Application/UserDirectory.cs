@@ -35,6 +35,13 @@ public sealed class UserDirectory(DbContext db)
     public Task<Dictionary<Guid, Guid?>> GetDepartmentParentsAsync(CancellationToken ct = default) =>
         db.Set<Department>().ToDictionaryAsync(d => d.Id, d => d.ParentId, ct);
 
+    /// <summary>Người dùng đang hoạt động có quyền (qua vai trò) — VD gửi thông báo cho người duyệt.</summary>
+    public async Task<List<Guid>> UsersWithPermissionAsync(string permission, CancellationToken ct = default)
+    {
+        var roleIds = db.Set<Role>().Where(r => r.Permissions.Any(p => p.Permission == permission)).Select(r => r.Id);
+        return await db.Set<User>().Where(u => u.Status == UserStatus.Active && u.Roles.Any(ur => roleIds.Contains(ur.RoleId))).Select(u => u.Id).ToListAsync(ct);
+    }
+
     public Task<List<LookupItem>> DepartmentsAsync(CancellationToken ct = default) =>
         db.Set<Department>().Where(d => d.IsActive).OrderBy(d => d.Name).Select(d => new LookupItem(d.Id, d.Name)).ToListAsync(ct);
 

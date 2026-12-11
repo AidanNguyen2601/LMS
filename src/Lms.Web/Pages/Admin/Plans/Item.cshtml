@@ -1,0 +1,31 @@
+@page
+@model Lms.Web.Pages.Admin.Plans.ItemModel
+@{ ViewData["Title"] = Model.Id is null ? "Thêm hạng mục" : "Sửa hạng mục"; var i = Model.Input; var lockAttr = Model.Locked ? "readonly" : null; }
+<div class="small text-muted mb-1"><a asp-page="Index">Kế hoạch & ngân sách</a> / <a asp-page="Detail" asp-route-id="@Model.PlanId">@Model.Plan.Title</a></div>
+<partial name="_PageHeader" model="@(((string)ViewData["Title"]!, (string?)null))" />
+@if (Model.Locked) { <div class="alert alert-info small">Kế hoạch đã duyệt: chi phí dự kiến, số học viên và tháng bị khoá. Bạn vẫn cập nhật được trạng thái, đợt giao, nhà cung cấp.</div> }
+<div class="card" style="max-width:900px"><div class="card-body">
+    <form method="post" asp-route-planId="@Model.PlanId" asp-route-id="@Model.Id" class="row g-3">
+        <div asp-validation-summary="All" class="col-12 text-danger small"></div>
+        <div class="col-md-8"><label class="form-label">Tên hạng mục *</label><input class="form-control" name="Input.Title" value="@i.Title" maxlength="300" required placeholder="VD: Đào tạo An toàn thông tin cho toàn công ty" /></div>
+        <div class="col-md-4"><label class="form-label">Trạng thái</label><select class="form-select" name="Input.Status">
+            @foreach (var st in Enum.GetValues<PlanItemStatus>()) { <option value="@st" selected="@(st == i.Status)">@PlanLabels.Of(st)</option> }</select></div>
+        <div class="col-md-6"><label class="form-label">Chương trình trên hệ thống</label><select class="form-select" name="Program">
+            <option value="">(Chương trình khác / thuê ngoài)</option>
+            <optgroup label="Khoá học">@foreach (var c in Model.Courses) { <option value="c:@c.Id" selected="@(Model.Program == $"c:{c.Id}")">@c.Title</option> }</optgroup>
+            <optgroup label="Lộ trình">@foreach (var p in Model.Paths) { <option value="p:@p.Id" selected="@(Model.Program == $"p:{p.Id}")">@p.Title</option> }</optgroup>
+        </select></div>
+        <div class="col-md-6"><label class="form-label">Đợt giao thực hiện</label><select class="form-select" name="Input.AssignmentId"><option value="">(Chưa gắn)</option>
+            @foreach (var a in Model.Assignments) { <option value="@a.Id" selected="@(a.Id == i.AssignmentId)">@a.Title</option> }</select>
+            <div class="form-text">Gắn đợt giao để tự tính số học viên hoàn thành và chi phí/người.</div></div>
+        <div class="col-md-3"><label class="form-label">Tháng dự kiến</label><select class="form-select" name="Input.PlannedMonth" @(Model.Locked ? "disabled" : "")>
+            @for (var m = 1; m <= 12; m++) { <option value="@m" selected="@(m == i.PlannedMonth)">Tháng @m (Q@(Lms.Modules.Training.Application.BudgetCalculator.QuarterOf(m)))</option> }</select>
+            @if (Model.Locked) { <input type="hidden" name="Input.PlannedMonth" value="@i.PlannedMonth" /> }</div>
+        <div class="col-md-3"><label class="form-label">Hình thức</label><select class="form-select" name="Input.Delivery">
+            @foreach (var dm in Enum.GetValues<DeliveryMethod>()) { <option value="@dm" selected="@(dm == i.Delivery)">@PlanLabels.Of(dm)</option> }</select></div>
+        <div class="col-md-6"><label class="form-label">Đơn vị cung cấp / giảng viên</label><input class="form-control" name="Input.Provider" value="@i.Provider" maxlength="200" /></div>
+        <div class="col-md-3"><label class="form-label">Số học viên mục tiêu</label><input class="form-control" type="number" min="0" name="Input.TargetLearners" value="@i.TargetLearners" readonly="@lockAttr" /></div>
+        <div class="col-md-4"><label class="form-label">Chi phí dự kiến (đ)</label><input class="form-control" type="number" min="0" step="1000" name="Input.EstimatedCost" value="@i.EstimatedCost.ToString(System.Globalization.CultureInfo.InvariantCulture)" readonly="@lockAttr" /></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Lưu</button><a class="btn btn-outline-secondary" asp-page="Detail" asp-route-id="@Model.PlanId">Huỷ</a></div>
+    </form>
+</div></div>

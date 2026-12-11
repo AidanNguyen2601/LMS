@@ -100,3 +100,60 @@ public sealed class SessionAttendee : TenantEntity
     public bool Attended { get; set; }
     public DateTime? CheckedInAt { get; set; }
 }
+
+public enum PlanStatus { Draft = 0, Submitted = 1, Approved = 2, Rejected = 3, Closed = 4 }
+
+/// <summary>Kế hoạch đào tạo năm (toàn công ty hoặc một phòng ban) kèm ngân sách. Quy trình: Nháp → Gửi duyệt → Đã duyệt/Từ chối → Đóng.</summary>
+public sealed class TrainingPlan : TenantEntity
+{
+    public int Year { get; set; }
+    public string Title { get; set; } = "";
+    /// <summary>Null = toàn doanh nghiệp.</summary>
+    public Guid? DepartmentId { get; set; }
+    public decimal BudgetAmount { get; set; }
+    public string? Notes { get; set; }
+    public PlanStatus Status { get; set; } = PlanStatus.Draft;
+    public Guid? SubmittedBy { get; set; }
+    public DateTime? SubmittedAt { get; set; }
+    public Guid? DecidedBy { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public string? DecisionNote { get; set; }
+    public List<TrainingPlanItem> Items { get; set; } = [];
+}
+
+public enum DeliveryMethod { Online = 1, Classroom = 2, Blended = 3, External = 4 }
+public enum PlanItemStatus { Planned = 0, InProgress = 1, Done = 2, Cancelled = 3 }
+
+/// <summary>Một hạng mục trong kế hoạch: chương trình đào tạo, thời gian, số học viên, chi phí dự kiến; gắn đợt giao để theo dõi thực hiện.</summary>
+public sealed class TrainingPlanItem : TenantEntity
+{
+    public Guid PlanId { get; set; }
+    public string Title { get; set; } = "";
+    public Guid? CourseId { get; set; }
+    public Guid? LearningPathId { get; set; }
+    /// <summary>Đợt giao đào tạo thực hiện hạng mục (lấy số người hoàn thành).</summary>
+    public Guid? AssignmentId { get; set; }
+    /// <summary>Tháng dự kiến (1–12).</summary>
+    public int PlannedMonth { get; set; } = 1;
+    public DeliveryMethod Delivery { get; set; } = DeliveryMethod.Online;
+    public string? Provider { get; set; }
+    public int TargetLearners { get; set; }
+    public decimal EstimatedCost { get; set; }
+    public PlanItemStatus Status { get; set; } = PlanItemStatus.Planned;
+    public int SortOrder { get; set; }
+}
+
+public enum ExpenseCategory { Instructor = 1, Venue = 2, Material = 3, Travel = 4, ExternalCourse = 5, Platform = 6, Other = 9 }
+
+/// <summary>Chi phí đào tạo thực tế (chứng từ). Gắn hạng mục nếu có; không gắn = chi phí chung của kế hoạch.</summary>
+public sealed class TrainingExpense : TenantEntity
+{
+    public Guid PlanId { get; set; }
+    public Guid? ItemId { get; set; }
+    public DateOnly SpentOn { get; set; }
+    public ExpenseCategory Category { get; set; } = ExpenseCategory.Other;
+    public string Description { get; set; } = "";
+    public decimal Amount { get; set; }
+    public string? Vendor { get; set; }
+    public string? InvoiceNo { get; set; }
+}

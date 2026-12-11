@@ -1,0 +1,41 @@
+@page
+@model Lms.Web.Pages.Admin.Plans.IndexModel
+@{ ViewData["Title"] = "Kế hoạch & ngân sách đào tạo"; }
+<div class="lms-page-header"><div><h1>Kế hoạch & ngân sách đào tạo</h1><p class="text-muted mb-0">Kế hoạch năm theo doanh nghiệp/phòng ban: dự toán, duyệt, theo dõi chi phí thực tế</p></div>
+    @if (Model.CanManage) { <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#newPlan"><i class="bi bi-plus-lg me-1"></i>Lập kế hoạch</button> }</div>
+<div asp-validation-summary="All" class="alert alert-danger small"></div>
+<div class="collapse @(ViewData.ModelState.IsValid ? "" : "show") mb-4" id="newPlan"><div class="card"><div class="card-body">
+    <form method="post" asp-page-handler="Create" class="row g-3">
+        <div class="col-md-2"><label class="form-label">Năm</label><input class="form-control" type="number" name="Input.Year" value="@Model.Input.Year" min="2000" max="2100" required /></div>
+        <div class="col-md-5"><label class="form-label">Tên kế hoạch</label><input class="form-control" name="Input.Title" value="@Model.Input.Title" maxlength="300" required placeholder="VD: Kế hoạch đào tạo 2027" /></div>
+        <div class="col-md-3"><label class="form-label">Phạm vi</label><select class="form-select" name="Input.DepartmentId"><option value="">Toàn doanh nghiệp</option>
+            @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.Input.DepartmentId)">@d.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label">Ngân sách (đ)</label><input class="form-control" type="number" min="0" step="1000" name="Input.BudgetAmount" value="@Model.Input.BudgetAmount" required /></div>
+        <div class="col-12"><label class="form-label">Ghi chú / mục tiêu</label><textarea class="form-control" rows="2" name="Input.Notes" maxlength="4000">@Model.Input.Notes</textarea></div>
+        <div class="col-12"><button class="btn btn-primary">Tạo kế hoạch</button></div>
+    </form>
+</div></div></div>
+<form method="get" class="d-flex gap-2 mb-3" style="max-width:260px">
+    <input class="form-control" type="number" name="year" value="@Model.Year" placeholder="Lọc theo năm" min="2000" max="2100" />
+    <button class="btn btn-outline-primary">Lọc</button>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Năm</th><th>Kế hoạch</th><th>Phạm vi</th><th>Trạng thái</th><th class="text-end">Ngân sách</th><th class="text-end">Dự toán</th><th class="text-end">Đã chi</th><th style="min-width:160px">Sử dụng ngân sách</th></tr></thead>
+    <tbody>
+    @foreach (var p in Model.Items)
+    {
+        var used = p.Budget <= 0 ? 0 : Math.Round(p.Actual * 100m / p.Budget, 1);
+        <tr>
+            <td>@p.Year</td>
+            <td><a class="fw-medium" asp-page="Detail" asp-route-id="@p.Id">@p.Title</a><div class="small text-muted">@p.ItemCount hạng mục</div></td>
+            <td class="small">@(p.DepartmentName ?? "Toàn doanh nghiệp")</td>
+            <td>@PlanLabels.Badge(p.Status)</td>
+            <td class="text-end">@PlanLabels.Money(p.Budget)</td>
+            <td class="text-end @(p.Estimated > p.Budget ? "text-danger" : "")">@PlanLabels.Money(p.Estimated)</td>
+            <td class="text-end">@PlanLabels.Money(p.Actual)</td>
+            <td><div class="progress" style="height:8px"><div class="progress-bar @(used > 100 ? "bg-danger" : used > 90 ? "bg-warning" : "")" style="width:@(Math.Min(100, used).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div></div><small>@used.ToString("0.#")%</small></td>
+        </tr>
+    }
+    @if (Model.Items.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">Chưa có kế hoạch đào tạo nào.</td></tr> }
+    </tbody>
+</table></div></div>

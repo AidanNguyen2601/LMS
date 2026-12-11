@@ -193,3 +193,41 @@ public static class ComplianceHistory
         return new PeriodStat(period, total, onTime, late, overdue, pending, exempt, rate, completedIn, overdueIn);
     }
 }
+
+public sealed record BudgetItemInput(Guid Id, int PlannedMonth, decimal Estimated, PlanItemStatus Status);
+public sealed record BudgetExpenseInput(Guid? ItemId, DateOnly SpentOn, ExpenseCategory Category, decimal Amount);
+public sealed record QuarterBudget(int Quarter, decimal Estimated, decimal Actual);
+
+public sealed record BudgetSummary(decimal Budget, decimal Estimated, decimal Actual, decimal Unallocated, decimal Remaining, decimal UsedPercent,
+    bool OverBudget, bool EstimateOverBudget, IReadOnlyList<QuarterBudget> ByQuarter, IReadOnlyDictionary<ExpenseCategory, decimal> ByCategory,
+    IReadOnlyDictionary<Guid, decimal> ActualByItem, IReadOnlyList<Guid> OverrunItems, decimal UnassignedActual);
+
+/// <summary>
+/// Tổng hợp ngân sách kế hoạch đào tạo: dự toán (bỏ hạng mục huỷ), thực chi, còn lại, % sử dụng, theo quý/loại chi phí,
+/// hạng mục vượt dự toán. Thuần C# — xem tests.
+/// </summary>
+public static class BudgetCalculator
+{
+    public static int QuarterOf(int month) => (Math.Clamp(month, 1, 12) - 1) / 3 + 1;
+
+    public static BudgetSummary Summarize(decimal budget, IEnumerable<BudgetItemInput> items, IEnumerable<BudgetExpenseInput> expenses)
+    {
+        var active = items.Where(i => i.Status != PlanItemStatus.Cancelled).ToList();
+        var all = items.ToDictionary(i => i.Id);
+        var exp = expenses.ToList();
+        var estimated = active.Sum(i => i.Estimated);
+        var actual = exp.Sum(e => e.Amount);
+        var byItem = exp.Where(e => e.ItemId is { } id && all.ContainsKey(id)).GroupBy(e => e.ItemId!.Value).ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
+        var byQuarter = Enumerable.Range(1, 4).Select(q => new QuarterBudget(q,
+            active.Where(i => QuarterOf(i.PlannedMonth) == q).Sum(i => i.Estimated),
+            exp.Where(e => QuarterOf(e.SpentOn.Month) == q).Sum(e => e.Amount))).ToList();
+        var byCategory = exp.GroupBy(e => e.Category).OrderByDescending(g => g.Sum(e => e.Amount)).ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
+        var overrun = byItem.Where(kv => kv.Value > all[kv.Key].Estimated).Select(kv => kv.Key).ToList();
+        return new BudgetSummary(budget, estimated, actual, budget - estimated, budget - actual,
+            budget <= 0 ? (actual > 0 ? 100 : 0) : Math.Round(actual * 100m / budget, 1),
+            actual > budget, estimated > budget, byQuarter, byCategory, byItem, overrun, actual - byItem.Values.Sum());
+    }
+
+    /// <summary>Chi phí bình quân trên mỗi học viên hoàn thành (null nếu chưa ai hoàn thành).</summary>
+    public static decimal? CostPerCompletion(decimal actual, int completed) => completed <= 0 ? null : Math.Round(actual / completed, 0);
+}

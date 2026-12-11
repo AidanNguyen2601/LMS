@@ -14,6 +14,8 @@ public static class Permissions
     public const string AssessmentsGrade = "assessments.grade";
     public const string TrainingManage = "training.manage";
     public const string SessionsManage = "sessions.manage";
+    public const string TrainingPlanManage = "training.plan";
+    public const string TrainingPlanApprove = "training.plan.approve";
     public const string ReportsView = "reports.view";
     public const string ReportsTeam = "reports.team";
     public const string UsersManage = "users.manage";
@@ -31,6 +33,8 @@ public static class Permissions
         new(AssessmentsGrade, "Thi & đánh giá", "Chấm bài tự luận"),
         new(TrainingManage, "Đào tạo", "Giao khoá học bắt buộc, hạn hoàn thành, nhắc nhở"),
         new(SessionsManage, "Đào tạo", "Quản lý lớp học trực tuyến (Zoom/Teams) và điểm danh"),
+        new(TrainingPlanManage, "Đào tạo", "Lập kế hoạch đào tạo năm, dự toán và ghi nhận chi phí"),
+        new(TrainingPlanApprove, "Đào tạo", "Duyệt / từ chối / mở lại kế hoạch và ngân sách đào tạo"),
         new(ReportsView, "Báo cáo", "Xem báo cáo toàn doanh nghiệp"),
         new(ReportsTeam, "Báo cáo", "Xem báo cáo nhân viên cấp dưới"),
         new(UsersManage, "Hệ thống", "Quản lý người dùng, nhập từ file"),
@@ -58,7 +62,7 @@ public static class DefaultRoles
         (Admin, "Toàn quyền trong doanh nghiệp", Permissions.All.Select(p => p.Code).ToArray()),
         (TrainingManager, "Quản lý chương trình đào tạo, giao khoá học, báo cáo",
             [Permissions.CoursesManage, Permissions.EnrollmentsManage, Permissions.AssessmentsManage, Permissions.AssessmentsGrade,
-             Permissions.TrainingManage, Permissions.SessionsManage, Permissions.ReportsView, Permissions.ReportsTeam, Permissions.GamificationManage]),
+             Permissions.TrainingManage, Permissions.SessionsManage, Permissions.TrainingPlanManage, Permissions.ReportsView, Permissions.ReportsTeam, Permissions.GamificationManage]),
         (Instructor, "Soạn bài giảng, đề thi, chấm bài, dạy lớp trực tuyến",
             [Permissions.CoursesManage, Permissions.AssessmentsManage, Permissions.AssessmentsGrade, Permissions.SessionsManage]),
         (DepartmentManager, "Theo dõi tiến độ học của nhân viên cấp dưới", [Permissions.ReportsTeam]),

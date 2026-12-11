@@ -31,7 +31,8 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Nhắc hạn / quá hạn / báo quản lý, chống trùng | ✅ | Mẫu email theo doanh nghiệp (*Mẫu email*), gửi thử |
 | Đào tạo lại định kỳ, gia hạn, miễn | ✅ | Áp dụng cả khoá học và lộ trình (chứng chỉ lộ trình mới mỗi chu kỳ) |
 | Báo cáo tuân thủ, nhóm, thống kê khoá; xuất CSV/Excel/PDF; tuân thủ theo kỳ (tháng/quý) | ✅ | Theo kỳ tính lại từ dữ liệu giao; đào tạo lại chỉ chu kỳ hiện tại |
-| Kế hoạch & ngân sách đào tạo, đánh giá sau đào tạo (Kirkpatrick) | ⬜ | |
+| Kế hoạch & ngân sách đào tạo năm (duyệt, dự toán, chi phí thực tế, theo quý/loại, chi phí/học viên, xuất Excel/PDF) | ✅ | Phân bổ ngân sách theo phòng ban con ⬜; nhập chi phí từ file ⬜ |
+| Đánh giá sau đào tạo (Kirkpatrick) | ⬜ | |
 
 ## Nền tảng & tích hợp
 | Tính năng | Trạng thái | Ghi chú |

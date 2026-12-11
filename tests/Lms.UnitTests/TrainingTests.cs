@@ -176,3 +176,67 @@ public class ComplianceHistoryTests
         Assert.Equal(1, s.Pending);
     }
 }
+
+public class BudgetCalculatorTests
+{
+    private static readonly Guid A = Guid.NewGuid(), B = Guid.NewGuid(), C = Guid.NewGuid();
+
+    [Fact]
+    public void Summarize_ComputesTotals_Quarters_Categories_Overrun()
+    {
+        BudgetItemInput[] items =
+        [
+            new(A, 2, 30_000_000, PlanItemStatus.Done),        // Q1
+            new(B, 8, 50_000_000, PlanItemStatus.Planned),     // Q3
+            new(C, 11, 40_000_000, PlanItemStatus.Cancelled),  // huỷ → không tính dự toán
+        ];
+        BudgetExpenseInput[] expenses =
+        [
+            new(A, new DateOnly(2027, 3, 10), ExpenseCategory.Instructor, 25_000_000),
+            new(A, new DateOnly(2027, 4, 2), ExpenseCategory.Venue, 8_000_000),       // A vượt dự toán (33tr > 30tr)
+            new(null, new DateOnly(2027, 5, 1), ExpenseCategory.Platform, 2_000_000), // chi phí chung
+        ];
+        var s = BudgetCalculator.Summarize(100_000_000, items, expenses);
+        Assert.Equal(80_000_000, s.Estimated);
+        Assert.Equal(35_000_000, s.Actual);
+        Assert.Equal(20_000_000, s.Unallocated);
+        Assert.Equal(65_000_000, s.Remaining);
+        Assert.Equal(35m, s.UsedPercent);
+        Assert.False(s.OverBudget);
+        Assert.False(s.EstimateOverBudget);
+        Assert.Equal([30_000_000m, 0, 50_000_000m, 0], s.ByQuarter.Select(q => q.Estimated));
+        Assert.Equal([25_000_000m, 10_000_000m, 0, 0], s.ByQuarter.Select(q => q.Actual));
+        Assert.Equal(ExpenseCategory.Instructor, s.ByCategory.Keys.First());
+        Assert.Equal([A], s.OverrunItems);
+        Assert.Equal(2_000_000, s.UnassignedActual);
+    }
+
+    [Fact]
+    public void Summarize_FlagsOverBudget()
+    {
+        var s = BudgetCalculator.Summarize(10, [new(A, 1, 20, PlanItemStatus.Planned)], [new(A, new DateOnly(2027, 1, 1), ExpenseCategory.Other, 12)]);
+        Assert.True(s.OverBudget);
+        Assert.True(s.EstimateOverBudget);
+        Assert.Equal(120m, s.UsedPercent);
+    }
+
+    [Theory]
+    [InlineData(1, 1)] [InlineData(3, 1)] [InlineData(4, 2)] [InlineData(12, 4)]
+    public void QuarterOf_Works(int month, int quarter) => Assert.Equal(quarter, BudgetCalculator.QuarterOf(month));
+
+    [Fact]
+    public void CostPerCompletion_NullWhenNobodyCompleted()
+    {
+        Assert.Null(BudgetCalculator.CostPerCompletion(1000, 0));
+        Assert.Equal(333m, BudgetCalculator.CostPerCompletion(1000, 3));
+    }
+
+    [Fact]
+    public void DefaultRoles_GrantPlanPermissions()
+    {
+        var roles = Lms.SharedKernel.Security.DefaultRoles.Definitions.ToDictionary(r => r.Name, r => r.Permissions);
+        Assert.Contains(Lms.SharedKernel.Security.Permissions.TrainingPlanApprove, roles[Lms.SharedKernel.Security.DefaultRoles.Admin]);
+        Assert.Contains(Lms.SharedKernel.Security.Permissions.TrainingPlanManage, roles[Lms.SharedKernel.Security.DefaultRoles.TrainingManager]);
+        Assert.DoesNotContain(Lms.SharedKernel.Security.Permissions.TrainingPlanApprove, roles[Lms.SharedKernel.Security.DefaultRoles.TrainingManager]);
+    }
+}

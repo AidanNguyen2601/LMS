@@ -14,6 +14,7 @@ public static class TrainingModule
         services.AddScoped<TrainingJobs>();
         services.AddScoped<ComplianceReportService>();
         services.AddScoped<SessionService>();
+        services.AddScoped<TrainingPlanService>();
         services.AddScoped<IEventHandler<CourseCompleted>, CourseCompletedTargetHandler>();
         services.AddScoped<IEventHandler<LearningPathCompleted>, PathCompletedTargetHandler>();
         services.AddScoped<IEventHandler<UserCreated>, UserCreatedAssignHandler>();

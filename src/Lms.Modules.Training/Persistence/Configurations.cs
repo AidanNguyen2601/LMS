@@ -67,3 +67,45 @@ internal sealed class AttendeeConfig : IEntityTypeConfiguration<SessionAttendee>
         b.HasIndex(x => new { x.SessionId, x.UserId }).IsUnique();
     }
 }
+
+internal sealed class TrainingPlanConfig : IEntityTypeConfiguration<TrainingPlan>
+{
+    public void Configure(EntityTypeBuilder<TrainingPlan> b)
+    {
+        b.ToTable("plans", Schema.Name);
+        b.Property(x => x.Title).HasMaxLength(300);
+        b.Property(x => x.BudgetAmount).HasPrecision(18, 2);
+        b.Property(x => x.Notes).HasMaxLength(4000);
+        b.Property(x => x.DecisionNote).HasMaxLength(1000);
+        b.HasIndex(x => new { x.TenantId, x.Year });
+        b.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class TrainingPlanItemConfig : IEntityTypeConfiguration<TrainingPlanItem>
+{
+    public void Configure(EntityTypeBuilder<TrainingPlanItem> b)
+    {
+        b.ToTable("plan_items", Schema.Name);
+        b.Property(x => x.Title).HasMaxLength(300);
+        b.Property(x => x.Provider).HasMaxLength(200);
+        b.Property(x => x.EstimatedCost).HasPrecision(18, 2);
+        b.HasIndex(x => x.PlanId);
+    }
+}
+
+internal sealed class TrainingExpenseConfig : IEntityTypeConfiguration<TrainingExpense>
+{
+    public void Configure(EntityTypeBuilder<TrainingExpense> b)
+    {
+        b.ToTable("expenses", Schema.Name);
+        b.Property(x => x.Description).HasMaxLength(500);
+        b.Property(x => x.Amount).HasPrecision(18, 2);
+        b.Property(x => x.Vendor).HasMaxLength(200);
+        b.Property(x => x.InvoiceNo).HasMaxLength(100);
+        b.HasIndex(x => new { x.PlanId, x.SpentOn });
+        // Chi phí là chứng từ tài chính: không cho xoá kế hoạch khi đã có chi phí
+        b.HasOne<TrainingPlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<TrainingPlanItem>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

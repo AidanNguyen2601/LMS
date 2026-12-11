@@ -1,0 +1,181 @@
+@page
+@model Lms.Web.Pages.Admin.Plans.DetailModel
+@inject TenantTime Time
+@{
+    var d = Model.D; var p = d.Plan; var s = d.Summary;
+    ViewData["Title"] = p.Title;
+    var editable = p.Status is PlanStatus.Draft or PlanStatus.Rejected;
+    var running = p.Status == PlanStatus.Approved;
+    string M(decimal v) => PlanLabels.Money(v);
+}
+<div class="small text-muted mb-1"><a asp-page="Index">Kế hoạch & ngân sách</a></div>
+<div class="lms-page-header">
+    <div><h1>@p.Title @PlanLabels.Badge(p.Status)</h1>
+        <p class="text-muted mb-0">Năm @p.Year · @(d.DepartmentName ?? "Toàn doanh nghiệp") @(p.SubmittedAt is { } sa ? $"· Gửi duyệt {Time.Date(sa)}" : "") @(p.DecidedAt is { } da ? $"· Quyết định {Time.Date(da)}" : "")</p></div>
+    <div class="d-flex flex-wrap gap-2 align-items-start">
+        @if (Model.CanManage && editable)
+        {
+            <form method="post" asp-page-handler="Submit" asp-route-id="@p.Id"><button class="btn btn-primary"><i class="bi bi-send me-1"></i>Gửi duyệt</button></form>
+        }
+        @if (Model.CanApprove && p.Status == PlanStatus.Submitted)
+        {
+            <button class="btn btn-success" data-bs-toggle="collapse" data-bs-target="#decide"><i class="bi bi-check2-circle me-1"></i>Duyệt / Từ chối</button>
+        }
+        @if (Model.CanApprove && p.Status is PlanStatus.Approved or PlanStatus.Closed)
+        {
+            <form method="post" asp-page-handler="Reopen" asp-route-id="@p.Id" onsubmit="return confirm('Mở lại kế hoạch về Nháp để điều chỉnh dự toán? Cần gửi duyệt lại.')"><button class="btn btn-outline-warning">Mở lại</button></form>
+        }
+        @if (Model.CanManage && running)
+        {
+            <form method="post" asp-page-handler="Close" asp-route-id="@p.Id" onsubmit="return confirm('Đóng kế hoạch? Sau khi đóng không ghi thêm chi phí.')"><button class="btn btn-outline-dark">Đóng kế hoạch</button></form>
+        }
+        <partial name="_ExportMenu" model="@(new[] { "xlsx", "pdf" })" />
+    </div>
+</div>
+<div asp-validation-summary="All" class="alert alert-danger small"></div>
+@if (!string.IsNullOrWhiteSpace(p.DecisionNote))
+{
+    <div class="alert @(p.Status == PlanStatus.Rejected ? "alert-danger" : "alert-info") small"><i class="bi bi-chat-left-text me-1"></i><strong>Ghi chú của người duyệt:</strong> @p.DecisionNote</div>
+}
+@if (Model.CanApprove && p.Status == PlanStatus.Submitted)
+{
+    <div class="collapse show mb-3" id="decide"><div class="card border-success"><div class="card-body">
+        <form method="post" asp-route-id="@p.Id" class="d-flex flex-wrap gap-2">
+            <input class="form-control" style="max-width:520px" name="note" maxlength="1000" placeholder="Ghi chú (bắt buộc khi từ chối)" />
+            <button class="btn btn-success" asp-page-handler="Approve">Duyệt</button>
+            <button class="btn btn-outline-danger" asp-page-handler="Reject">Từ chối</button>
+        </form>
+    </div></div></div>
+}
+@if (s.EstimateOverBudget) { <div class="alert alert-warning small"><i class="bi bi-exclamation-triangle me-1"></i>Tổng dự toán (@M(s.Estimated)) vượt ngân sách (@M(s.Budget)) @M(-s.Unallocated).</div> }
+@if (s.OverBudget) { <div class="alert alert-danger small"><i class="bi bi-exclamation-octagon me-1"></i>Chi phí thực tế đã vượt ngân sách @M(-s.Remaining).</div> }
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="lms-stat"><i class="bi bi-piggy-bank"></i><div><div class="lms-stat-value fs-5">@M(s.Budget)</div><div class="lms-stat-label">Ngân sách</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat warning"><i class="bi bi-calculator"></i><div><div class="lms-stat-value fs-5">@M(s.Estimated)</div><div class="lms-stat-label">Dự toán · chưa phân bổ @M(s.Unallocated)</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat @(s.OverBudget ? "danger" : "success")"><i class="bi bi-cash-stack"></i><div><div class="lms-stat-value fs-5">@M(s.Actual)</div><div class="lms-stat-label">Đã chi · @s.UsedPercent.ToString("0.#")% ngân sách</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat"><i class="bi bi-people"></i><div><div class="lms-stat-value fs-5">@d.TotalCompleted / @d.TotalTarget</div>
+        <div class="lms-stat-label">Hoàn thành / mục tiêu học viên @(d.CostPerCompletion is { } cpc ? "· " + M(cpc) + "/người" : "")</div></div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-7"><div class="card h-100"><div class="card-header">Dự toán và thực chi theo quý</div><div class="card-body"><canvas id="qChart" height="130"></canvas></div></div></div>
+    <div class="col-xl-5"><div class="card h-100"><div class="card-header">Thực chi theo loại</div><div class="card-body">
+        @if (s.ByCategory.Count == 0) { <p class="text-muted small mb-0">Chưa có chi phí thực tế.</p> } else { <canvas id="cChart" height="170"></canvas> }
+    </div></div></div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center"><span>Hạng mục đào tạo (@d.Items.Count)</span>
+        @if (Model.CanManage && editable) { <a class="btn btn-sm btn-primary" asp-page="Item" asp-route-planId="@p.Id"><i class="bi bi-plus-lg me-1"></i>Thêm hạng mục</a> }</div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Tháng</th><th>Hạng mục</th><th>Hình thức</th><th class="text-end">HV mục tiêu</th><th class="text-end">Dự toán</th><th class="text-end">Thực chi</th><th>Thực hiện</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in d.Items)
+        {
+            var i = r.Item;
+            <tr class="@(i.Status == PlanItemStatus.Cancelled ? "text-muted" : "")">
+                <td>T@(i.PlannedMonth)</td>
+                <td><div class="fw-medium">@i.Title</div><div class="small text-muted">@r.ProgramName @(i.Provider is null ? "" : "· " + i.Provider)</div></td>
+                <td class="small">@PlanLabels.Of(i.Delivery)</td>
+                <td class="text-end">@i.TargetLearners</td>
+                <td class="text-end">@M(i.EstimatedCost)</td>
+                <td class="text-end @(r.Overrun ? "text-danger fw-semibold" : "")">@M(r.Actual) @if (r.Overrun) { <i class="bi bi-exclamation-triangle" title="Vượt dự toán"></i> }</td>
+                <td class="small">@if (r.AssignmentTitle is not null) { <div>@r.AssignmentTitle</div><div class="text-muted">@r.Completed/@r.Assigned hoàn thành @(r.CostPerCompletion is { } c ? "· " + M(c) + "/người" : "")</div> } else { <span class="text-muted">Chưa gắn đợt giao</span> }</td>
+                <td>@PlanLabels.Badge(i.Status)</td>
+                <td class="text-end text-nowrap">
+                    @if (Model.CanManage && (editable || running)) { <a class="btn btn-sm btn-outline-secondary" asp-page="Item" asp-route-planId="@p.Id" asp-route-id="@i.Id" title="Sửa"><i class="bi bi-pencil"></i></a> }
+                    @if (Model.CanManage && editable)
+                    {
+                        <form method="post" asp-page-handler="DeleteItem" asp-route-id="@p.Id" asp-route-itemId="@i.Id" class="d-inline" onsubmit="return confirm('Xoá hạng mục này?')"><button class="btn btn-sm btn-outline-danger" title="Xoá"><i class="bi bi-trash"></i></button></form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (d.Items.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-4">Chưa có hạng mục. Thêm các khoá học/chương trình dự kiến trong năm.</td></tr> }
+        </tbody>
+    </table></div>
+</div>
+
+<div class="card mb-4" id="expenses">
+    <div class="card-header">Chi phí thực tế (@d.Expenses.Count) @if (s.UnassignedActual > 0) { <span class="small text-muted">· chi phí chung (không gắn hạng mục): @M(s.UnassignedActual)</span> }</div>
+    @if (Model.CanManage && running)
+    {
+        <div class="card-body border-bottom bg-light">
+            <form method="post" asp-page-handler="AddExpense" asp-route-id="@p.Id" class="row g-2">
+                <div class="col-md-2"><label class="form-label small mb-1">Ngày chi</label><input class="form-control" type="date" name="Expense.SpentOn" value="@Model.Expense.SpentOn.ToString("yyyy-MM-dd")" required /></div>
+                <div class="col-md-3"><label class="form-label small mb-1">Hạng mục</label><select class="form-select" name="Expense.ItemId"><option value="">(Chi phí chung)</option>
+                    @foreach (var r in d.Items.Where(x => x.Item.Status != PlanItemStatus.Cancelled)) { <option value="@r.Item.Id" selected="@(r.Item.Id == Model.Expense.ItemId)">@r.Item.Title</option> }</select></div>
+                <div class="col-md-2"><label class="form-label small mb-1">Loại</label><select class="form-select" name="Expense.Category">
+                    @foreach (var c in Enum.GetValues<ExpenseCategory>()) { <option value="@c" selected="@(c == Model.Expense.Category)">@PlanLabels.Of(c)</option> }</select></div>
+                <div class="col-md-3"><label class="form-label small mb-1">Nội dung chi</label><input class="form-control" name="Expense.Description" value="@Model.Expense.Description" maxlength="500" required /></div>
+                <div class="col-md-2"><label class="form-label small mb-1">Số tiền (đ)</label><input class="form-control" type="number" min="1" step="1" name="Expense.Amount" value="@(Model.Expense.Amount == 0 ? "" : Model.Expense.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture))" required /></div>
+                <div class="col-md-3"><input class="form-control form-control-sm" name="Expense.Vendor" value="@Model.Expense.Vendor" maxlength="200" placeholder="Nhà cung cấp (tuỳ chọn)" /></div>
+                <div class="col-md-2"><input class="form-control form-control-sm" name="Expense.InvoiceNo" value="@Model.Expense.InvoiceNo" maxlength="100" placeholder="Số hoá đơn" /></div>
+                <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Ghi nhận</button></div>
+            </form>
+        </div>
+    }
+    else if (p.Status is PlanStatus.Draft or PlanStatus.Submitted or PlanStatus.Rejected)
+    {
+        <div class="card-body small text-muted border-bottom">Ghi nhận chi phí sau khi kế hoạch được duyệt.</div>
+    }
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Ngày</th><th>Nội dung</th><th>Hạng mục</th><th>Loại</th><th>Nhà cung cấp / HĐ</th><th class="text-end">Số tiền</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var e in d.Expenses)
+        {
+            <tr><td class="small">@e.SpentOn.ToString("dd/MM/yyyy")</td><td>@e.Description</td>
+                <td class="small">@(d.Items.FirstOrDefault(r => r.Item.Id == e.ItemId)?.Item.Title ?? "(chung)")</td>
+                <td class="small">@PlanLabels.Of(e.Category)</td><td class="small">@e.Vendor @(e.InvoiceNo is null ? "" : "· " + e.InvoiceNo)</td>
+                <td class="text-end">@M(e.Amount)</td>
+                <td class="text-end">@if (Model.CanManage && p.Status != PlanStatus.Closed) {
+                    <form method="post" asp-page-handler="DeleteExpense" asp-route-id="@p.Id" asp-route-expenseId="@e.Id" onsubmit="return confirm('Xoá chi phí này?')"><button class="btn btn-sm btn-link text-danger p-0" title="Xoá"><i class="bi bi-trash"></i></button></form> }</td></tr>
+        }
+        </tbody>
+    </table></div>
+</div>
+
+@if (Model.CanManage && editable)
+{
+    <div class="card"><div class="card-header d-flex justify-content-between"><span>Thông tin kế hoạch</span>
+        <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" onsubmit="return confirm('Xoá kế hoạch này?')"><button class="btn btn-sm btn-outline-danger">Xoá kế hoạch</button></form></div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="Update" asp-route-id="@p.Id" class="row g-3">
+            <div class="col-md-2"><label class="form-label">Năm</label><input class="form-control" type="number" name="Input.Year" value="@Model.Input.Year" required /></div>
+            <div class="col-md-5"><label class="form-label">Tên kế hoạch</label><input class="form-control" name="Input.Title" value="@Model.Input.Title" maxlength="300" required /></div>
+            <div class="col-md-3"><label class="form-label">Phạm vi</label><select class="form-select" name="Input.DepartmentId"><option value="">Toàn doanh nghiệp</option>
+                @foreach (var dep in Model.Departments) { <option value="@dep.Id" selected="@(dep.Id == Model.Input.DepartmentId)">@dep.Name</option> }</select></div>
+            <div class="col-md-2"><label class="form-label">Ngân sách (đ)</label><input class="form-control" type="number" min="0" step="1000" name="Input.BudgetAmount" value="@Model.Input.BudgetAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></div>
+            <div class="col-12"><label class="form-label">Ghi chú / mục tiêu</label><textarea class="form-control" rows="3" name="Input.Notes" maxlength="4000">@Model.Input.Notes</textarea></div>
+            <div class="col-12"><button class="btn btn-primary">Lưu</button></div>
+        </form>
+    </div></div>
+}
+else if (!string.IsNullOrWhiteSpace(p.Notes))
+{
+    <div class="card"><div class="card-header">Ghi chú / mục tiêu</div><div class="card-body lms-prose">@p.Notes</div></div>
+}
+
+@section Scripts {
+<script src="~/lib/chartjs/chart.umd.min.js"></script>
+<script>
+(function () {
+    const q = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(s.ByQuarter.Select(x => new { x.Quarter, x.Estimated, x.Actual })));
+    const money = v => new Intl.NumberFormat('vi-VN').format(v) + ' đ';
+    new Chart(document.getElementById('qChart'), { type: 'bar',
+        data: { labels: q.map(x => 'Quý ' + x.Quarter), datasets: [
+            { label: 'Dự toán', data: q.map(x => x.Estimated), backgroundColor: '#a5d8ff' },
+            { label: 'Thực chi', data: q.map(x => x.Actual), backgroundColor: '#1971c2' } ] },
+        options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + money(c.raw) } } },
+            scales: { y: { ticks: { callback: v => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(v) } } } } });
+    const cEl = document.getElementById('cChart');
+    if (cEl) {
+        const c = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(s.ByCategory.Select(kv => new { Name = PlanLabels.Of(kv.Key), kv.Value })));
+        new Chart(cEl, { type: 'doughnut', data: { labels: c.map(x => x.Name), datasets: [{ data: c.map(x => x.Value),
+            backgroundColor: ['#1971c2', '#2f9e44', '#f08c00', '#e03131', '#7048e8', '#0c8599', '#868e96'] }] },
+            options: { plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: x => x.label + ': ' + money(x.raw) } } } } });
+    }
+})();
+</script>
+}

@@ -70,3 +70,36 @@ public static class Branding
     public static string? LogoUrl(Tenant? t) =>
         t?.LogoKey is { } key ? $"/files/logo/{t.Id}?v={Path.GetFileName(key)[..Math.Min(12, Path.GetFileName(key).Length)]}" : null;
 }
+
+/// <summary>Nhãn kế hoạch & ngân sách đào tạo.</summary>
+public static class PlanLabels
+{
+    public static string Of(PlanStatus s) => s switch
+    {
+        PlanStatus.Draft => "Nháp", PlanStatus.Submitted => "Chờ duyệt", PlanStatus.Approved => "Đã duyệt", PlanStatus.Rejected => "Từ chối", _ => "Đã đóng",
+    };
+    public static IHtmlContent Badge(PlanStatus s) => Labels.Badge(Of(s), s switch
+    {
+        PlanStatus.Draft => "secondary", PlanStatus.Submitted => "warning", PlanStatus.Approved => "success", PlanStatus.Rejected => "danger", _ => "dark",
+    });
+    public static string Of(PlanItemStatus s) => s switch
+    {
+        PlanItemStatus.Planned => "Kế hoạch", PlanItemStatus.InProgress => "Đang thực hiện", PlanItemStatus.Done => "Hoàn thành", _ => "Huỷ",
+    };
+    public static IHtmlContent Badge(PlanItemStatus s) => Labels.Badge(Of(s), s switch
+    {
+        PlanItemStatus.Done => "success", PlanItemStatus.InProgress => "primary", PlanItemStatus.Cancelled => "secondary", _ => "light text-dark border",
+    });
+    public static string Of(DeliveryMethod d) => d switch
+    {
+        DeliveryMethod.Online => "Trực tuyến", DeliveryMethod.Classroom => "Tập trung", DeliveryMethod.Blended => "Kết hợp", _ => "Thuê ngoài",
+    };
+    public static string Of(ExpenseCategory c) => c switch
+    {
+        ExpenseCategory.Instructor => "Giảng viên", ExpenseCategory.Venue => "Địa điểm", ExpenseCategory.Material => "Tài liệu",
+        ExpenseCategory.Travel => "Đi lại, lưu trú", ExpenseCategory.ExternalCourse => "Khoá học bên ngoài", ExpenseCategory.Platform => "Nền tảng, bản quyền", _ => "Khác",
+    };
+    private static readonly System.Globalization.CultureInfo Vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    /// <summary>Tiền VND: 12.500.000 đ</summary>
+    public static string Money(decimal v) => v.ToString("#,0", Vi) + " đ";
+}

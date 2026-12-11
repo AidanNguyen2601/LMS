@@ -72,6 +72,56 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
                     N(p.CompletedInPeriod), N(p.BecameOverdueInPeriod), Pct(p.Rate)]).ToList()),
         ], Accent));
 
+    // ---------- Kế hoạch & ngân sách ----------
+    public byte[] PlanXlsx(PlanDetail d)
+    {
+        var s = d.Summary;
+        return new XlsxWorkbook()
+            .AddSheet("Tổng hợp", ["Chỉ tiêu", "Giá trị"],
+            [
+                ["Kế hoạch", d.Plan.Title], ["Năm", d.Plan.Year], ["Phạm vi", d.DepartmentName ?? "Toàn doanh nghiệp"], ["Trạng thái", PlanLabels.Of(d.Plan.Status)],
+                ["Ngân sách", s.Budget], ["Dự toán", s.Estimated], ["Chưa phân bổ", s.Unallocated], ["Đã chi", s.Actual], ["Còn lại", s.Remaining],
+                ["% sử dụng ngân sách", s.UsedPercent], ["Học viên mục tiêu", d.TotalTarget], ["Học viên hoàn thành", d.TotalCompleted], ["Chi phí / người hoàn thành", d.CostPerCompletion],
+            ])
+            .AddSheet("Hạng mục", ["Tháng", "Hạng mục", "Chương trình", "Hình thức", "Nhà cung cấp", "HV mục tiêu", "Dự toán", "Thực chi", "Chênh lệch", "Đợt giao", "Được giao", "Hoàn thành", "Chi phí/người", "Trạng thái"],
+                d.Items.Select(r => new object?[]
+                {
+                    r.Item.PlannedMonth, r.Item.Title, r.ProgramName, PlanLabels.Of(r.Item.Delivery), r.Item.Provider, r.Item.TargetLearners, r.Item.EstimatedCost, r.Actual,
+                    r.Item.EstimatedCost - r.Actual, r.AssignmentTitle, r.Assigned, r.Completed, r.CostPerCompletion, PlanLabels.Of(r.Item.Status),
+                }))
+            .AddSheet("Theo quý", ["Quý", "Dự toán", "Thực chi"], s.ByQuarter.Select(q => new object?[] { $"Quý {q.Quarter}", q.Estimated, q.Actual }))
+            .AddSheet("Chi phí", ["Ngày", "Nội dung", "Hạng mục", "Loại", "Nhà cung cấp", "Số hoá đơn", "Số tiền"],
+                d.Expenses.OrderBy(e => e.SpentOn).Select(e => new object?[]
+                {
+                    e.SpentOn, e.Description, d.Items.FirstOrDefault(r => r.Item.Id == e.ItemId)?.Item.Title ?? "(chung)", PlanLabels.Of(e.Category), e.Vendor, e.InvoiceNo, e.Amount,
+                }))
+            .ToBytes();
+    }
+
+    public byte[] PlanPdf(PlanDetail d)
+    {
+        var s = d.Summary;
+        string M(decimal v) => PlanLabels.Money(v);
+        return pdf.Render(new PdfReport($"{d.Plan.Title} ({d.Plan.Year})", Subtitle($"{d.DepartmentName ?? "Toàn doanh nghiệp"}  ·  {PlanLabels.Of(d.Plan.Status)}"),
+            [
+                $"Ngân sách: {M(s.Budget)}  ·  Dự toán: {M(s.Estimated)}  ·  Đã chi: {M(s.Actual)} ({s.UsedPercent.ToString("0.#", Vi)}%)  ·  Còn lại: {M(s.Remaining)}",
+                $"Học viên hoàn thành / mục tiêu: {d.TotalCompleted}/{d.TotalTarget}" + (d.CostPerCompletion is { } c ? $"  ·  Chi phí bình quân: {M(c)}/người" : "")
+                    + (s.OverBudget ? "  ·  VƯỢT NGÂN SÁCH" : s.EstimateOverBudget ? "  ·  Dự toán vượt ngân sách" : ""),
+            ],
+            [
+                new PdfTable("Hạng mục đào tạo",
+                    [new("Tháng", 0.6), new("Hạng mục", 3), new("Hình thức", 1), new("HV", 0.6, true), new("Dự toán", 1.3, true), new("Thực chi", 1.3, true),
+                     new("Hoàn thành", 1, true), new("Trạng thái", 1.1)],
+                    d.Items.Select(r => (IReadOnlyList<string>)[$"T{r.Item.PlannedMonth}", r.Item.Title + (r.ProgramName is null ? "" : $" — {r.ProgramName}"), PlanLabels.Of(r.Item.Delivery),
+                        N(r.Item.TargetLearners), M(r.Item.EstimatedCost), M(r.Actual) + (r.Overrun ? " (!)" : ""), r.AssignmentTitle is null ? "" : $"{r.Completed}/{r.Assigned}",
+                        PlanLabels.Of(r.Item.Status)]).ToList()),
+                new PdfTable("Theo quý", [new("Quý", 1), new("Dự toán", 2, true), new("Thực chi", 2, true), new("Chênh lệch", 2, true)],
+                    s.ByQuarter.Select(q => (IReadOnlyList<string>)[$"Quý {q.Quarter}", M(q.Estimated), M(q.Actual), M(q.Estimated - q.Actual)]).ToList()),
+                new PdfTable("Thực chi theo loại", [new("Loại chi phí", 3), new("Số tiền", 2, true), new("Tỷ trọng", 1, true)],
+                    s.ByCategory.Select(kv => (IReadOnlyList<string>)[PlanLabels.Of(kv.Key), M(kv.Value), s.Actual == 0 ? "" : Pct(Math.Round(kv.Value * 100m / s.Actual, 1))]).ToList()),
+            ], Accent));
+    }
+
     // ---------- Thống kê khoá học ----------
     private static readonly string[] CourseHeaders = ["Mã", "Khoá học", "Ghi danh", "Đang học", "Hoàn thành", "Tỷ lệ hoàn thành %", "Tiến độ TB %"];
 
