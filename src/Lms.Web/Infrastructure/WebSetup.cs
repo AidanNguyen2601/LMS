@@ -32,6 +32,7 @@ public static class WebSetup
         services.AddScoped<TenantTime>();
         services.AddSingleton<UserContextCache>();
         services.AddSingleton<ContentAccessCache>();
+        services.AddSingleton<PasswordResetTokens>();
 
         // Khoá mã hoá cookie lưu trên volume → build lại container không bị đăng xuất
         var keysPath = config["DataProtection:KeysPath"] is { Length: > 0 } k ? k : "data/keys";
@@ -107,7 +108,7 @@ public static class WebSetup
         services.AddRazorPages(o =>
         {
             o.Conventions.AuthorizeFolder("/");
-            foreach (var page in new[] { "/Account/Login", "/Account/ExternalCallback", "/Account/AccessDenied", "/Verify", "/Error" })
+            foreach (var page in new[] { "/Account/Login", "/Account/ExternalCallback", "/Account/ForgotPassword", "/Account/ResetPassword", "/Account/AccessDenied", "/Verify", "/Error" })
                 o.Conventions.AllowAnonymousToPage(page);
         });
         services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");

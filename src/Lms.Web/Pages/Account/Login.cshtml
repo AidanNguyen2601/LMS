@@ -25,7 +25,8 @@
         <input class="form-control" asp-for="Email" type="email" autocomplete="username" required />
     </div>
     <div>
-        <label class="form-label" asp-for="Password">Mật khẩu</label>
+        <div class="d-flex justify-content-between"><label class="form-label" asp-for="Password">Mật khẩu</label>
+            <a class="small" asp-page="/Account/ForgotPassword" asp-route-tenant="@Model.TenantCode">Quên mật khẩu?</a></div>
         <input class="form-control" asp-for="Password" type="password" autocomplete="current-password" required />
     </div>
     <div class="form-check">

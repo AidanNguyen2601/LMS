@@ -120,6 +120,41 @@ public sealed class AuthService(DbContext db, IPasswordHasher hasher, IClock clo
             user.IsPlatformAdmin, user.SecurityStamp, perms.ToHashSet(), tenantActive);
     }
 
+    /// <summary>
+    /// Quên mật khẩu: tìm tài khoản được phép đặt lại (đang hoạt động, doanh nghiệp cho đăng nhập mật khẩu).
+    /// Trả null nếu không hợp lệ — trang web luôn hiện cùng một thông báo để không lộ email nào tồn tại.
+    /// </summary>
+    public async Task<User?> FindUserForPasswordResetAsync(Tenant tenant, string email, CancellationToken ct = default)
+    {
+        if (!tenant.IsActive || !TextUtil.IsValidEmail(email)) return null;
+        var norm = TextUtil.NormalizeEmail(email);
+        var user = await db.Set<User>().IgnoreQueryFilters().AsNoTracking()
+            .FirstOrDefaultAsync(u => u.TenantId == tenant.Id && u.NormalizedEmail == norm, ct);
+        if (user is null || user.Status != UserStatus.Active) return null;
+        if (!tenant.AllowPasswordLogin && !user.IsPlatformAdmin) return null;
+        return user;
+    }
+
+    /// <summary>
+    /// Đặt lại mật khẩu bằng link trong email. Link gắn với SecurityStamp lúc gửi:
+    /// đặt lại xong stamp đổi → link (và mọi phiên đăng nhập cũ) hết hiệu lực, chỉ dùng được một lần.
+    /// </summary>
+    public async Task<User> ResetPasswordAsync(Guid tenantId, Guid userId, string securityStamp, string newPassword, CancellationToken ct = default)
+    {
+        var user = await db.Set<User>().IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == tenantId, ct);
+        if (user is null || user.Status != UserStatus.Active || user.SecurityStamp != securityStamp)
+            throw new ValidationException("Link đặt lại mật khẩu không hợp lệ hoặc đã được dùng. Hãy yêu cầu link mới.");
+        var errors = PasswordPolicy.Validate(newPassword);
+        if (errors.Count > 0) throw new ValidationException(string.Join(" ", errors));
+        user.PasswordHash = hasher.Hash(newPassword);
+        user.MustChangePassword = false;
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+        user.RotateSecurityStamp();
+        await db.SaveChangesAsync(ct);
+        return user;
+    }
+
     public async Task ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken ct = default)
     {
         var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Id == userId, ct) ?? throw new NotFoundException("người dùng");
