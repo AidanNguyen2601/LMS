@@ -48,6 +48,7 @@ public static class NavMenu
             new("Chức danh", "/Admin/JobTitles", "person-badge", Permissions.OrgManage),
             new("Vai trò & quyền", "/Admin/Roles", "shield-lock", Permissions.RolesManage),
             new("Cấu hình", "/Admin/Settings", "gear", Permissions.SettingsManage),
+            new("Mẫu email", "/Admin/EmailTemplates", "envelope-paper", Permissions.SettingsManage),
             new("Nhật ký thao tác", "/Admin/Audit", "journal-check", Permissions.AuditView),
             new("Doanh nghiệp (nền tảng)", "/Platform/Tenants", "buildings", null, true),
         ]),

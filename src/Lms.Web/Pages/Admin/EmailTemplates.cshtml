@@ -1,0 +1,64 @@
+@page
+@model EmailTemplatesModel
+@{ ViewData["Title"] = "Mẫu email"; }
+<div class="lms-page-header"><div><h1>Mẫu email</h1>
+    <p class="text-muted mb-0">Tuỳ chỉnh lời lẽ email hệ thống gửi cho nhân viên. Để trống = dùng nội dung mặc định. Logo, màu và nút "Mở trên hệ thống" được thêm tự động.</p></div>
+    <a class="btn btn-outline-secondary" asp-page="/Admin/Settings"><i class="bi bi-gear me-1"></i>Cấu hình chung</a></div>
+@if (!Model.EmailEnabled) { <div class="alert alert-warning small">Hệ thống chưa cấu hình SMTP nên chưa gửi email (chỉ có thông báo trong ứng dụng). Mẫu vẫn lưu được.</div> }
+<div class="alert alert-light border small">
+    <strong>Cách dùng biến:</strong> gõ <code>{{TenBien}}</code> vào tiêu đề hoặc nội dung. Biến chung:
+    @foreach (var (k, d) in EmailKinds.Common) { <span class="badge text-bg-light border me-1" title="@d"><code>{{@k}}</code> @d</span> }
+    <div class="mt-1">Nội dung là văn bản thuần: xuống dòng giữ nguyên, để một dòng trống để tách đoạn. Không nhập HTML.</div>
+</div>
+<form method="post" asp-page-handler="Save" id="tplForm">
+    <input type="hidden" name="open" id="openField" />
+    <div class="card mb-3"><div class="card-header">Bố cục chung (mọi email)</div><div class="card-body row g-3">
+        <div class="col-md-6"><label class="form-label">Lời chào</label>
+            <input class="form-control" name="values[@EmailKinds.LayoutGreeting]" value="@Model.Values[EmailKinds.LayoutGreeting]" maxlength="@EmailTemplatesModel.MaxLength" placeholder="Chào {{HoTen}}," /></div>
+        <div class="col-md-6"><label class="form-label">Chân thư (chữ ký, đầu mối liên hệ)</label>
+            <textarea class="form-control" rows="2" name="values[@EmailKinds.LayoutFooter]" maxlength="@EmailTemplatesModel.MaxLength" placeholder="Email tự động từ hệ thống đào tạo, vui lòng không trả lời.">@Model.Values[EmailKinds.LayoutFooter]</textarea></div>
+    </div></div>
+    <div class="accordion mb-3" id="kinds">
+    @foreach (var g in EmailKinds.All.GroupBy(k => k.Group))
+    {
+        <div class="small text-uppercase text-muted fw-semibold mt-3 mb-1">@g.Key</div>
+        @foreach (var k in g)
+        {
+            var id = k.Code.Replace('.', '-');
+            var subjectKey = EmailKinds.SubjectKey(k.Code); var bodyKey = EmailKinds.BodyKey(k.Code);
+            var customized = !string.IsNullOrWhiteSpace(Model.Values[subjectKey]) || !string.IsNullOrWhiteSpace(Model.Values[bodyKey]);
+            <div class="accordion-item" id="@id">
+                <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c-@id">
+                    @k.Name @if (customized) { <span class="badge text-bg-primary ms-2">Đã tuỳ chỉnh</span> }</button></h2>
+                <div id="c-@id" class="accordion-collapse collapse" data-bs-parent="#kinds" data-kind="@id"><div class="accordion-body vstack gap-2">
+                    <div class="small">Biến riêng:
+                        @foreach (var (pk, pd) in k.Placeholders) { <span class="badge text-bg-light border me-1"><code>{{@pk}}</code> @pd</span> }</div>
+                    <div><label class="form-label small mb-1">Tiêu đề</label>
+                        <input class="form-control" name="values[@subjectKey]" value="@Model.Values[subjectKey]" maxlength="200" placeholder="(mặc định) {{TieuDe}}" /></div>
+                    <div><label class="form-label small mb-1">Nội dung</label>
+                        <textarea class="form-control" rows="5" name="values[@bodyKey]" maxlength="@EmailTemplatesModel.MaxLength" placeholder="(mặc định) {{NoiDung}}">@Model.Values[bodyKey]</textarea></div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-primary">Lưu</button>
+                        @if (Model.EmailEnabled)
+                        {
+                            <button class="btn btn-sm btn-outline-secondary" formaction="?handler=Test&kind=@k.Code" formnovalidate title="Lưu mẫu rồi gửi thử">
+                                <i class="bi bi-send me-1"></i>Gửi thử tới email của tôi</button>
+                        }
+                    </div>
+                </div></div>
+            </div>
+        }
+    }
+    </div>
+    <button class="btn btn-primary">Lưu tất cả</button>
+</form>
+@section Scripts {
+<script>
+(function () {
+    // Mở lại mục vừa lưu/gửi thử (theo #hash) và ghi nhớ mục đang mở khi lưu
+    const hash = location.hash.slice(1);
+    if (hash) { const el = document.getElementById('c-' + hash); if (el) new bootstrap.Collapse(el, { toggle: true }); }
+    document.querySelectorAll('[data-kind]').forEach(el => el.addEventListener('shown.bs.collapse', () => document.getElementById('openField').value = el.dataset.kind));
+})();
+</script>
+}

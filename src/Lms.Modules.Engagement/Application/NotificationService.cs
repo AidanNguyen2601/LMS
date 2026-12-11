@@ -1,18 +1,20 @@
-using System.Net;
 using Lms.Modules.Engagement.Domain;
 using Lms.Modules.Organization.Application;
-using Lms.Modules.Organization.Domain;
 using Lms.SharedKernel.Abstractions;
+using Lms.SharedKernel.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Engagement.Application;
 
-/// <summary>Thông báo chuông trong ứng dụng + email (nếu đã cấu hình SMTP). Lỗi gửi email không làm hỏng nghiệp vụ.</summary>
-public sealed class NotificationService(DbContext db, UserDirectory directory, IEmailSender email, IAppUrls urls, ITenantContext tenant,
+/// <summary>Thông báo chuông trong ứng dụng + email (nếu đã cấu hình SMTP) theo mẫu của doanh nghiệp. Lỗi gửi email không làm hỏng nghiệp vụ.</summary>
+public sealed class NotificationService(DbContext db, UserDirectory directory, IEmailSender email, EmailComposer composer,
     ILogger<NotificationService> logger) : INotificationService
 {
-    public async Task NotifyAsync(Guid userId, string title, string message, string? link = null, bool sendEmail = false, CancellationToken ct = default)
+    public Task NotifyAsync(Guid userId, string title, string message, string? link = null, bool sendEmail = false, CancellationToken ct = default) =>
+        NotifyAsync(userId, title, message, link, sendEmail, new EmailTemplateData(EmailKinds.General, new Dictionary<string, string?>()), ct);
+
+    public async Task NotifyAsync(Guid userId, string title, string message, string? link, bool sendEmail, EmailTemplateData template, CancellationToken ct = default)
     {
         var n = new Notification { UserId = userId, Title = title, Message = message, Link = link };
         db.Add(n);
@@ -22,9 +24,8 @@ public sealed class NotificationService(DbContext db, UserDirectory directory, I
         {
             var user = await directory.GetAsync(userId, ct);
             if (user is null || !user.IsActive) return;
-            var org = await db.Set<Tenant>().Where(t => t.Id == tenant.TenantId).Select(t => new { t.Name, t.PrimaryColor }).FirstOrDefaultAsync(ct);
-            await email.SendAsync(user.Email, $"[{org?.Name ?? "LMS"}] {title}", BuildHtml(org?.Name ?? "LMS", org?.PrimaryColor ?? "#0f6cbd", user.FullName, title, message,
-                link is null ? null : urls.Absolute(link)), ct);
+            var content = await composer.ComposeAsync(template.Kind, user.FullName, title, message, link, template.Values, ct);
+            await email.SendAsync(user.Email, content.Subject, content.Html, ct);
             n.EmailSent = true;
             await db.SaveChangesAsync(ct);
         }
@@ -32,23 +33,6 @@ public sealed class NotificationService(DbContext db, UserDirectory directory, I
         {
             logger.LogWarning(ex, "Gửi email thông báo cho {UserId} thất bại", userId);
         }
-    }
-
-    public static string BuildHtml(string orgName, string color, string fullName, string title, string message, string? url)
-    {
-        Func<string?, string?> e = WebUtility.HtmlEncode;
-        var button = url is null ? "" :
-            $"<p style=\"margin:24px 0\"><a href=\"{e(url)}\" style=\"background:{e(color)};color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none\">Mở trên hệ thống</a></p>";
-        return $"""
-            <div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;color:#1f2933">
-              <div style="border-top:4px solid {e(color)};padding:20px 0 4px"><strong>{e(orgName)}</strong> · Đào tạo trực tuyến</div>
-              <h2 style="font-size:18px">{e(title)}</h2>
-              <p>Chào {e(fullName)},</p>
-              <p>{e(message)}</p>
-              {button}
-              <p style="color:#6b7785;font-size:12px">Email tự động từ hệ thống đào tạo, vui lòng không trả lời.</p>
-            </div>
-            """;
     }
 
     public Task<List<Notification>> RecentAsync(Guid userId, int take = 30, CancellationToken ct = default) =>

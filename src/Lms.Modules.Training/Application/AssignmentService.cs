@@ -4,6 +4,7 @@ using Lms.Modules.Organization.Application;
 using Lms.Modules.Training.Domain;
 using Lms.SharedKernel.Abstractions;
 using Lms.SharedKernel.Errors;
+using Lms.SharedKernel.Security;
 using Lms.SharedKernel.Text;
 using Microsoft.EntityFrameworkCore;
 
@@ -167,7 +168,8 @@ public sealed class AssignmentService(DbContext db, IClock clock, UserDirectory 
             var link = a.TargetType == AssignmentTargetType.Course ? $"/Learn/Course?id={a.CourseId}" : $"/Learn/Paths?id={a.LearningPathId}";
             var dueText = due is { } d ? $" Hạn hoàn thành: {d:dd/MM/yyyy}." : "";
             foreach (var uid in newUsers)
-                await notifications.NotifyAsync(uid, "Bạn được giao đào tạo mới", $"\"{a.Title}\"{(a.IsMandatory ? " (bắt buộc)" : "")}.{dueText}", link, true, ct);
+                await notifications.NotifyAsync(uid, "Bạn được giao đào tạo mới", $"\"{a.Title}\"{(a.IsMandatory ? " (bắt buộc)" : "")}.{dueText}", link, true,
+                    new EmailTemplateData(EmailKinds.TrainingAssigned, new Dictionary<string, string?> { ["DotGiao"] = a.Title, ["BatBuoc"] = a.IsMandatory ? "bắt buộc" : "tự chọn", ["Han"] = due?.ToString("dd/MM/yyyy") }), ct);
         }
         return new SyncResult(newUsers.Count, already, existing.Count + newUsers.Count);
     }

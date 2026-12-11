@@ -2,6 +2,7 @@ using Lms.Modules.Assessment.Domain;
 using Lms.SharedKernel.Abstractions;
 using Lms.SharedKernel.Errors;
 using Lms.SharedKernel.Events;
+using Lms.SharedKernel.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lms.Modules.Assessment.Application;
@@ -223,20 +224,22 @@ public sealed class AttemptService(DbContext db, IClock clock, IEventBus events,
         await ApplyTotalsAsync(attempt, exam, ct);
         if (wasPending && attempt.Status == AttemptStatus.Graded)
         {
-            var (title, message) = GradedMessage(exam, attempt, clock.UtcNow);
-            await notifications.NotifyAsync(attempt.UserId, title, message, $"/Learn/ExamResult?id={attempt.Id}", true, ct);
+            var (title, message, result) = GradedMessage(exam, attempt, clock.UtcNow);
+            await notifications.NotifyAsync(attempt.UserId, title, message, $"/Learn/ExamResult?id={attempt.Id}", true,
+                new EmailTemplateData(EmailKinds.ExamGraded, new Dictionary<string, string?> { ["BaiThi"] = exam.Title, ["KetQua"] = result }), ct);
         }
     }
 
-    /// <summary>Nội dung thông báo khi chấm xong tự luận — chỉ ghi điểm nếu đề thi cho xem kết quả lúc này.</summary>
-    public static (string Title, string Message) GradedMessage(Exam exam, ExamAttempt attempt, DateTime now)
+    /// <summary>Nội dung thông báo khi chấm xong tự luận — chỉ ghi điểm nếu đề thi cho xem kết quả lúc này (Result = null khi ẩn).</summary>
+    public static (string Title, string Message, string? Result) GradedMessage(Exam exam, ExamAttempt attempt, DateTime now)
     {
         var showScore = exam.ResultVisibility == ResultVisibility.Immediately
                         || (exam.ResultVisibility == ResultVisibility.AfterClose && exam.AvailableTo < now);
-        var message = showScore
-            ? $"Bài thi \"{exam.Title}\" (lượt {attempt.AttemptNo}) đã được chấm: {attempt.ScorePercent:0.#}% — {(attempt.Passed ? "Đạt" : "Chưa đạt")}."
+        var result = showScore ? $"{attempt.ScorePercent:0.#}% — {(attempt.Passed ? "Đạt" : "Chưa đạt")}" : null;
+        var message = result is not null
+            ? $"Bài thi \"{exam.Title}\" (lượt {attempt.AttemptNo}) đã được chấm: {result}."
             : $"Bài thi \"{exam.Title}\" (lượt {attempt.AttemptNo}) đã được chấm xong.";
-        return ("Bài thi đã được chấm", message);
+        return ("Bài thi đã được chấm", message, result);
     }
 
     private async Task<ExamAttempt> LoadOwnAsync(Guid userId, Guid attemptId, CancellationToken ct)

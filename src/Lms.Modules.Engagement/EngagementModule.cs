@@ -12,6 +12,7 @@ public static class EngagementModule
     public static IServiceCollection AddEngagementModule(this IServiceCollection services)
     {
         services.AddScoped<GamificationService>();
+        services.AddScoped<EmailComposer>();
         services.AddScoped<NotificationService>();
         services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
         services.AddScoped<GamificationHandlers>();

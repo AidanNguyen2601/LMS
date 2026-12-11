@@ -143,3 +143,27 @@ public class XlsxTests
         Assert.Equal("abc", Open(bytes)["xl/worksheets/sheet1.xml"].Descendants().First(e => e.Name.LocalName == "c" && (string?)e.Attribute("r") == "A2").Value);
     }
 }
+
+public class EmailTemplateTests
+{
+    private static readonly Dictionary<string, string?> V = new() { ["HoTen"] = "Nguyễn <b>An</b>", ["Han"] = "31/12/2026", ["Trong"] = null };
+
+    [Fact]
+    public void Render_ReplacesKnown_BlanksUnknown_AllowsSpaces() =>
+        Assert.Equal("Chào Nguyễn <b>An</b>, hạn 31/12/2026 .", EmailTemplates.Render("Chào {{HoTen}}, hạn {{ Han }} {{KhongCo}}{{Trong}}.", V));
+
+    [Fact]
+    public void ToHtml_EncodesAndKeepsParagraphs()
+    {
+        var html = EmailTemplates.ToHtml("Dòng 1 <script>x</script>\nDòng 2\n\nĐoạn 2");
+        Assert.Equal("<p>Dòng 1 &lt;script&gt;x&lt;/script&gt;<br>Dòng 2</p><p>Đoạn 2</p>", html);
+    }
+
+    [Fact]
+    public void CleanSubject_RemovesLineBreaks() =>
+        Assert.Equal("A B", EmailTemplates.CleanSubject("A\r\nBcc: x@y.z".Replace("Bcc: x@y.z", "B")));
+
+    [Fact]
+    public void Layout_RejectsUnsafeColor() =>
+        Assert.DoesNotContain("javascript", EmailTemplates.Layout("Org", "javascript:alert(1)", null, "", "", "https://x", ""));
+}

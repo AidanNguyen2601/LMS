@@ -143,7 +143,7 @@ public class GradedNotificationTests
     public void ShowsScore_WhenResultVisibleImmediately()
     {
         var exam = new Exam { Title = "Tự luận", ResultVisibility = ResultVisibility.Immediately };
-        var (_, msg) = AttemptService.GradedMessage(exam, new ExamAttempt { AttemptNo = 1, ScorePercent = 85, Passed = true }, Now);
+        var (_, msg, _) = AttemptService.GradedMessage(exam, new ExamAttempt { AttemptNo = 1, ScorePercent = 85, Passed = true }, Now);
         Assert.Contains("85%", msg);
         Assert.Contains("Đạt", msg);
     }
@@ -152,7 +152,7 @@ public class GradedNotificationTests
     public void HidesScore_WhenResultNeverShown()
     {
         var exam = new Exam { Title = "Tự luận", ResultVisibility = ResultVisibility.Never };
-        var (_, msg) = AttemptService.GradedMessage(exam, new ExamAttempt { AttemptNo = 2, ScorePercent = 40 }, Now);
+        var (_, msg, _) = AttemptService.GradedMessage(exam, new ExamAttempt { AttemptNo = 2, ScorePercent = 40 }, Now);
         Assert.DoesNotContain("40", msg);
     }
 
@@ -160,7 +160,7 @@ public class GradedNotificationTests
     public void HidesScore_AfterClose_WhileExamStillOpen()
     {
         var exam = new Exam { Title = "Tự luận", ResultVisibility = ResultVisibility.AfterClose, AvailableTo = Now.AddDays(1) };
-        var (_, msg) = AttemptService.GradedMessage(exam, new ExamAttempt { AttemptNo = 1, ScorePercent = 90 }, Now);
+        var (_, msg, _) = AttemptService.GradedMessage(exam, new ExamAttempt { AttemptNo = 1, ScorePercent = 90 }, Now);
         Assert.DoesNotContain("90", msg);
     }
 }

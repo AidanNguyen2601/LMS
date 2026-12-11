@@ -47,7 +47,8 @@ public sealed class CertificateService(DbContext db, IClock clock, UserDirectory
         while (await db.Set<Certificate>().IgnoreQueryFilters().AnyAsync(c => c.Code == cert.Code, ct)) cert.Code = GenerateCode(now);
         db.Add(cert);
         await db.SaveChangesAsync(ct);
-        await notifications.NotifyAsync(userId, "Bạn đã nhận chứng chỉ mới", $"Chứng chỉ \"{title}\" (mã {cert.Code}).", $"/Learn/MyLearning?tab=certificates", true, ct);
+        await notifications.NotifyAsync(userId, "Bạn đã nhận chứng chỉ mới", $"Chứng chỉ \"{title}\" (mã {cert.Code}).", $"/Learn/MyLearning?tab=certificates", true,
+            new EmailTemplateData(EmailKinds.CertificateIssued, new Dictionary<string, string?> { ["ChungChi"] = title, ["MaChungChi"] = cert.Code }), ct);
         return cert;
     }
 
@@ -107,7 +108,8 @@ public sealed class CertificateService(DbContext db, IClock clock, UserDirectory
         cert.RevokedReason = reason.Trim().Length > 500 ? reason.Trim()[..500] : reason.Trim();
         await db.SaveChangesAsync(ct);
         await notifications.NotifyAsync(cert.UserId, "Chứng chỉ đã bị thu hồi", $"Chứng chỉ \"{cert.Title}\" (mã {cert.Code}) đã bị thu hồi. Lý do: {cert.RevokedReason}",
-            "/Learn/MyLearning?tab=certificates", true, ct);
+            "/Learn/MyLearning?tab=certificates", true, new EmailTemplateData(EmailKinds.CertificateRevoked,
+                new Dictionary<string, string?> { ["ChungChi"] = cert.Title, ["MaChungChi"] = cert.Code, ["LyDo"] = cert.RevokedReason }), ct);
     }
 
     /// <summary>Khôi phục chứng chỉ thu hồi nhầm.</summary>

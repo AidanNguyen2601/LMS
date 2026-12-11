@@ -2,6 +2,7 @@ using Lms.Modules.Learning.Application;
 using Lms.Modules.Organization.Application;
 using Lms.Modules.Training.Domain;
 using Lms.SharedKernel.Abstractions;
+using Lms.SharedKernel.Security;
 using Lms.SharedKernel.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -15,6 +16,9 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
     INotificationService notifications, ITenantContext tenantContext, ILogger<TrainingJobs> logger)
 {
     public static readonly TimeSpan SyncInterval = TimeSpan.FromHours(1);
+
+    private static EmailTemplateData Email(string kind, params (string Key, string? Value)[] values) =>
+        new(kind, values.ToDictionary(v => v.Key, v => v.Value));
 
     public async Task<JobRunSummary> RunAsync(CancellationToken ct)
     {
@@ -58,7 +62,8 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
                 t.CompletedAt = null;
                 if (t.EnrollmentId is { } eid) await enrollments.ResetForNewCycleAsync(eid, due, ct);
                 await db.SaveChangesAsync(ct);
-                await notifications.NotifyAsync(t.UserId, "Đến kỳ đào tạo lại", $"\"{a.Title}\" cần hoàn thành lại trước {due:dd/MM/yyyy}.", $"/Learn/Course?id={a.CourseId}", true, ct);
+                await notifications.NotifyAsync(t.UserId, "Đến kỳ đào tạo lại", $"\"{a.Title}\" cần hoàn thành lại trước {due:dd/MM/yyyy}.", $"/Learn/Course?id={a.CourseId}", true,
+                    Email(EmailKinds.TrainingRetraining, ("DotGiao", a.Title), ("Han", $"{due:dd/MM/yyyy}")), ct);
                 count++;
             }
         }
@@ -90,16 +95,19 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
                 switch (d.Kind)
                 {
                     case ReminderKind.DueSoon:
-                        await notifications.NotifyAsync(user.Id, "Sắp đến hạn đào tạo", $"\"{r.Assignment.Title}\" cần hoàn thành trước {due:dd/MM/yyyy}.", link, true, ct);
+                        await notifications.NotifyAsync(user.Id, "Sắp đến hạn đào tạo", $"\"{r.Assignment.Title}\" cần hoàn thành trước {due:dd/MM/yyyy}.", link, true,
+                            Email(EmailKinds.TrainingDueSoon, ("DotGiao", r.Assignment.Title), ("Han", $"{due:dd/MM/yyyy}")), ct);
                         break;
                     case ReminderKind.Overdue:
-                        await notifications.NotifyAsync(user.Id, "Đã quá hạn đào tạo", $"\"{r.Assignment.Title}\" đã quá hạn từ {due:dd/MM/yyyy}. Vui lòng hoàn thành sớm.", link, true, ct);
+                        await notifications.NotifyAsync(user.Id, "Đã quá hạn đào tạo", $"\"{r.Assignment.Title}\" đã quá hạn từ {due:dd/MM/yyyy}. Vui lòng hoàn thành sớm.", link, true,
+                            Email(EmailKinds.TrainingOverdue, ("DotGiao", r.Assignment.Title), ("Han", $"{due:dd/MM/yyyy}")), ct);
                         break;
                     case ReminderKind.ManagerEscalation:
                         if (user.ManagerId is not { } manager) continue;
                         recipient = manager;
                         await notifications.NotifyAsync(manager, "Nhân viên quá hạn đào tạo",
-                            $"{user.FullName} chưa hoàn thành \"{r.Assignment.Title}\" (hạn {due:dd/MM/yyyy}).", "/Reports/Team", true, ct);
+                            $"{user.FullName} chưa hoàn thành \"{r.Assignment.Title}\" (hạn {due:dd/MM/yyyy}).", "/Reports/Team", true,
+                            Email(EmailKinds.TrainingManagerOverdue, ("NhanVien", user.FullName), ("DotGiao", r.Assignment.Title), ("Han", $"{due:dd/MM/yyyy}")), ct);
                         break;
                 }
                 db.Add(new ReminderLog { TargetId = r.Target.Id, Kind = d.Kind, DedupKey = d.DedupKey, SentAt = now, RecipientUserId = recipient });
@@ -126,7 +134,8 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
             {
                 var key = $"session:{s.Id:N}:{a.UserId:N}:24h";
                 if (await db.Set<ReminderLog>().AnyAsync(l => l.DedupKey == key, ct)) continue;
-                await notifications.NotifyAsync(a.UserId, "Lớp học trực tuyến sắp diễn ra", $"\"{s.Title}\" bắt đầu lúc {TimeZoneInfo.ConvertTimeFromUtc(s.StartAt, tz):HH:mm dd/MM/yyyy}.", "/Learn/Sessions", true, ct);
+                await notifications.NotifyAsync(a.UserId, "Lớp học trực tuyến sắp diễn ra", $"\"{s.Title}\" bắt đầu lúc {TimeZoneInfo.ConvertTimeFromUtc(s.StartAt, tz):HH:mm dd/MM/yyyy}.", "/Learn/Sessions", true,
+                    Email(EmailKinds.SessionUpcoming, ("LopHoc", s.Title), ("ThoiGian", $"{TimeZoneInfo.ConvertTimeFromUtc(s.StartAt, tz):HH:mm dd/MM/yyyy}")), ct);
                 db.Add(new ReminderLog { Kind = ReminderKind.SessionUpcoming, DedupKey = key, SentAt = now, RecipientUserId = a.UserId });
                 sent++;
             }

@@ -65,6 +65,9 @@ public interface ITenantSettings
 public interface INotificationService
 {
     Task NotifyAsync(Guid userId, string title, string message, string? link = null, bool sendEmail = false, CancellationToken ct = default);
+
+    /// <summary>Như trên, email dùng mẫu tuỳ biến của doanh nghiệp (nếu có) cho loại email này.</summary>
+    Task NotifyAsync(Guid userId, string title, string message, string? link, bool sendEmail, EmailTemplateData email, CancellationToken ct = default);
 }
 
 public interface IAppUrls
@@ -86,3 +89,6 @@ public interface IReportPdfRenderer
 {
     byte[] Render(PdfReport report);
 }
+
+/// <summary>Dữ liệu cho mẫu email tuỳ biến (xem EmailKinds). Values: giá trị các biến riêng của loại email.</summary>
+public sealed record EmailTemplateData(string Kind, IReadOnlyDictionary<string, string?> Values);
