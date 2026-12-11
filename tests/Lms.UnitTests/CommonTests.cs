@@ -80,3 +80,18 @@ public class BadgeEvaluatorTests
         Assert.Equal(points.Id, result[0]);
     }
 }
+
+public class ImageSnifferTests
+{
+    [Theory]
+    [InlineData(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0 }, ".png")]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }, ".jpg")]
+    [InlineData(new byte[] { (byte)'G', (byte)'I', (byte)'F', (byte)'8', (byte)'9', (byte)'a' }, ".gif")]
+    [InlineData(new byte[] { (byte)'R', (byte)'I', (byte)'F', (byte)'F', 0, 0, 0, 0, (byte)'W', (byte)'E', (byte)'B', (byte)'P' }, ".webp")]
+    public void Detects_KnownImages(byte[] header, string ext) =>
+        Assert.Equal(ext, Lms.Modules.Organization.Application.ImageSniffer.Detect(header));
+
+    [Fact]
+    public void Rejects_SvgAndText() =>
+        Assert.Null(Lms.Modules.Organization.Application.ImageSniffer.Detect("<svg onload=alert(1)>"u8));
+}

@@ -10,7 +10,7 @@ namespace Lms.Modules.Organization.Application;
 public sealed record TenantListItem(Guid Id, string Code, string Name, bool IsActive, string? Hostname, int UserCount, int? MaxUsers, DateTime CreatedAt);
 
 /// <summary>Quản trị nền tảng: tạo doanh nghiệp mới kèm vai trò mẫu và tài khoản quản trị đầu tiên.</summary>
-public sealed class TenantService(DbContext db, IPasswordHasher hasher)
+public sealed class TenantService(DbContext db, IPasswordHasher hasher, IFileStorage files)
 {
     public async Task<List<TenantListItem>> ListAsync(CancellationToken ct = default)
     {
@@ -86,5 +86,47 @@ public sealed class TenantService(DbContext db, IPasswordHasher hasher)
         t.AllowPasswordLogin = allowPasswordLogin; t.SsoAutoProvision = ssoAutoProvision;
         t.SsoEmailDomains = string.Join(",", (ssoEmailDomains ?? "").Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim().ToLowerInvariant()));
         await db.SaveChangesAsync(ct);
+    }
+
+    public const long MaxLogoBytes = 1024 * 1024;
+
+    /// <summary>Logo doanh nghiệp: PNG/JPEG/WebP/GIF ≤ 1 MB (kiểm tra cả nội dung file, không tin phần mở rộng). Không nhận SVG (có thể chứa script).</summary>
+    public async Task SetLogoAsync(Guid id, Stream content, long length, CancellationToken ct = default)
+    {
+        var t = await db.Set<Tenant>().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("doanh nghiệp");
+        if (length <= 0) throw new ValidationException("Chọn file ảnh logo.");
+        if (length > MaxLogoBytes) throw new ValidationException("Logo tối đa 1 MB.");
+        using var ms = new MemoryStream();
+        await content.CopyToAsync(ms, ct);
+        var ext = ImageSniffer.Detect(ms.GetBuffer().AsSpan(0, (int)ms.Length))
+                  ?? throw new ValidationException("Logo phải là ảnh PNG, JPG, WebP hoặc GIF.");
+        ms.Position = 0;
+        var key = await files.SaveAsync(ms, $"{id}/branding", $"logo{ext}", ct);
+        var old = t.LogoKey;
+        t.LogoKey = key;
+        await db.SaveChangesAsync(ct);
+        if (old is not null) await files.DeleteAsync(old, ct);
+    }
+
+    public async Task RemoveLogoAsync(Guid id, CancellationToken ct = default)
+    {
+        var t = await db.Set<Tenant>().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("doanh nghiệp");
+        if (t.LogoKey is not { } old) return;
+        t.LogoKey = null;
+        await db.SaveChangesAsync(ct);
+        await files.DeleteAsync(old, ct);
+    }
+}
+
+/// <summary>Nhận dạng định dạng ảnh theo vài byte đầu (magic number). Trả về phần mở rộng hoặc null.</summary>
+public static class ImageSniffer
+{
+    public static string? Detect(ReadOnlySpan<byte> b)
+    {
+        if (b.Length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A) return ".png";
+        if (b.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return ".jpg";
+        if (b.Length >= 6 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8' && (b[4] == '7' || b[4] == '9') && b[5] == 'a') return ".gif";
+        if (b.Length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') return ".webp";
+        return null;
     }
 }

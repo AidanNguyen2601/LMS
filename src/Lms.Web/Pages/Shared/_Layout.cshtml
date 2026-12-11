@@ -27,7 +27,8 @@
 <div class="lms-shell">
     <aside class="lms-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
         <div class="lms-brand">
-            <i class="bi bi-mortarboard-fill"></i>
+            @if (Branding.LogoUrl(tenant) is { } logo) { <img class="lms-brand-logo" src="@logo" alt="Logo" /> }
+            else { <i class="bi bi-mortarboard-fill"></i> }
             <div><div class="fw-semibold text-truncate">@appName</div><small>Đào tạo trực tuyến</small></div>
             <button type="button" class="btn-close btn-close-white d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Đóng"></button>
         </div>

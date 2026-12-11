@@ -63,3 +63,10 @@ public static class Labels
 
     public static string Minutes(int minutes) => minutes <= 0 ? "" : minutes < 60 ? $"{minutes} phút" : $"{minutes / 60} giờ{(minutes % 60 > 0 ? $" {minutes % 60} phút" : "")}";
 }
+
+public static class Branding
+{
+    /// <summary>URL logo doanh nghiệp (null nếu chưa có). Tham số v đổi khi đổi logo → trình duyệt không dùng ảnh cũ.</summary>
+    public static string? LogoUrl(Tenant? t) =>
+        t?.LogoKey is { } key ? $"/files/logo/{t.Id}?v={Path.GetFileName(key)[..Math.Min(12, Path.GetFileName(key).Length)]}" : null;
+}

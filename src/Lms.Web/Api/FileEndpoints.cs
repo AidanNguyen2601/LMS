@@ -18,6 +18,17 @@ public static class FileEndpoints
     {
         var files = app.MapGroup("").RequireAuthorization();
 
+        // Logo doanh nghiệp: công khai (hiện ở trang đăng nhập theo tên miền riêng). URL có ?v= theo file nên cache lâu được.
+        app.MapGet("/files/logo/{tenantId:guid}", async (Guid tenantId, DbContext db, IFileStorage storage, HttpContext http, CancellationToken ct) =>
+        {
+            var key = await db.Set<Lms.Modules.Organization.Domain.Tenant>().Where(t => t.Id == tenantId).Select(t => t.LogoKey).FirstOrDefaultAsync(ct);
+            if (key is null) return Results.NotFound();
+            var path = storage.GetPhysicalPath(key);
+            if (!File.Exists(path)) return Results.NotFound();
+            http.Response.Headers.CacheControl = "public, max-age=86400";
+            return Results.File(path, ContentType(path));
+        }).AllowAnonymous();
+
         files.MapGet("/files/lesson/{lessonId:guid}", async (Guid lessonId, ICurrentUser user, DbContext db, IFileStorage storage, bool? download, CancellationToken ct) =>
         {
             var lesson = await db.Set<Lesson>().AsNoTracking().FirstOrDefaultAsync(l => l.Id == lessonId, ct);

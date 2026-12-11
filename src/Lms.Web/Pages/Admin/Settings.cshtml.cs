@@ -27,6 +27,17 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
         RunAsync(() => tenants.UpdateProfileAsync(CurrentUser.TenantId!.Value, name, primaryColor, timeZoneId, allowPasswordLogin, ssoAutoProvision, ssoEmailDomains, Ct),
             () => RedirectToPage(), "Đã lưu cấu hình.", LoadAsync);
 
+    public Task<IActionResult> OnPostLogoAsync(IFormFile? logo) =>
+        RunAsync(async () =>
+        {
+            if (logo is null) throw new Lms.SharedKernel.Errors.ValidationException("Chọn file ảnh logo.");
+            await using var s = logo.OpenReadStream();
+            await tenants.SetLogoAsync(CurrentUser.TenantId!.Value, s, logo.Length, Ct);
+        }, () => RedirectToPage(), "Đã cập nhật logo.", LoadAsync);
+
+    public Task<IActionResult> OnPostRemoveLogoAsync() =>
+        RunAndRedirectAsync(() => tenants.RemoveLogoAsync(CurrentUser.TenantId!.Value, Ct), "Đã xoá logo.", () => RedirectToPage());
+
     public async Task<IActionResult> OnPostSettingsAsync(Dictionary<string, string?> values)
     {
         foreach (var key in EditableKeys)

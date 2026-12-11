@@ -15,6 +15,23 @@
             <div class="form-text">SSO cần cấu hình ứng dụng Microsoft Entra ID / Google ở biến môi trường (xem README). @(Model.SsoProviders.Count == 0 ? "Hiện chưa bật nhà cung cấp SSO nào." : "Đang bật: " + string.Join(", ", Model.SsoProviders))</div>
             <div><button class="btn btn-primary">Lưu</button></div>
         </form>
+        <hr />
+        <div class="d-flex align-items-center gap-3">
+            @if (Branding.LogoUrl(t) is { } logo)
+            {
+                <img src="@logo" alt="Logo" style="max-height:56px;max-width:160px;object-fit:contain" class="border rounded p-1 bg-white" />
+            }
+            else { <span class="text-muted small">Chưa có logo — đang dùng biểu tượng mặc định.</span> }
+            <form method="post" asp-page-handler="Logo" enctype="multipart/form-data" class="d-flex gap-2 ms-auto">
+                <input class="form-control form-control-sm" type="file" name="logo" accept=".png,.jpg,.jpeg,.webp,.gif" required />
+                <button class="btn btn-sm btn-outline-primary text-nowrap">Tải logo</button>
+            </form>
+            @if (t.LogoKey is not null)
+            {
+                <form method="post" asp-page-handler="RemoveLogo" onsubmit="return confirm('Xoá logo?')"><button class="btn btn-sm btn-outline-danger" title="Xoá logo"><i class="bi bi-trash"></i></button></form>
+            }
+        </div>
+        <div class="form-text">PNG, JPG, WebP hoặc GIF, tối đa 1 MB. Nên dùng ảnh nền trong suốt, tỉ lệ ngang. Logo hiện ở menu, trang đăng nhập (tên miền riêng).</div>
     </div></div></div>
     <div class="col-xl-6"><div class="card"><div class="card-header">Điểm thưởng, chứng chỉ, nhắc nhở</div><div class="card-body">
         <form method="post" asp-page-handler="Settings" class="row g-3">
