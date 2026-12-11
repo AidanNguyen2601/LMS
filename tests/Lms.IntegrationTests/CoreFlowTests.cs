@@ -151,3 +151,23 @@ public class AssignmentTests(LmsFixture f)
         Assert.All(report.Rows, r => Assert.Equal("An toàn thông tin bắt buộc 2026", r.AssignmentTitle));
     }
 }
+
+[Collection(DbCollection.Name)]
+public class HistoryReportTests(LmsFixture f)
+{
+    [Fact]
+    public async Task CurrentPeriod_MatchesLiveComplianceReport()
+    {
+        await using var s = f.Scope();
+        var reports = s.ServiceProvider.GetRequiredService<ComplianceReportService>();
+        var tz = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+        var history = await reports.HistoryAsync(new ComplianceFilter(null, null), PeriodKind.Month, 12, tz);
+        Assert.Equal(12, history.Count);
+        var live = await reports.BuildAsync(new ComplianceFilter(null, null));
+        var current = history[^1];
+        Assert.Equal(live.Totals.Total, current.Total);
+        Assert.Equal(live.Totals.Overdue, current.Overdue);
+        Assert.Equal(live.Totals.Rate, current.Rate);
+        Assert.Equal(0, history[0].Total); // 11 tháng trước chưa có lượt giao nào (dữ liệu demo vừa tạo)
+    }
+}

@@ -117,3 +117,62 @@ public class ComplianceCalculatorTests
         Assert.Equal(100m, ComplianceCalculator.Rate([]));
     }
 }
+
+public class ComplianceHistoryTests
+{
+    private static readonly TimeZoneInfo Vn = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+    private static DateTime U(int y, int m, int d, int h = 0) => new(y, m, d, h, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void Periods_Monthly_UseTenantLocalBoundaries()
+    {
+        var now = U(2026, 12, 11, 5);
+        var p = ComplianceHistory.Periods(PeriodKind.Month, 3, now, Vn);
+        Assert.Equal(["10/2026", "11/2026", "12/2026"], p.Select(x => x.Label));
+        // 01/12/2026 00:00 giờ VN = 30/11/2026 17:00 UTC
+        Assert.Equal(U(2026, 11, 30, 17), p[2].StartUtc);
+        Assert.Equal(U(2026, 11, 30, 17).AddTicks(-1), p[1].EndUtc);
+    }
+
+    [Fact]
+    public void Periods_Quarterly_CrossYear()
+    {
+        var p = ComplianceHistory.Periods(PeriodKind.Quarter, 3, U(2026, 2, 1), Vn);
+        Assert.Equal(["Q3/2025", "Q4/2025", "Q1/2026"], p.Select(x => x.Label));
+    }
+
+    [Fact]
+    public void Compute_ReconstructsStateAtPeriodEnd()
+    {
+        var oct = new ReportPeriod("10/2026", U(2026, 10, 1), U(2026, 10, 31, 23));
+        var now = U(2026, 12, 11);
+        HistoricalTarget[] targets =
+        [
+            new(U(2026, 9, 1), U(2026, 10, 15), U(2026, 10, 10), false),  // xong đúng hạn trong kỳ
+            new(U(2026, 9, 1), U(2026, 10, 15), U(2026, 11, 5), false),   // cuối T10 đang quá hạn (xong sau đó)
+            new(U(2026, 9, 1), U(2026, 11, 30), null, false),             // còn hạn
+            new(U(2026, 9, 1), U(2026, 9, 20), U(2026, 9, 25), false),    // xong trễ (trước kỳ)
+            new(U(2026, 9, 1), U(2026, 10, 15), null, true),              // miễn
+            new(U(2026, 11, 2), U(2026, 12, 1), null, false),             // giao sau kỳ → không tính
+        ];
+        var s = ComplianceHistory.Compute(oct, targets, now);
+        Assert.Equal(5, s.Total);
+        Assert.Equal(1, s.CompletedOnTime);
+        Assert.Equal(1, s.CompletedLate);
+        Assert.Equal(1, s.Overdue);
+        Assert.Equal(1, s.Pending);
+        Assert.Equal(1, s.Exempt);
+        Assert.Equal(50m, s.Rate);              // 2 xong / 4 (trừ miễn)
+        Assert.Equal(1, s.CompletedInPeriod);
+        Assert.Equal(1, s.BecameOverdueInPeriod);
+    }
+
+    [Fact]
+    public void Compute_CurrentPeriod_UsesNowNotPeriodEnd()
+    {
+        var dec = new ReportPeriod("12/2026", U(2026, 12, 1), U(2026, 12, 31, 23));
+        var s = ComplianceHistory.Compute(dec, [new(U(2026, 11, 1), U(2026, 12, 20), null, false)], U(2026, 12, 11));
+        Assert.Equal(0, s.Overdue);
+        Assert.Equal(1, s.Pending);
+    }
+}

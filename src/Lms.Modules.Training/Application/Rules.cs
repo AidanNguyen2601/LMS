@@ -128,3 +128,68 @@ public static class ComplianceCalculator
         return Math.Round(done * 100m / list.Count, 1);
     }
 }
+
+public enum PeriodKind { Month = 1, Quarter = 2 }
+
+public sealed record ReportPeriod(string Label, DateTime StartUtc, DateTime EndUtc);
+
+/// <summary>Dữ liệu tối thiểu của một lượt giao để tính trạng thái tại một thời điểm trong quá khứ.</summary>
+public sealed record HistoricalTarget(DateTime AssignedAt, DateTime? DueAt, DateTime? CompletedAt, bool Exempt);
+
+public sealed record PeriodStat(ReportPeriod Period, int Total, int CompletedOnTime, int CompletedLate, int Overdue, int Pending, int Exempt, decimal Rate,
+    int CompletedInPeriod, int BecameOverdueInPeriod);
+
+/// <summary>
+/// Báo cáo tuân thủ theo kỳ: tính lại trạng thái tại thời điểm cuối mỗi kỳ (tháng/quý) từ ngày giao, hạn, ngày hoàn thành.
+/// Lượt giao chưa tồn tại ở thời điểm đó không tính. Giới hạn: đào tạo lại định kỳ chỉ còn chu kỳ hiện tại (chu kỳ cũ lưu ở bảng điểm).
+/// </summary>
+public static class ComplianceHistory
+{
+    /// <summary>N kỳ gần nhất (tính cả kỳ đang diễn ra), ranh giới kỳ theo giờ địa phương của doanh nghiệp.</summary>
+    public static List<ReportPeriod> Periods(PeriodKind kind, int count, DateTime nowUtc, TimeZoneInfo tz)
+    {
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc), tz);
+        var months = kind == PeriodKind.Quarter ? 3 : 1;
+        var start = new DateTime(local.Year, kind == PeriodKind.Quarter ? (local.Month - 1) / 3 * 3 + 1 : local.Month, 1);
+        var list = new List<ReportPeriod>();
+        for (var i = 0; i < Math.Clamp(count, 1, 60); i++)
+        {
+            var s = start.AddMonths(-months * i);
+            var e = s.AddMonths(months);
+            var label = kind == PeriodKind.Quarter ? $"Q{(s.Month - 1) / 3 + 1}/{s.Year}" : $"{s:MM/yyyy}";
+            list.Add(new ReportPeriod(label, ToUtc(s, tz), ToUtc(e, tz).AddTicks(-1)));
+        }
+        list.Reverse();
+        return list;
+    }
+
+    private static DateTime ToUtc(DateTime local, TimeZoneInfo tz) => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), tz);
+
+    /// <summary>Thống kê tại cuối kỳ. Kỳ đang diễn ra: tính tới thời điểm hiện tại.</summary>
+    public static PeriodStat Compute(ReportPeriod period, IEnumerable<HistoricalTarget> targets, DateTime nowUtc)
+    {
+        var asOf = period.EndUtc < nowUtc ? period.EndUtc : nowUtc;
+        int total = 0, onTime = 0, late = 0, overdue = 0, pending = 0, exempt = 0, completedIn = 0, overdueIn = 0;
+        foreach (var t in targets)
+        {
+            if (t.AssignedAt > asOf) continue;
+            total++;
+            var done = t.CompletedAt is { } c && c <= asOf;
+            if (t.CompletedAt is { } ci && ci >= period.StartUtc && ci <= asOf) completedIn++;
+            if (t.Exempt && !done) { exempt++; continue; }
+            if (done)
+            {
+                if (t.DueAt is { } d && t.CompletedAt > d) late++; else onTime++;
+            }
+            else if (t.DueAt is { } due && due < asOf)
+            {
+                overdue++;
+                if (due >= period.StartUtc) overdueIn++;
+            }
+            else pending++;
+        }
+        var counted = total - exempt;
+        var rate = counted == 0 ? 100 : Math.Round((onTime + late) * 100m / counted, 1);
+        return new PeriodStat(period, total, onTime, late, overdue, pending, exempt, rate, completedIn, overdueIn);
+    }
+}

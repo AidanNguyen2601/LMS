@@ -18,7 +18,7 @@ public sealed record ComplianceReport(ComplianceGroup Totals, IReadOnlyList<Comp
 public sealed record CourseStat(Guid CourseId, string Code, string Title, int Enrolled, int InProgress, int Completed, decimal CompletionRate, int AvgProgress);
 
 /// <summary>Báo cáo tuân thủ đào tạo theo phòng ban/đợt giao, báo cáo nhóm cho quản lý, thống kê khoá học.</summary>
-public sealed class ComplianceReportService(DbContext db, AssignmentService assignments, UserDirectory directory)
+public sealed class ComplianceReportService(DbContext db, AssignmentService assignments, UserDirectory directory, IClock clock)
 {
     public async Task<ComplianceReport> BuildAsync(ComplianceFilter filter, CancellationToken ct = default)
     {
@@ -45,6 +45,27 @@ public sealed class ComplianceReportService(DbContext db, AssignmentService assi
             rows.GroupBy(r => r.Department ?? "(Chưa có phòng ban)").Select(g => Group(g.Key, g)).OrderBy(g => g.Rate).ToList(),
             result.GroupBy(r => r.AssignmentTitle).Select(g => Group(g.Key, g.Select(x => x.Target))).OrderBy(g => g.Rate).ToList(),
             result);
+    }
+
+    /// <summary>Tuân thủ theo kỳ (tháng/quý) — trạng thái tại cuối mỗi kỳ, cùng bộ lọc với báo cáo tuân thủ.</summary>
+    public async Task<List<PeriodStat>> HistoryAsync(ComplianceFilter filter, PeriodKind kind, int count, TimeZoneInfo tz, CancellationToken ct = default)
+    {
+        var aq = db.Set<TrainingAssignment>().AsNoTracking().Where(a => a.Status != AssignmentStatus.Archived);
+        if (filter.MandatoryOnly) aq = aq.Where(a => a.IsMandatory);
+        if (filter.AssignmentId is { } aid) aq = aq.Where(a => a.Id == aid);
+        var ids = await aq.Select(a => a.Id).ToListAsync(ct);
+        var tq = db.Set<AssignmentTarget>().AsNoTracking().Where(t => ids.Contains(t.AssignmentId));
+        if (filter.UserIds is { } uids) { var list = uids.ToList(); tq = tq.Where(t => list.Contains(t.UserId)); }
+        var targets = await tq.Select(t => new { t.UserId, t.AssignedAt, t.DueAt, t.CompletedAt, t.Status }).ToListAsync(ct);
+        if (filter.DepartmentId is { } dep)
+        {
+            var parents = await directory.GetDepartmentParentsAsync(ct);
+            var users = (await directory.GetManyAsync(targets.Select(t => t.UserId).Distinct(), ct)).ToDictionary(u => u.Id);
+            targets = targets.Where(t => users.GetValueOrDefault(t.UserId)?.DepartmentId is { } d && AudienceResolver.InDepartment(d, dep, true, parents)).ToList();
+        }
+        var history = targets.Select(t => new HistoricalTarget(t.AssignedAt, t.DueAt, t.Status == TargetStatus.Completed ? t.CompletedAt : null, t.Status == TargetStatus.Exempt)).ToList();
+        var now = clock.UtcNow;
+        return ComplianceHistory.Periods(kind, count, now, tz).Select(p => ComplianceHistory.Compute(p, history, now)).ToList();
     }
 
     public async Task<ComplianceReport> TeamAsync(Guid managerId, CancellationToken ct = default)

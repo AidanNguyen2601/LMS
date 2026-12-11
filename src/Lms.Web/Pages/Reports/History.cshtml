@@ -1,0 +1,47 @@
+@page
+@model HistoryModel
+@{ ViewData["Title"] = "Tuân thủ theo kỳ"; }
+<div class="lms-page-header"><div><h1>Tuân thủ theo kỳ</h1><p class="text-muted mb-0">Tình trạng đào tạo bắt buộc tại cuối mỗi tháng/quý — dùng cho báo cáo định kỳ, so sánh xu hướng</p></div>
+    <partial name="_ExportMenu" model="@(new[] { "xlsx", "pdf" })" /></div>
+<form method="get" class="row g-2 mb-4">
+    <div class="col-md-4"><select class="form-select" name="assignmentId"><option value="">Mọi đợt giao bắt buộc</option>
+        @foreach (var a in Model.Assignments) { <option value="@a.Id" selected="@(a.Id == Model.AssignmentId)">@a.Title</option> }</select></div>
+    <div class="col-md-3"><select class="form-select" name="departmentId"><option value="">Mọi phòng ban</option>
+        @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.DepartmentId)">@d.Name</option> }</select></div>
+    <div class="col-md-2"><select class="form-select" name="kind">
+        <option value="Month" selected="@(Model.Kind == PeriodKind.Month)">Theo tháng</option>
+        <option value="Quarter" selected="@(Model.Kind == PeriodKind.Quarter)">Theo quý</option></select></div>
+    <div class="col-md-1"><select class="form-select" name="count" title="Số kỳ">
+        @foreach (var n in new[] { 6, 12, 24 }) { <option value="@n" selected="@(n == Model.Count)">@n</option> }</select></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Xem</button></div>
+</form>
+<div class="card mb-4"><div class="card-header">Tỷ lệ tuân thủ và số lượt quá hạn cuối kỳ</div><div class="card-body"><canvas id="trend" height="110"></canvas></div></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Kỳ</th><th class="text-end">Lượt được giao</th><th class="text-end">Đúng hạn</th><th class="text-end">Trễ hạn</th><th class="text-end">Quá hạn</th>
+        <th class="text-end">Chưa xong, còn hạn</th><th class="text-end">Miễn</th><th class="text-end">Hoàn thành trong kỳ</th><th class="text-end">Tuân thủ</th></tr></thead>
+    <tbody>
+    @foreach (var p in Model.Items)
+    {
+        <tr><td class="fw-medium">@p.Period.Label</td><td class="text-end">@p.Total</td><td class="text-end">@p.CompletedOnTime</td><td class="text-end">@p.CompletedLate</td>
+            <td class="text-end text-danger">@p.Overdue</td><td class="text-end">@p.Pending</td><td class="text-end">@p.Exempt</td><td class="text-end">@p.CompletedInPeriod</td>
+            <td class="text-end"><span class="badge text-bg-@(p.Rate >= 90 ? "success" : p.Rate >= 70 ? "warning" : "danger")">@p.Rate.ToString("0.#")%</span></td></tr>
+    }
+    </tbody>
+</table></div></div>
+<p class="small text-muted mt-2">Số liệu tính lại tại thời điểm cuối kỳ (kỳ hiện tại: tới hôm nay) từ ngày giao, hạn và ngày hoàn thành.
+    Với đợt có đào tạo lại định kỳ, chỉ chu kỳ hiện tại được tính; lịch sử các chu kỳ trước xem ở bảng điểm của từng nhân viên.</p>
+@section Scripts {
+<script src="~/lib/chartjs/chart.umd.min.js"></script>
+<script>
+(function () {
+    const d = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Items.Select(p => new { p.Period.Label, p.Rate, p.Overdue })));
+    new Chart(document.getElementById('trend'), {
+        data: { labels: d.map(x => x.Label), datasets: [
+            { type: 'line', label: 'Tuân thủ (%)', data: d.map(x => x.Rate), borderColor: '#2f9e44', backgroundColor: '#2f9e44', yAxisID: 'y', tension: .25 },
+            { type: 'bar', label: 'Quá hạn (lượt)', data: d.map(x => x.Overdue), backgroundColor: '#ffa8a8', yAxisID: 'y1' } ] },
+        options: { responsive: true, scales: { y: { min: 0, max: 100, position: 'left', ticks: { callback: v => v + '%' } },
+            y1: { min: 0, position: 'right', grid: { drawOnChartArea: false }, ticks: { precision: 0 } } }, plugins: { legend: { position: 'bottom' } } }
+    });
+})();
+</script>
+}

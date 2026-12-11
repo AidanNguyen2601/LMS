@@ -55,6 +55,23 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
             ], Accent));
     }
 
+    // ---------- Tuân thủ theo kỳ ----------
+    private static readonly string[] HistoryHeaders =
+        ["Kỳ", "Lượt được giao", "Đúng hạn", "Trễ hạn", "Quá hạn", "Chưa xong, còn hạn", "Miễn", "Hoàn thành trong kỳ", "Quá hạn mới trong kỳ", "Tuân thủ %"];
+
+    public byte[] HistoryXlsx(IEnumerable<PeriodStat> items) => XlsxWorkbook.Single("Tuân thủ theo kỳ", HistoryHeaders,
+        items.Select(p => new object?[] { p.Period.Label, p.Total, p.CompletedOnTime, p.CompletedLate, p.Overdue, p.Pending, p.Exempt, p.CompletedInPeriod, p.BecameOverdueInPeriod, p.Rate }));
+
+    public byte[] HistoryPdf(IReadOnlyList<PeriodStat> items, string? filterText) => pdf.Render(new PdfReport("Tuân thủ đào tạo theo kỳ", Subtitle(filterText),
+        items.Count == 0 ? [] : [$"Kỳ gần nhất ({items[^1].Period.Label}): tuân thủ {Pct(items[^1].Rate)}, quá hạn {items[^1].Overdue} lượt  ·  Kỳ đầu ({items[0].Period.Label}): {Pct(items[0].Rate)}"],
+        [
+            new PdfTable(null,
+                [new("Kỳ", 1), new("Được giao", 1, true), new("Đúng hạn", 1, true), new("Trễ hạn", 1, true), new("Quá hạn", 1, true), new("Chưa xong, còn hạn", 1.3, true),
+                 new("Miễn", 0.7, true), new("Hoàn thành trong kỳ", 1.3, true), new("Quá hạn mới", 1, true), new("Tuân thủ", 1, true)],
+                items.Select(p => (IReadOnlyList<string>)[p.Period.Label, N(p.Total), N(p.CompletedOnTime), N(p.CompletedLate), N(p.Overdue), N(p.Pending), N(p.Exempt),
+                    N(p.CompletedInPeriod), N(p.BecameOverdueInPeriod), Pct(p.Rate)]).ToList()),
+        ], Accent));
+
     // ---------- Thống kê khoá học ----------
     private static readonly string[] CourseHeaders = ["Mã", "Khoá học", "Ghi danh", "Đang học", "Hoàn thành", "Tỷ lệ hoàn thành %", "Tiến độ TB %"];
 
