@@ -122,7 +122,34 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 7. Tải một gói SCORM mẫu (VD từ scorm.com/scorm-explained/technical-scorm/golf-examples) → Gói SCORM/xAPI → tạo bài loại SCORM → học viên học hết → bài tự hoàn thành.
 8. `admin@lms.local` (mã `system`) → Doanh nghiệp (nền tảng) → tạo doanh nghiệp mới → đăng nhập bằng mã mới, dữ liệu trống và tách biệt.
 
-## 7. Xử lý sự cố
+## 7. Sao lưu & khôi phục
+
+Service `backup` trong docker-compose tự chạy `pg_dump` khi khởi động và sau đó **mỗi 24 giờ**, lưu vào thư mục `backups/` của dự án (đã nằm trong `.gitignore`), tự xoá bản cũ hơn 14 ngày. Xem nhật ký: `docker compose logs backup`.
+
+| Biến trong `.env` | Mặc định | Ý nghĩa |
+|---|---|---|
+| `BACKUP_INTERVAL_HOURS` | 24 | Chu kỳ sao lưu (giờ) |
+| `BACKUP_KEEP_DAYS` | 14 | Giữ bản sao lưu trong bao nhiêu ngày |
+| `BACKUP_FILES` | false | `true` = nén thêm file bài giảng (video, tài liệu, SCORM) thành `files-*.tar.gz` — có thể rất lớn |
+| `BACKUP_DIR` | ./backups | Thư mục lưu trên máy (nên trỏ sang ổ khác / thư mục đồng bộ OneDrive, NAS) |
+
+**Sao lưu ngay** (ngoài lịch): `docker compose restart backup`.
+
+**Khôi phục** (ghi đè dữ liệu hiện tại — chỉ làm khi chắc chắn, nên sao lưu bản hiện tại trước):
+
+```bash
+docker compose stop web backup
+docker cp backups/lms-20261211-124937.dump lms-db:/tmp/restore.dump      # chạy được cả PowerShell lẫn bash
+docker exec lms-db pg_restore -U lms -d lms --clean --if-exists --no-owner /tmp/restore.dump
+docker exec lms-db rm /tmp/restore.dump
+docker compose up -d
+```
+
+Thử bản sao lưu có dùng được không (không ảnh hưởng dữ liệu thật): `docker exec lms-db createdb -U lms lms_test` → `docker cp` như trên → `docker exec lms-db pg_restore -U lms -d lms_test --no-owner /tmp/restore.dump` → kiểm tra → `docker exec lms-db dropdb -U lms lms_test`.
+
+> Bản sao lưu chứa dữ liệu nhân sự: lưu ở nơi an toàn, không đưa lên Git/kho công khai. Nên chép định kỳ ra máy/ổ khác (quy tắc 3-2-1).
+
+## 8. Xử lý sự cố
 
 | Hiện tượng | Cách xử lý |
 |---|---|
@@ -134,7 +161,7 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 | Chứng chỉ PDF lỗi font | Docker đã cài DejaVu; chạy Windows không Docker dùng Arial; hoặc cấu hình `Certificates:FontRegular/FontBold` |
 | Sau khi thêm migration báo bảng đã tồn tại | Database cũ tạo bằng EnsureCreated → xoá volume `lms_pgdata` một lần (mất dữ liệu demo) |
 
-## 8. Tài liệu
+## 9. Tài liệu
 
 - `CLAUDE.md` — quy tắc cho Claude Code
 - `docs/ARCHITECTURE.md` — kiến trúc, module, luồng sự kiện, bảo mật, multi-tenant

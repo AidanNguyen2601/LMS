@@ -16,3 +16,6 @@ publish/
 # OS
 .DS_Store
 Thumbs.db
+
+# Bản sao lưu database (docker compose service "backup")
+backups/
