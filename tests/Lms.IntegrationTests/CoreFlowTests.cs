@@ -277,3 +277,23 @@ public class PathRecurrenceTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class RichTextLessonTests(LmsFixture f)
+{
+    [Fact]
+    public async Task SavingLesson_SanitizesHtml()
+    {
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var lesson = await db.Set<Lesson>().AsNoTracking().FirstAsync(l => l.Type == LessonType.Text);
+        await s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.CourseAdminService>().SaveLessonAsync(lesson.CourseId, lesson.Id,
+            new Lms.Modules.Learning.Application.LessonInput
+            {
+                SectionId = lesson.SectionId, Title = lesson.Title, Type = LessonType.Text, DurationMinutes = lesson.DurationMinutes,
+                Body = "<h2>Tiêu đề</h2><p onmouseover=\"steal()\">Nội dung <strong>đậm</strong><script>alert(1)</script></p>",
+            });
+        var saved = await db.Set<Lesson>().AsNoTracking().SingleAsync(l => l.Id == lesson.Id);
+        Assert.Equal("<h2>Tiêu đề</h2><p>Nội dung <strong>đậm</strong></p>", saved.Body);
+    }
+}

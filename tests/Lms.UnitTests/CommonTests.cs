@@ -167,3 +167,43 @@ public class EmailTemplateTests
     public void Layout_RejectsUnsafeColor() =>
         Assert.DoesNotContain("javascript", EmailTemplates.Layout("Org", "javascript:alert(1)", null, "", "", "https://x", ""));
 }
+
+public class RichTextTests
+{
+    private static readonly Lms.Infrastructure.Security.HtmlContentSanitizer S = new();
+
+    [Theory]
+    [InlineData("<p>a<script>alert(1)</script></p>", "<p>a</p>")]
+    [InlineData("<p onclick=\"x()\">a</p>", "<p>a</p>")]
+    [InlineData("<a href=\"javascript:alert(1)\">x</a>", "<a>x</a>")]
+    [InlineData("<iframe src=\"https://evil\"></iframe><p>ok</p>", "<p>ok</p>")]
+    [InlineData("<p style=\"position:fixed\" class=\"x\">a</p>", "<p>a</p>")]
+    [InlineData("<img src=\"x\" onerror=\"alert(1)\">", "<img src=\"x\">")]
+    public void Sanitizer_RemovesDangerousContent(string input, string expected) => Assert.Equal(expected, S.Sanitize(input));
+
+    [Fact]
+    public void Sanitizer_KeepsFormatting_AndHardensBlankLinks()
+    {
+        var html = S.Sanitize("<h2>T</h2><p><strong>b</strong> <em>i</em> <a href=\"https://x.vn\" target=\"_blank\">l</a></p><ul><li>1</li></ul>");
+        Assert.Contains("<h2>T</h2>", html);
+        Assert.Contains("<strong>b</strong>", html);
+        Assert.Contains("rel=\"noopener noreferrer\"", html);
+        Assert.Contains("<ul><li>1</li></ul>", html);
+    }
+
+    [Fact]
+    public void Clean_ConvertsLegacyPlainText_AndEncodes() =>
+        Assert.Equal("<p>Nếu 1 &lt; 2 &amp; 3<br>Dòng 2</p><p>Đoạn 2</p>", Lms.SharedKernel.Text.RichText.Clean("Nếu 1 < 2 & 3\nDòng 2\n\nĐoạn 2", S));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData("<p><br></p>")]
+    public void Clean_EmptyContent_IsNull(string? input) => Assert.Null(Lms.SharedKernel.Text.RichText.Clean(input, S));
+
+    [Fact]
+    public void IsHtml_DetectsTags() => Assert.True(Lms.SharedKernel.Text.RichText.IsHtml("x <p>y</p>"));
+
+    [Fact]
+    public void IsHtml_PlainComparisonIsNotHtml() => Assert.False(Lms.SharedKernel.Text.RichText.IsHtml("a < b và c > d"));
+}

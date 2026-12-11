@@ -1,4 +1,5 @@
 @page
+@inject IHtmlSanitizer Sanitizer
 @model LessonModel
 @inject TenantTime Time
 @{
@@ -41,7 +42,7 @@
                 <a class="btn btn-outline-primary mb-3" href="/files/lesson/@l.Id?download=true"><i class="bi bi-download me-1"></i>Tải tài liệu @l.FileName</a>
                 break;
             case LessonType.Text:
-                <div class="card mb-3"><div class="card-body lms-prose">@l.Body</div></div>
+                <div class="card mb-3"><div class="card-body lms-rich">@Html.Raw(Lms.SharedKernel.Text.RichText.ToSafeHtml(l.Body, Sanitizer))</div></div>
                 break;
             case LessonType.ExternalLink:
                 <div class="card mb-3"><div class="card-body">

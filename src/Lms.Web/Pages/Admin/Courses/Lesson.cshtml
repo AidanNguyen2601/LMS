@@ -18,8 +18,8 @@
                 <div class="form-check"><input class="form-check-input" asp-for="Input.IsRequired" /><label class="form-check-label" asp-for="Input.IsRequired">Bắt buộc</label></div>
                 <div class="form-check"><input class="form-check-input" asp-for="Input.IsPreview" /><label class="form-check-label" asp-for="Input.IsPreview">Cho xem thử</label></div>
             </div>
-            <div class="col-12" data-for="Text Document ExternalLink Video Package Exam LiveSession"><label class="form-label">Nội dung / ghi chú</label><textarea class="form-control" asp-for="Input.Body" rows="8"></textarea>
-                <div class="form-text">Bài đọc hiển thị nguyên văn, giữ xuống dòng.</div></div>
+            <div class="col-12" data-for="Text Document ExternalLink Video Package Exam LiveSession"><label class="form-label">Nội dung / ghi chú</label><textarea class="form-control" asp-for="Input.Body" rows="10" data-rich-editor></textarea>
+                <div class="form-text">Định dạng bằng thanh công cụ. Dán từ Word/web sẽ chỉ giữ chữ (định dạng lại sau khi dán).</div></div>
             <div class="col-md-8" data-for="Video"><label class="form-label">Link video (mp4, YouTube, Vimeo)</label><input class="form-control" asp-for="Input.MediaUrl" placeholder="https://..." />
                 <div class="form-text">Hoặc tải file video ở khung bên phải. YouTube/Vimeo không đo được % xem — đặt "Xem tối thiểu" = 0 để học viên tự đánh dấu hoàn thành.</div></div>
             <div class="col-md-4" data-for="Video"><label class="form-label">Xem tối thiểu (%)</label><input class="form-control" asp-for="Input.MinWatchPercent" type="number" min="0" max="100" /></div>
@@ -48,6 +48,7 @@
     </div>
 </div>
 @section Scripts {
+<script src="~/js/editor.js" asp-append-version="true"></script>
 <script>
 (function () {
     const sel = document.getElementById('lessonType');

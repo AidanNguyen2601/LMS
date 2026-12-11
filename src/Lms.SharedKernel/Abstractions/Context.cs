@@ -92,3 +92,9 @@ public interface IReportPdfRenderer
 
 /// <summary>Dữ liệu cho mẫu email tuỳ biến (xem EmailKinds). Values: giá trị các biến riêng của loại email.</summary>
 public sealed record EmailTemplateData(string Kind, IReadOnlyDictionary<string, string?> Values);
+
+/// <summary>Lọc HTML do người dùng soạn (trình soạn thảo): chỉ giữ thẻ/thuộc tính an toàn, bỏ script, sự kiện, javascript: URL.</summary>
+public interface IHtmlSanitizer
+{
+    string Sanitize(string html);
+}

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Lms.Modules.Learning.Application;
 
 /// <summary>Soạn khoá học: thông tin, chương, bài giảng, xuất bản; danh mục khoá học.</summary>
-public sealed class CourseAdminService(DbContext db, IFileStorage storage, IClock clock, ICurrentUser user)
+public sealed class CourseAdminService(DbContext db, IFileStorage storage, IClock clock, ICurrentUser user, IHtmlSanitizer sanitizer)
 {
     public const long MaxUploadBytes = 2L * 1024 * 1024 * 1024; // 2 GB / file
     private static readonly HashSet<string> AllowedExtensions =
@@ -85,7 +85,7 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
             db.Add(course);
         }
         course.Code = code; course.Title = input.Title.Trim(); course.Slug = TextUtil.Slugify(input.Title);
-        course.Summary = input.Summary; course.Description = input.Description; course.CategoryId = input.CategoryId;
+        course.Summary = input.Summary; course.Description = RichText.Clean(input.Description, sanitizer); course.CategoryId = input.CategoryId;
         course.Level = input.Level; course.EstimatedMinutes = Math.Max(0, input.EstimatedMinutes); course.Visibility = input.Visibility;
         course.SelfEnrollAllowed = input.SelfEnrollAllowed; course.SequentialLessons = input.SequentialLessons;
         course.CertificateEnabled = input.CertificateEnabled; course.CertificateValidityMonths = input.CertificateValidityMonths; course.Tags = input.Tags;
@@ -223,7 +223,7 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
             course.Lessons.Add(lesson);
         }
         lesson.SectionId = input.SectionId; lesson.Title = input.Title.Trim(); lesson.Type = input.Type; lesson.DurationMinutes = Math.Max(0, input.DurationMinutes);
-        lesson.IsRequired = input.IsRequired; lesson.IsPreview = input.IsPreview; lesson.Body = input.Body; lesson.MediaUrl = input.MediaUrl?.Trim();
+        lesson.IsRequired = input.IsRequired; lesson.IsPreview = input.IsPreview; lesson.Body = RichText.Clean(input.Body, sanitizer); lesson.MediaUrl = input.MediaUrl?.Trim();
         lesson.ExternalUrl = input.ExternalUrl?.Trim(); lesson.PackageId = input.PackageId; lesson.ExamId = input.ExamId; lesson.SessionId = input.SessionId;
         lesson.MinWatchPercent = input.MinWatchPercent;
         await db.SaveChangesAsync(ct);

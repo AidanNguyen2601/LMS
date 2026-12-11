@@ -1,4 +1,5 @@
 @page
+@inject IHtmlSanitizer Sanitizer
 @model CourseModel
 @inject TenantTime Time
 @{
@@ -20,7 +21,7 @@
             @if (d.Course.CertificateEnabled) { <span><i class="bi bi-award me-1"></i>Có chứng chỉ@(d.Course.CertificateValidityMonths is { } m ? $" (hiệu lực {m} tháng)" : "")</span> }
             @if (d.Course.SequentialLessons) { <span><i class="bi bi-sort-numeric-down me-1"></i>Học tuần tự</span> }
         </div>
-        @if (!string.IsNullOrWhiteSpace(d.Course.Description)) { <div class="card mb-4"><div class="card-body lms-prose">@d.Course.Description</div></div> }
+        @if (!string.IsNullOrWhiteSpace(d.Course.Description)) { <div class="card mb-4"><div class="card-body lms-rich">@Html.Raw(Lms.SharedKernel.Text.RichText.ToSafeHtml(d.Course.Description, Sanitizer))</div></div> }
         <h2 class="h5 mb-3">Nội dung khoá học</h2>
         <div class="accordion" id="outline">
             @foreach (var (s, i) in d.Sections.Select((s, i) => (s, i)))

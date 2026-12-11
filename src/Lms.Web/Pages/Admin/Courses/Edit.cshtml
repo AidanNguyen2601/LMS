@@ -34,7 +34,7 @@
                 <div class="col-md-4"><label class="form-label">Mã *</label><input class="form-control text-uppercase" asp-for="Input.Code" required maxlength="50" /></div>
                 <div class="col-md-8"><label class="form-label">Tên khoá học *</label><input class="form-control" asp-for="Input.Title" required maxlength="300" /></div>
                 <div class="col-12"><label class="form-label">Tóm tắt</label><input class="form-control" asp-for="Input.Summary" maxlength="1000" /></div>
-                <div class="col-12"><label class="form-label">Mô tả</label><textarea class="form-control" asp-for="Input.Description" rows="4"></textarea></div>
+                <div class="col-12"><label class="form-label">Mô tả</label><textarea class="form-control" asp-for="Input.Description" rows="6" data-rich-editor></textarea></div>
                 <div class="col-md-6"><label class="form-label">Danh mục</label><select class="form-select" name="Input.CategoryId"><option value="">(Không)</option>
                     @foreach (var cat in Model.Categories) { <option value="@cat.Id" selected="@(cat.Id == Model.Input.CategoryId)">@cat.Name</option> }</select></div>
                 <div class="col-md-3"><label class="form-label">Trình độ</label><select class="form-select" name="Input.Level">
@@ -114,3 +114,6 @@
         </div>
     }
 </div>
+@section Scripts {
+<script src="~/js/editor.js" asp-append-version="true"></script>
+}

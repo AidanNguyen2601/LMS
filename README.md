@@ -111,6 +111,8 @@ GET  /api/v1/admin/reports/compliance?format=csv|xlsx   (quyền reports.view)
 ```
 Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `docs/ARCHITECTURE.md`.
 
+> Nội dung bài đọc (`body`) và mô tả khoá học (`description`) là **HTML đã lọc an toàn** (soạn bằng trình soạn thảo); dữ liệu cũ dạng văn bản thuần vẫn có thể xuất hiện — app hiển thị bằng WebView/HTML renderer, coi chuỗi không có thẻ HTML là văn bản thuần. `GET /courses/{id}` có thêm `pathLock` (lý do khoá theo lộ trình tuần tự, null = được học).
+
 ## 6. Kiểm thử thủ công (sau khi build thật)
 
 1. `admin@demo.vn`: Khoá học → mở AT-01 → xem chương/bài; tạo khoá mới, thêm bài video/tài liệu, xuất bản.
