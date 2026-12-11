@@ -38,10 +38,10 @@ public sealed class LearnerService(DbContext db)
         if (course is null) return null;
         var enrollment = await db.Set<Enrollment>().AsNoTracking().FirstOrDefaultAsync(e => e.CourseId == courseId && e.UserId == userId, ct);
         var progress = enrollment is null ? [] : await db.Set<LessonProgress>().AsNoTracking().Where(p => p.EnrollmentId == enrollment.Id).ToListAsync(ct);
-        return BuildDetail(course, enrollment, progress, canManage);
+        return BuildDetail(course, enrollment, progress, canManage, canManage ? null : await PathLockAsync(userId, courseId, ct));
     }
 
-    internal static CourseDetail BuildDetail(Course course, Enrollment? enrollment, IReadOnlyList<LessonProgress> progress, bool canManage)
+    internal static CourseDetail BuildDetail(Course course, Enrollment? enrollment, IReadOnlyList<LessonProgress> progress, bool canManage, string? pathLock = null)
     {
         var sections = course.Sections.OrderBy(s => s.SortOrder).ToList();
         var ordered = sections.SelectMany(s => course.Lessons.Where(l => l.SectionId == s.Id).OrderBy(l => l.SortOrder)).ToList();
@@ -51,7 +51,7 @@ public sealed class LearnerService(DbContext db)
         var outline = sections.Select(s => new OutlineSection(s.Id, s.Title, ordered.Where(l => l.SectionId == s.Id).Select(l =>
         {
             byLesson.TryGetValue(l.Id, out var p);
-            var unlocked = canManage || (enrollment is not null && ProgressCalculator.IsUnlocked(refs, completed, l.Id, course.SequentialLessons)) || l.IsPreview;
+            var unlocked = canManage || (enrollment is not null && pathLock is null && ProgressCalculator.IsUnlocked(refs, completed, l.Id, course.SequentialLessons)) || l.IsPreview;
             return new OutlineLesson(l.Id, l.Title, l.Type, l.DurationMinutes, l.IsRequired, l.IsPreview, p?.Status ?? EnrollmentStatus.NotStarted, p?.ProgressPercent ?? 0, unlocked);
         }).ToList())).ToList();
         var published = course.Status == CourseStatus.Published;
@@ -59,8 +59,56 @@ public sealed class LearnerService(DbContext db)
         var canEnroll = enrollment is null && published && course.Visibility == CourseVisibility.Catalog && course.SelfEnrollAllowed;
         // Lesson.SectionId của bài không thuộc chương nào (dữ liệu lỗi) không hiển thị
         course.Lessons = ordered;
-        return new CourseDetail(course, course.Category?.Name, outline, enrollment, canEnroll, canView, ordered.Count, ordered.Sum(l => l.DurationMinutes));
+        return new CourseDetail(course, course.Category?.Name, outline, enrollment, canEnroll, canView, ordered.Count, ordered.Sum(l => l.DurationMinutes), pathLock);
     }
+
+    /// <summary>
+    /// Lộ trình tuần tự (khoá cứng): học viên đang theo lộ trình tuần tự chưa xong mà khoá đứng trước chưa hoàn thành → khoá học bị khoá.
+    /// Chỉ áp dụng khi khoá học được ghi danh qua lộ trình (giao/đăng ký trực tiếp thì không khoá); khoá đã bắt đầu học thì không khoá lại.
+    /// Trả về lý do, null = được học.
+    /// </summary>
+    public async Task<string?> PathLockAsync(Guid userId, Guid courseId, CancellationToken ct = default)
+    {
+        var mine = await db.Set<Enrollment>().AsNoTracking().Where(e => e.UserId == userId && e.CourseId == courseId).Select(e => new { e.Status, e.ViaPathOnly }).FirstOrDefaultAsync(ct);
+        // Được giao/đăng ký trực tiếp, hoặc đã bắt đầu học → không khoá
+        if (mine is not null && (!mine.ViaPathOnly || mine.Status != EnrollmentStatus.NotStarted)) return null;
+        var paths = await (from pe in db.Set<PathEnrollment>()
+                           join p in db.Set<LearningPath>() on pe.PathId equals p.Id
+                           where pe.UserId == userId && pe.Status != EnrollmentStatus.Completed && p.IsSequential && p.Status != PathStatus.Archived
+                                 && p.Items.Any(i => i.CourseId == courseId)
+                           select new { p.Id, p.Title }).ToListAsync(ct);
+        if (paths.Count == 0) return null;
+        var completed = await CompletedCoursesAsync(userId, ct);
+        foreach (var path in paths)
+        {
+            var items = await PathItemsAsync(path.Id, ct);
+            if (ProgressCalculator.PathBlocker(items, completed, courseId) is { } blocker)
+            {
+                var title = await db.Set<Course>().Where(c => c.Id == blocker).Select(c => c.Title).FirstOrDefaultAsync(ct);
+                return $"Khoá học thuộc lộ trình tuần tự \"{path.Title}\". Hãy hoàn thành khoá \"{title}\" trước.";
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Các khoá đang bị khoá trong một lộ trình tuần tự của học viên (để hiện biểu tượng khoá ở trang lộ trình).</summary>
+    public async Task<HashSet<Guid>> PathLocksAsync(Guid userId, Guid pathId, CancellationToken ct = default)
+    {
+        var path = await db.Set<LearningPath>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == pathId, ct);
+        var enrolled = await db.Set<PathEnrollment>().AnyAsync(pe => pe.PathId == pathId && pe.UserId == userId && pe.Status != EnrollmentStatus.Completed, ct);
+        if (path is not { IsSequential: true } || !enrolled) return [];
+        var items = await PathItemsAsync(pathId, ct);
+        var completed = await CompletedCoursesAsync(userId, ct);
+        var free = (await db.Set<Enrollment>().Where(e => e.UserId == userId && (e.Status != EnrollmentStatus.NotStarted || !e.ViaPathOnly)).Select(e => e.CourseId).ToListAsync(ct)).ToHashSet();
+        return items.Where(i => !free.Contains(i.CourseId) && ProgressCalculator.PathBlocker(items, completed, i.CourseId) is not null).Select(i => i.CourseId).ToHashSet();
+    }
+
+    private async Task<HashSet<Guid>> CompletedCoursesAsync(Guid userId, CancellationToken ct) =>
+        (await db.Set<Enrollment>().Where(e => e.UserId == userId && e.Status == EnrollmentStatus.Completed).Select(e => e.CourseId).ToListAsync(ct)).ToHashSet();
+
+    private async Task<List<(Guid CourseId, bool IsRequired)>> PathItemsAsync(Guid pathId, CancellationToken ct) =>
+        (await db.Set<LearningPathItem>().Where(i => i.PathId == pathId).OrderBy(i => i.SortOrder).Select(i => new { i.CourseId, i.IsRequired }).ToListAsync(ct))
+        .Select(i => (i.CourseId, i.IsRequired)).ToList();
 
     public async Task<List<MyCourseItem>> MyCoursesAsync(Guid userId, CancellationToken ct = default) =>
         await db.Set<Enrollment>().AsNoTracking().Where(e => e.UserId == userId && e.Course!.Status != CourseStatus.Archived)

@@ -20,12 +20,17 @@ public sealed class EnrollmentService(DbContext db, IClock clock, UserDirectory 
     }
 
     /// <summary>Ghi danh nhiều người (bỏ qua người đã ghi danh, nhưng cập nhật hạn nếu được giao). Trả về userId → enrollmentId.</summary>
-    public async Task<Dictionary<Guid, Guid>> EnrollManyAsync(Guid courseId, IEnumerable<Guid> userIds, EnrollmentSource source, DateTime? dueAt, CancellationToken ct = default)
+    public Task<Dictionary<Guid, Guid>> EnrollManyAsync(Guid courseId, IEnumerable<Guid> userIds, EnrollmentSource source, DateTime? dueAt, CancellationToken ct = default) =>
+        EnrollManyAsync(courseId, userIds, source, dueAt, viaPath: false, ct);
+
+    /// <summary>viaPath = ghi danh do tham gia lộ trình (ghi danh trực tiếp sau đó sẽ bỏ khoá tuần tự của lộ trình).</summary>
+    public async Task<Dictionary<Guid, Guid>> EnrollManyAsync(Guid courseId, IEnumerable<Guid> userIds, EnrollmentSource source, DateTime? dueAt, bool viaPath, CancellationToken ct = default)
     {
         var ids = userIds.Distinct().ToList();
         if (!await db.Set<Course>().AnyAsync(c => c.Id == courseId, ct)) throw new NotFoundException("khoá học");
         var existing = await db.Set<Enrollment>().Where(e => e.CourseId == courseId && ids.Contains(e.UserId)).ToListAsync(ct);
         var now = clock.UtcNow;
+        foreach (var e in existing.Where(_ => !viaPath)) e.ViaPathOnly = false;
         foreach (var e in existing)
         {
             if (source == EnrollmentSource.Assigned && e.Status != EnrollmentStatus.Completed)
@@ -36,7 +41,7 @@ public sealed class EnrollmentService(DbContext db, IClock clock, UserDirectory 
         }
         foreach (var uid in ids.Where(u => existing.All(e => e.UserId != u)))
         {
-            var e = new Enrollment { UserId = uid, CourseId = courseId, Source = source, Status = EnrollmentStatus.NotStarted, EnrolledAt = now, DueAt = dueAt };
+            var e = new Enrollment { UserId = uid, CourseId = courseId, Source = source, Status = EnrollmentStatus.NotStarted, EnrolledAt = now, DueAt = dueAt, ViaPathOnly = viaPath };
             db.Add(e);
             existing.Add(e);
         }
@@ -115,7 +120,7 @@ public sealed class EnrollmentService(DbContext db, IClock clock, UserDirectory 
             existing.Add(pe);
         }
         await db.SaveChangesAsync(ct);
-        foreach (var item in path.Items) await EnrollManyAsync(item.CourseId, ids, source, dueAt, ct);
+        foreach (var item in path.Items) await EnrollManyAsync(item.CourseId, ids, source, dueAt, viaPath: true, ct);
         return existing.ToDictionary(e => e.UserId, e => e.Id);
     }
 }

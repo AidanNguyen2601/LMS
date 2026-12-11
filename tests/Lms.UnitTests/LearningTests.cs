@@ -160,3 +160,25 @@ public class ScormStatusTests
         Assert.Equal(90m, o.Score);
     }
 }
+
+public class PathBlockerTests
+{
+    private static readonly Guid A = Guid.NewGuid(), B = Guid.NewGuid(), C = Guid.NewGuid(), D = Guid.NewGuid(), Other = Guid.NewGuid();
+    // A (bắt buộc) → B (tự chọn) → C (bắt buộc) → D (bắt buộc)
+    private static readonly List<(Guid, bool)> Items = [(A, true), (B, false), (C, true), (D, true)];
+
+    [Fact]
+    public void FirstCourse_NeverBlocked() => Assert.Null(ProgressCalculator.PathBlocker(Items, new HashSet<Guid>(), A));
+
+    [Fact]
+    public void Blocked_ByFirstIncompleteRequired() => Assert.Equal(A, ProgressCalculator.PathBlocker(Items, new HashSet<Guid>(), D));
+
+    [Fact]
+    public void OptionalCourse_DoesNotBlock() => Assert.Null(ProgressCalculator.PathBlocker(Items, new HashSet<Guid> { A }, C));
+
+    [Fact]
+    public void LaterCourse_BlockedByMiddleRequired() => Assert.Equal(C, ProgressCalculator.PathBlocker(Items, new HashSet<Guid> { A }, D));
+
+    [Fact]
+    public void CourseNotInPath_NotBlocked() => Assert.Null(ProgressCalculator.PathBlocker(Items, new HashSet<Guid>(), Other));
+}

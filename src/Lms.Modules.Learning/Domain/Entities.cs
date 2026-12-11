@@ -125,6 +125,8 @@ public sealed class Enrollment : TenantEntity
     public Guid? LastLessonId { get; set; }
     /// <summary>Chu kỳ học (tăng khi đào tạo lại định kỳ).</summary>
     public int Cycle { get; set; } = 1;
+    /// <summary>Chỉ được ghi danh qua lộ trình (không giao/đăng ký trực tiếp) → áp dụng khoá tuần tự của lộ trình.</summary>
+    public bool ViaPathOnly { get; set; }
 }
 
 [NotAudited]

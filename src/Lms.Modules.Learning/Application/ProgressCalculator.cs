@@ -52,4 +52,19 @@ public static class ProgressCalculator
     /// <summary>% tiến độ lộ trình theo số khoá bắt buộc đã hoàn thành.</summary>
     public static int PathPercent(IReadOnlyList<(Guid CourseId, bool IsRequired)> items, IReadOnlySet<Guid> completedCourses) =>
         Percent(items.Select(i => new LessonRef(i.CourseId, i.IsRequired)).ToList(), completedCourses);
+
+    /// <summary>
+    /// Lộ trình tuần tự: khoá học bị khoá khi còn khoá bắt buộc đứng trước chưa hoàn thành. Trả về Id khoá đang chặn (khoá đầu tiên chưa xong),
+    /// null nếu không bị chặn hoặc khoá học không thuộc lộ trình. Danh sách phải đúng thứ tự trong lộ trình.
+    /// </summary>
+    public static Guid? PathBlocker(IReadOnlyList<(Guid CourseId, bool IsRequired)> orderedItems, IReadOnlySet<Guid> completedCourses, Guid courseId)
+    {
+        if (orderedItems.All(i => i.CourseId != courseId)) return null;
+        foreach (var (id, required) in orderedItems)
+        {
+            if (id == courseId) return null;
+            if (required && !completedCourses.Contains(id)) return id;
+        }
+        return null;
+    }
 }

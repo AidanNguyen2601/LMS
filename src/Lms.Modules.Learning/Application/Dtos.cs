@@ -11,7 +11,7 @@ public sealed record OutlineLesson(Guid Id, string Title, LessonType Type, int D
 public sealed record OutlineSection(Guid Id, string Title, IReadOnlyList<OutlineLesson> Lessons);
 
 public sealed record CourseDetail(Course Course, string? CategoryName, IReadOnlyList<OutlineSection> Sections, Enrollment? Enrollment,
-    bool CanEnroll, bool CanView, int LessonCount, int TotalMinutes);
+    bool CanEnroll, bool CanView, int LessonCount, int TotalMinutes, string? PathLock = null);
 
 public sealed record PlayerModel(CourseDetail Detail, Lesson Lesson, LessonProgress? Progress, Guid? PreviousLessonId, Guid? NextLessonId,
     ContentPackage? Package, bool TrackProgress);

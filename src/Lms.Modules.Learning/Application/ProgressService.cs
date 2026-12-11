@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Lms.Modules.Learning.Application;
 
 /// <summary>Theo dõi tiến độ học: mở bài, xem video, đánh dấu hoàn thành, tự hoàn thành khoá khi đủ bài bắt buộc.</summary>
-public sealed class ProgressService(DbContext db, IClock clock, IEventBus events)
+public sealed class ProgressService(DbContext db, IClock clock, IEventBus events, LearnerService learner)
 {
     public async Task<PlayerModel> OpenLessonAsync(Guid userId, Guid courseId, Guid lessonId, bool canManage, CancellationToken ct = default)
     {
@@ -17,10 +17,11 @@ public sealed class ProgressService(DbContext db, IClock clock, IEventBus events
         var enrollment = await db.Set<Enrollment>().FirstOrDefaultAsync(e => e.CourseId == courseId && e.UserId == userId, ct);
         if (enrollment is null && !lesson.IsPreview && !canManage) throw new ForbiddenException("Bạn cần ghi danh khoá học trước khi học.");
         var progressList = enrollment is null ? [] : await db.Set<LessonProgress>().Where(p => p.EnrollmentId == enrollment.Id).ToListAsync(ct);
-        var detail = LearnerService.BuildDetail(course, enrollment, progressList, canManage);
+        var pathLock = canManage || lesson.IsPreview ? null : await learner.PathLockAsync(userId, courseId, ct);
+        var detail = LearnerService.BuildDetail(course, enrollment, progressList, canManage, pathLock);
         var outline = detail.Sections.SelectMany(s => s.Lessons).ToList();
         var current = outline.First(l => l.Id == lessonId);
-        if (!current.Unlocked) throw new ForbiddenException("Bài này chưa mở. Hãy hoàn thành các bài bắt buộc phía trước.");
+        if (!current.Unlocked) throw new ForbiddenException(pathLock ?? "Bài này chưa mở. Hãy hoàn thành các bài bắt buộc phía trước.");
 
         LessonProgress? progress = null;
         var now = clock.UtcNow;

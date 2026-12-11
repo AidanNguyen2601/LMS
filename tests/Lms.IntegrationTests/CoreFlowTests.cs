@@ -171,3 +171,61 @@ public class HistoryReportTests(LmsFixture f)
         Assert.Equal(0, history[0].Total); // 11 tháng trước chưa có lượt giao nào (dữ liệu demo vừa tạo)
     }
 }
+
+[Collection(DbCollection.Name)]
+public class SequentialPathTests(LmsFixture f)
+{
+    [Fact]
+    public async Task PathOnlyCourse_LockedUntilPreviousDone_DirectEnrollmentUnlocks()
+    {
+        var user = await f.DemoUserAsync("em@demo.vn");
+        Guid first, second, pathId;
+        await using (var s = f.Scope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            first = await db.Set<Course>().Where(c => c.Code == "KN-01").Select(c => c.Id).SingleAsync();
+            second = await db.Set<Course>().Where(c => c.Code == "HN-01").Select(c => c.Id).SingleAsync();
+            var paths = s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.LearningPathService>();
+            var p = await paths.SaveAsync(null, "Lộ trình kiểm thử tuần tự", null, true, false, CourseVisibility.Catalog, PathStatus.Draft);
+            await paths.AddCourseAsync(p.Id, first, true);
+            await paths.AddCourseAsync(p.Id, second, true);
+            await paths.SaveAsync(p.Id, p.Title, null, true, false, CourseVisibility.Catalog, PathStatus.Published);
+            pathId = p.Id;
+            // Xoá ghi danh có sẵn (nếu dữ liệu demo đã giao) để kiểm thử trường hợp "chỉ qua lộ trình"
+            db.RemoveRange(db.Set<Enrollment>().Where(e => e.UserId == user.Id && (e.CourseId == first || e.CourseId == second) && e.Status == EnrollmentStatus.NotStarted));
+            await db.SaveChangesAsync();
+            await s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.EnrollmentService>().EnrollPathAsync(user.Id, pathId, EnrollmentSource.Self, null);
+        }
+
+        await using (var s = f.Scope())
+        {
+            var learner = s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.LearnerService>();
+            Assert.Null(await learner.PathLockAsync(user.Id, first));
+            Assert.Contains("Kỹ năng giao tiếp", await learner.PathLockAsync(user.Id, second));
+            Assert.Equal([second], await learner.PathLocksAsync(user.Id, pathId));
+            var lessonId = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().Where(l => l.CourseId == second && !l.IsPreview).Select(l => l.Id).FirstAsync();
+            var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
+                s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.ProgressService>().OpenLessonAsync(user.Id, second, lessonId, false));
+            Assert.Contains("lộ trình tuần tự", ex.Message);
+        }
+
+        // Hoàn thành khoá trước → mở khoá
+        await using (var s = f.Scope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            var e = await db.Set<Enrollment>().SingleAsync(x => x.UserId == user.Id && x.CourseId == first);
+            e.Status = EnrollmentStatus.Completed;
+            await db.SaveChangesAsync();
+            Assert.Null(await s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.LearnerService>().PathLockAsync(user.Id, second));
+            e.Status = EnrollmentStatus.NotStarted; // trả lại để kiểm tra ghi danh trực tiếp
+            await db.SaveChangesAsync();
+        }
+
+        // Ghi danh trực tiếp (giao/quản trị) → không còn khoá theo lộ trình
+        await using (var s = f.Scope())
+        {
+            await s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.EnrollmentService>().EnrollManyAsync(second, [user.Id], EnrollmentSource.Admin, null);
+            Assert.Null(await s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.LearnerService>().PathLockAsync(user.Id, second));
+        }
+    }
+}

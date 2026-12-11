@@ -9,6 +9,8 @@ public sealed class PathsModel(LearnerService learner, EnrollmentService enrollm
 {
     public List<LearningPath> Catalog { get; private set; } = [];
     public (LearningPath Path, List<(Course Course, bool IsRequired, Enrollment? Enrollment)> Courses, PathEnrollment? Mine)? Detail { get; private set; }
+    /// <summary>Khoá học đang bị khoá (lộ trình tuần tự, khoá trước chưa xong).</summary>
+    public HashSet<Guid> Locked { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync(Guid? id)
     {
@@ -17,6 +19,7 @@ public sealed class PathsModel(LearnerService learner, EnrollmentService enrollm
             Detail = await learner.PathDetailAsync(UserId, pid, Ct);
             if (Detail is null) return NotFound();
             if (Detail.Value.Mine is null && Detail.Value.Path.Status != PathStatus.Published) return NotFound();
+            Locked = await learner.PathLocksAsync(UserId, pid, Ct);
         }
         else Catalog = await learner.PathCatalogAsync(Ct);
         return Page();

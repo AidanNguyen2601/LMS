@@ -59,6 +59,7 @@
                     <div class="progress mb-3" style="height:8px"><div class="progress-bar" style="width:@(e.ProgressPercent)%"></div></div>
                     @if (e.DueAt is not null && e.Status != EnrollmentStatus.Completed) { <p class="small @(e.DueAt < DateTime.UtcNow ? "text-danger fw-semibold" : "text-muted")"><i class="bi bi-calendar-event me-1"></i>Hạn hoàn thành: @Time.Date(e.DueAt)</p> }
                     @if (e.CompletedAt is not null) { <p class="small text-success"><i class="bi bi-patch-check me-1"></i>Hoàn thành ngày @Time.Date(e.CompletedAt)</p> }
+                    @if (d.PathLock is { } lockMsg) { <div class="alert alert-warning small py-2"><i class="bi bi-lock me-1"></i>@lockMsg</div> }
                     @if (firstOpen is not null) { <a class="btn btn-primary w-100" asp-page="/Learn/Lesson" asp-route-courseId="@d.Course.Id" asp-route-lessonId="@firstOpen">@(e.Status == EnrollmentStatus.NotStarted ? "Bắt đầu học" : e.Status == EnrollmentStatus.Completed ? "Xem lại" : "Học tiếp")</a> }
                 }
                 else if (d.CanEnroll)

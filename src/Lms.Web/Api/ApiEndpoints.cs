@@ -95,7 +95,7 @@ public static class ApiEndpoints
             return Results.Ok(new
             {
                 d.Course.Id, d.Course.Code, d.Course.Title, d.Course.Summary, d.Course.Description, Category = d.CategoryName, d.Course.Level, d.LessonCount, d.TotalMinutes,
-                d.CanEnroll, Enrollment = d.Enrollment is { } e ? new { e.Id, e.Status, e.ProgressPercent, e.DueAt, e.CompletedAt } : null,
+                d.CanEnroll, d.PathLock, Enrollment = d.Enrollment is { } e ? new { e.Id, e.Status, e.ProgressPercent, e.DueAt, e.CompletedAt } : null,
                 Sections = d.Sections,
             });
         });
