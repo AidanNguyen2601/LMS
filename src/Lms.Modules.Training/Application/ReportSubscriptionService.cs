@@ -26,7 +26,7 @@ public static class ReportScheduleRules
 
 public sealed record SubscriptionRow(Guid Id, ReportScope Scope, ReportFrequency Frequency, bool Active, DateTime? LastSentAt);
 
-public sealed class ReportSubscriptionService(DbContext db, IClock clock, ComplianceReportService compliance, DashboardService dashboard, INotificationService notifications)
+public sealed class ReportSubscriptionService(DbContext db, IClock clock, ComplianceReportService compliance, DashboardService dashboard, UserDirectory directory, INotificationService notifications)
 {
     public async Task<List<SubscriptionRow>> MineAsync(Guid userId, CancellationToken ct = default) =>
         await db.Set<ReportSubscription>().AsNoTracking().Where(s => s.UserId == userId).OrderBy(s => s.Scope)
@@ -49,6 +49,10 @@ public sealed class ReportSubscriptionService(DbContext db, IClock clock, Compli
         var now = clock.UtcNow;
         var subs = await db.Set<ReportSubscription>().Where(s => s.Active).ToListAsync(ct);
         var sent = 0;
+        // Kiểm tra lại quyền lúc gửi: người đã mất quyền (hoặc bị khoá) không được nhận danh sách nhân viên nữa
+        var orgViewers = (await directory.UsersWithPermissionAsync(Permissions.ReportsView, ct)).ToHashSet();
+        var teamViewers = (await directory.UsersWithPermissionAsync(Permissions.ReportsTeam, ct)).ToHashSet();
+        subs = subs.Where(s => (s.Scope == ReportScope.Team ? teamViewers : orgViewers).Contains(s.UserId)).ToList();
         foreach (var s in subs.Where(s => ReportScheduleRules.IsDue(s.Frequency, s.LastSentAt, now)))
         {
             var report = s.Scope == ReportScope.Team ? await compliance.TeamAsync(s.UserId, ct) : await compliance.BuildAsync(new ComplianceFilter(null, null), ct);
@@ -56,7 +60,8 @@ public sealed class ReportSubscriptionService(DbContext db, IClock clock, Compli
             var (title, message, link) = Compose(s, report, extra);
             s.LastSentAt = now;
             await db.SaveChangesAsync(ct);
-            await notifications.NotifyAsync(s.UserId, title, message, link, true, ct: ct);
+            var csv = new EmailAttachment($"tuan-thu-dao-tao-{now:yyyyMMdd}.csv", ComplianceReportService.ToCsv(report), "text/csv");
+            await notifications.NotifyAsync(s.UserId, title, message, link, true, new EmailTemplateData(EmailKinds.General, new Dictionary<string, string?>(), csv), ct);
             sent++;
         }
         return sent;

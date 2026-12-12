@@ -1,0 +1,79 @@
+@page
+@model CustomModel
+@using Lms.Modules.Training.Application
+@using Lms.Modules.Training.Domain
+@{
+    ViewData["Title"] = "Báo cáo tự dựng";
+    var cur = Model.Current;
+    var cols = CustomReportRules.Selected(Model.Dataset, cur?.Columns).Select(c => c.Key).ToHashSet();
+}
+<div class="lms-page-header"><div><h1>Báo cáo tự dựng</h1><p class="text-muted mb-0">Chọn cột, bộ lọc, gộp nhóm; lưu lại để xem, tải CSV hoặc nhận qua email định kỳ</p></div></div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Báo cáo đã lưu</div>
+            <div class="list-group list-group-flush">
+                @foreach (var r in Model.Reports)
+                {
+                    <a class="list-group-item list-group-item-action @(r.Id == cur?.Id ? "active" : "")" asp-page="Custom" asp-route-id="@r.Id">@r.Name</a>
+                }
+                @if (Model.Reports.Count == 0) { <div class="list-group-item text-muted">Chưa có báo cáo nào.</div> }
+            </div>
+            <div class="card-body d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-outline-primary" asp-page="Custom" asp-route-dataset="Assignments">Mới: đào tạo được giao</a>
+                <a class="btn btn-sm btn-outline-primary" asp-page="Custom" asp-route-dataset="Enrollments">Mới: ghi danh khoá học</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">@(cur is null ? (Model.Dataset == ReportDataset.Assignments ? "Báo cáo mới: đào tạo được giao" : "Báo cáo mới: ghi danh khoá học") : "Sửa báo cáo")</div>
+            <div class="card-body">
+                <form method="post" asp-route-id="@cur?.Id" class="row g-2">
+                    <input type="hidden" name="Input.Dataset" value="@Model.Dataset" />
+                    <div class="col-12"><label class="form-label small mb-0">Tên báo cáo</label><input class="form-control" name="Input.Name" value="@cur?.Name" required maxlength="150" /></div>
+                    <div class="col-12"><div class="form-label small mb-0">Cột hiển thị</div>
+                        @foreach (var c in CustomReportRules.Columns(Model.Dataset))
+                        {
+                            <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="Input.Columns" value="@c.Key" id="col-@c.Key" checked="@cols.Contains(c.Key)" /><label class="form-check-label" for="col-@c.Key">@c.Label</label></div>
+                        }
+                    </div>
+                    <div class="col-md-6"><label class="form-label small mb-0">Phòng ban</label><select class="form-select" name="Input.DepartmentId"><option value="">Mọi phòng ban</option>
+                        @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == cur?.DepartmentId)">@d.Name</option> }</select></div>
+                    <div class="col-md-6"><label class="form-label small mb-0">Trạng thái</label><select class="form-select" name="Input.Status"><option value="">Mọi trạng thái</option>
+                        @foreach (var s in CustomReportRules.Statuses(Model.Dataset)) { <option value="@s.Key" selected="@(s.Key == cur?.Status)">@s.Label</option> }</select></div>
+                    <div class="col-md-4"><label class="form-label small mb-0">Trong số ngày gần đây</label><input type="number" class="form-control" name="Input.Days" min="1" max="3650" value="@cur?.Days" placeholder="Tất cả" /></div>
+                    <div class="col-md-4"><label class="form-label small mb-0">Gộp nhóm theo</label><select class="form-select" name="Input.GroupBy"><option value="">Không gộp</option>
+                        @foreach (var g in CustomReportRules.Groups(Model.Dataset)) { <option value="@g.Key" selected="@(g.Key == cur?.GroupBy)">@g.Label</option> }</select></div>
+                    <div class="col-md-4"><label class="form-label small mb-0">Gửi CSV qua email</label><select class="form-select" name="Input.Schedule"><option value="">Không gửi</option>
+                        <option value="Weekly" selected="@(cur?.Schedule == ReportFrequency.Weekly)">Hằng tuần</option>
+                        <option value="Monthly" selected="@(cur?.Schedule == ReportFrequency.Monthly)">Hằng tháng</option></select></div>
+                    <div class="col-12"><button class="btn btn-primary">Lưu và xem</button></div>
+                </form>
+                @if (cur is not null)
+                {
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@cur.Id" class="mt-2" onsubmit="return confirm('Xoá báo cáo này?')"><button class="btn btn-sm btn-outline-danger">Xoá báo cáo</button></form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+@if (Model.Table is { } table)
+{
+    <div class="card mt-3">
+        <div class="card-header d-flex justify-content-between align-items-center"><span>Kết quả: @table.Rows.Count dòng</span>
+            <a class="btn btn-sm btn-outline-secondary" asp-page="Custom" asp-page-handler="Csv" asp-route-id="@cur!.Id">Tải CSV</a></div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr>@foreach (var h in table.Headers) { <th>@h</th> }</tr></thead>
+                <tbody>
+                    @foreach (var row in table.Rows.Take(CustomModel.PreviewRows))
+                    {
+                        <tr>@foreach (var v in row) { <td>@(v is DateTime dt ? dt.ToString("dd/MM/yyyy HH:mm") : v)</td> }</tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (table.Rows.Count > CustomModel.PreviewRows) { <div class="card-footer small text-muted">Chỉ hiển thị @CustomModel.PreviewRows dòng đầu; tải CSV để xem đầy đủ.</div> }
+    </div>
+}

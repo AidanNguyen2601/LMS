@@ -208,6 +208,19 @@ internal sealed class ReportSubscriptionConfig : IEntityTypeConfiguration<Report
     }
 }
 
+internal sealed class CustomReportConfig : IEntityTypeConfiguration<CustomReport>
+{
+    public void Configure(EntityTypeBuilder<CustomReport> b)
+    {
+        b.ToTable("custom_reports", Schema.Name);
+        b.Property(x => x.Name).HasMaxLength(150);
+        b.Property(x => x.Columns).HasMaxLength(500);
+        b.Property(x => x.Status).HasMaxLength(30);
+        b.Property(x => x.GroupBy).HasMaxLength(30);
+        b.HasIndex(x => new { x.TenantId, x.OwnerId });
+    }
+}
+
 internal sealed class SuccessionPlanConfig : IEntityTypeConfiguration<SuccessionPlan>
 {
     public void Configure(EntityTypeBuilder<SuccessionPlan> b)

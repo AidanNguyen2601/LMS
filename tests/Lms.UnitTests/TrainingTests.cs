@@ -809,3 +809,36 @@ public class SuccessionRulesTests
     [InlineData(0, 5, 0)]
     public void MatchPercent(int met, int total, int? expected) => Assert.Equal(expected, SuccessionRules.MatchPercent(met, total));
 }
+
+public class CustomReportRulesTests
+{
+    private static ReportRecord R(string department, string status, int progress, bool completed = false, bool exempt = false) =>
+        new(new Dictionary<string, object?> { ["department"] = department, ["name"] = "A", ["progress"] = progress }, status, completed, exempt, progress);
+
+    [Fact]
+    public void Selected_KeepsCatalogOrder_IgnoresUnknown_DefaultsToAll()
+    {
+        Assert.Equal(["name", "progress"], CustomReportRules.Selected(ReportDataset.Assignments, "progress,khong-co,name").Select(c => c.Key));
+        Assert.Equal(CustomReportRules.Columns(ReportDataset.Enrollments).Count, CustomReportRules.Selected(ReportDataset.Enrollments, "").Count);
+    }
+
+    [Fact]
+    public void Build_FiltersStatus_AndPicksColumns()
+    {
+        var t = CustomReportRules.Build(ReportDataset.Assignments, [R("IT", "Overdue", 10), R("IT", "InProgress", 50)], "name,progress", "Overdue", null);
+        Assert.Equal(["Họ tên", "Tiến độ %"], t.Headers);
+        Assert.Equal(10, Assert.Single(t.Rows)[1]);
+    }
+
+    [Fact]
+    public void Build_Grouped_ExcludesExemptFromRate()
+    {
+        var t = CustomReportRules.Build(ReportDataset.Assignments,
+            [R("IT", "CompletedOnTime", 100, completed: true), R("IT", "Overdue", 0), R("IT", "Exempt", 0, exempt: true), R("", "Exempt", 0, exempt: true)],
+            null, null, "department");
+        Assert.Equal(2, t.Rows.Count);
+        var it = t.Rows.Single(r => (string)r[0]! == "IT");
+        Assert.Equal([3, 1, 50m, 33], it.Skip(1));
+        Assert.Equal(0m, t.Rows.Single(r => (string)r[0]! == "(Chưa có)")[3]);
+    }
+}

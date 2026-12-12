@@ -27,7 +27,7 @@ public sealed class NotificationService(DbContext db, UserDirectory directory, I
             var user = await directory.GetAsync(userId, ct);
             if (user is null || !user.IsActive) return;
             var content = await composer.ComposeAsync(template.Kind, user.FullName, title, message, link, template.Values, ct);
-            await email.SendAsync(user.Email, content.Subject, content.Html, ct);
+            await email.SendAsync(user.Email, content.Subject, content.Html, ct, template.Attachment);
             n.EmailSent = true;
             await db.SaveChangesAsync(ct);
         }

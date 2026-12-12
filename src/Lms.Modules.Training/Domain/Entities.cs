@@ -408,6 +408,27 @@ public sealed class ReportSubscription : TenantEntity
     public DateTime? LastSentAt { get; set; }
 }
 
+// ---------- Báo cáo tự dựng ----------
+public enum ReportDataset { Assignments = 0, Enrollments = 1 }
+
+/// <summary>Định nghĩa báo cáo do người dùng tự dựng (chỉ chủ báo cáo xem); phạm vi dữ liệu theo quyền của chủ báo cáo tại lúc chạy.</summary>
+public sealed class CustomReport : TenantEntity
+{
+    public Guid OwnerId { get; set; }
+    public string Name { get; set; } = "";
+    public ReportDataset Dataset { get; set; }
+    /// <summary>Khoá cột, cách nhau dấu phẩy (xem CustomReportRules).</summary>
+    public string Columns { get; set; } = "";
+    public Guid? DepartmentId { get; set; }
+    public string? Status { get; set; }
+    /// <summary>Chỉ lấy dữ liệu giao/ghi danh trong N ngày gần đây; null = tất cả.</summary>
+    public int? Days { get; set; }
+    public string? GroupBy { get; set; }
+    /// <summary>Gửi CSV qua email theo lịch; null = không gửi.</summary>
+    public ReportFrequency? Schedule { get; set; }
+    public DateTime? LastSentAt { get; set; }
+}
+
 // ---------- Kế hoạch kế nhiệm ----------
 public enum SuccessionCriticality { Low = 0, Medium = 1, High = 2 }
 /// <summary>Mức sẵn sàng đảm nhận vị trí.</summary>

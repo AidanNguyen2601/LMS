@@ -71,6 +71,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **Nhắc hạn tự động** (VD 7-3-1 ngày trước hạn), nhắc quá hạn định kỳ, **báo quản lý trực tiếp**; chống gửi trùng
 - **Đào tạo lại định kỳ** cho khoá học và lộ trình (VD an toàn lao động 12 tháng), gia hạn, miễn đào tạo có lý do
 - **Báo cáo tuân thủ** theo phòng ban/đợt giao (biểu đồ), **tuân thủ theo kỳ** (tháng/quý, xu hướng), báo cáo nhóm cho quản lý, thống kê khoá học — **xuất Excel (.xlsx), PDF, CSV**
+- **Báo cáo tự dựng** (*Báo cáo → Báo cáo tự dựng*): chọn cột, lọc, gộp nhóm, lưu lại; tải CSV hoặc nhận CSV qua email hằng tuần/tháng. **Báo cáo định kỳ** cũng gửi kèm CSV. Phạm vi dữ liệu theo quyền của người nhận tại lúc gửi
 - **Kế hoạch & ngân sách đào tạo năm** (*Quản lý đào tạo → Kế hoạch & ngân sách*): hạng mục theo tháng, dự toán, quy trình Nháp → Gửi duyệt → Duyệt/Từ chối → Đóng, ghi chi phí thực tế theo loại, so sánh dự toán–thực chi theo quý, cảnh báo vượt, chi phí/học viên hoàn thành (gắn đợt giao), xuất Excel/PDF
 - **Đánh giá sau đào tạo (Kirkpatrick)** (*Quản lý đào tạo → Đánh giá sau đào tạo*): mẫu phiếu (tạo sẵn mẫu chuẩn), bật theo khoá học — học viên nhận phiếu cấp 1 khi hoàn thành, quản lý trực tiếp nhận phiếu cấp 3 sau N ngày; báo cáo 4 cấp (điểm TB, phân bố, góp ý ẩn danh, điểm thi trước/sau, chỉ số kết quả % đạt), xuất Excel. Học viên/quản lý trả lời ở *Học tập → Phiếu đánh giá*
 - **Mẫu email theo doanh nghiệp** (*Hệ thống → Mẫu email*): sửa tiêu đề/nội dung từng loại email, lời chào, chân thư; gửi thử

@@ -21,7 +21,7 @@ public sealed class SmtpEmailSender(IConfiguration config, ILogger<SmtpEmailSend
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_host);
 
-    public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
+    public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default, SharedKernel.Abstractions.EmailAttachment? attachment = null)
     {
         if (!IsConfigured) return;
         using var client = new SmtpClient(_host, _port) { EnableSsl = _ssl, DeliveryMethod = SmtpDeliveryMethod.Network };
@@ -31,6 +31,8 @@ public sealed class SmtpEmailSender(IConfiguration config, ILogger<SmtpEmailSend
             Subject = subject, Body = htmlBody, IsBodyHtml = true,
             SubjectEncoding = System.Text.Encoding.UTF8, BodyEncoding = System.Text.Encoding.UTF8,
         };
+        // MailMessage.Dispose giải phóng luôn file đính kèm và stream bên dưới
+        if (attachment is not null) msg.Attachments.Add(new Attachment(new MemoryStream(attachment.Content), attachment.FileName, attachment.ContentType));
         await client.SendMailAsync(msg, ct);
         logger.LogInformation("Đã gửi email \"{Subject}\" tới {To}", subject, to);
     }

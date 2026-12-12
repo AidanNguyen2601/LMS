@@ -1871,7 +1871,7 @@ public class ReportSubscriptionTests(LmsFixture f)
     [Fact]
     public async Task SendDue_SendsOncePerPeriod_AndRespectsInactive()
     {
-        var an = await f.DemoUserAsync("an@demo.vn");
+        var an = await f.DemoUserAsync("truongphong.it@demo.vn");
         var binh = await f.DemoUserAsync("binh@demo.vn");
         await using var s = f.Scope();
         var svc = s.ServiceProvider.GetRequiredService<ReportSubscriptionService>();
@@ -2279,5 +2279,41 @@ public class OutboxTests(LmsFixture f)
         await retry.RunDueAsync(tenant, at: DateTime.UtcNow.AddMinutes(10));
         Assert.Equal(2, FlakyHandler.Succeeded);
         Assert.False(await db.Set<OutboxMessage>().AnyAsync(m => m.Payload.Contains(marker.ToString())));
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class CustomReportTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Run_IsScopedToOwner_AndScheduleSendsOnce()
+    {
+        var manager = await f.DemoUserAsync("truongphong.it@demo.vn");
+        var learner = await f.DemoUserAsync("an@demo.vn");
+        await using var s = f.Scope();
+        var svc = s.ServiceProvider.GetRequiredService<CustomReportService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var input = new CustomReportInput { Name = "Ghi danh nhóm", Dataset = ReportDataset.Enrollments, Columns = ["name", "email", "status"], Schedule = ReportFrequency.Weekly };
+        var id = await svc.SaveAsync(manager.Id, input);
+        // Chủ báo cáo không còn quyền (người học thường): không được gửi
+        var noRight = await svc.SaveAsync(learner.Id, input);
+        try
+        {
+            await Assert.ThrowsAsync<Lms.SharedKernel.Errors.NotFoundException>(() => svc.GetAsync(id, learner.Id));
+            var report = await svc.GetAsync(id, manager.Id);
+            var everyone = await svc.RunAsync(report, canSeeAll: true, canSeeTeam: true);
+            var team = await svc.RunAsync(report, canSeeAll: false, canSeeTeam: true);
+            Assert.Equal(["Họ tên", "Email", "Trạng thái"], team.Headers);
+            Assert.True(team.Rows.Count < everyone.Rows.Count);
+
+            Assert.Equal(1, await svc.SendDueAsync());
+            Assert.Equal(0, await svc.SendDueAsync());
+            Assert.Null((await db.Set<CustomReport>().AsNoTracking().FirstAsync(x => x.Id == noRight)).LastSentAt);
+        }
+        finally
+        {
+            await svc.DeleteAsync(id, manager.Id);
+            await svc.DeleteAsync(noRight, learner.Id);
+        }
     }
 }

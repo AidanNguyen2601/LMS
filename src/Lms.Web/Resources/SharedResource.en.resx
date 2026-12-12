@@ -714,4 +714,34 @@
   <data name="Năng lực thiếu" xml:space="preserve"><value>Competency gaps</value></data>
   <data name="Tổng cấp thiếu" xml:space="preserve"><value>Total levels short</value></data>
   <data name="Chọn một nhân viên để xem và đánh giá năng lực." xml:space="preserve"><value>Select an employee to view and assess competencies.</value></data>
+  <data name="Báo cáo tự dựng" xml:space="preserve"><value>Custom reports</value></data>
+  <data name="Chọn cột, bộ lọc, gộp nhóm; lưu lại để xem, tải CSV hoặc nhận qua email định kỳ" xml:space="preserve"><value>Choose columns, filters and grouping; save to view, download as CSV or receive by email on a schedule</value></data>
+  <data name="Báo cáo đã lưu" xml:space="preserve"><value>Saved reports</value></data>
+  <data name="Chưa có báo cáo nào." xml:space="preserve"><value>No reports yet.</value></data>
+  <data name="Mới: đào tạo được giao" xml:space="preserve"><value>New: assigned training</value></data>
+  <data name="Mới: ghi danh khoá học" xml:space="preserve"><value>New: course enrollments</value></data>
+  <data name="Báo cáo mới: đào tạo được giao" xml:space="preserve"><value>New report: assigned training</value></data>
+  <data name="Báo cáo mới: ghi danh khoá học" xml:space="preserve"><value>New report: course enrollments</value></data>
+  <data name="Sửa báo cáo" xml:space="preserve"><value>Edit report</value></data>
+  <data name="Tên báo cáo" xml:space="preserve"><value>Report name</value></data>
+  <data name="Cột hiển thị" xml:space="preserve"><value>Columns</value></data>
+  <data name="Trong số ngày gần đây" xml:space="preserve"><value>Within the last N days</value></data>
+  <data name="Gộp nhóm theo" xml:space="preserve"><value>Group by</value></data>
+  <data name="Không gộp" xml:space="preserve"><value>No grouping</value></data>
+  <data name="Gửi CSV qua email" xml:space="preserve"><value>Email CSV</value></data>
+  <data name="Không gửi" xml:space="preserve"><value>Do not send</value></data>
+  <data name="Lưu và xem" xml:space="preserve"><value>Save and view</value></data>
+  <data name="Xoá báo cáo" xml:space="preserve"><value>Delete report</value></data>
+  <data name="Tải CSV" xml:space="preserve"><value>Download CSV</value></data>
+  <data name="Kết quả: {0} dòng" xml:space="preserve"><value>Results: {0} rows</value></data>
+  <data name="Chỉ hiển thị {0} dòng đầu; tải CSV để xem đầy đủ." xml:space="preserve"><value>Showing the first {0} rows only; download the CSV to see everything.</value></data>
+  <data name="Mã khoá" xml:space="preserve"><value>Course code</value></data>
+  <data name="Ngày giao" xml:space="preserve"><value>Assigned on</value></data>
+  <data name="Ngày ghi danh" xml:space="preserve"><value>Enrolled on</value></data>
+  <data name="Hoàn thành lúc" xml:space="preserve"><value>Completed at</value></data>
+  <data name="Số dòng" xml:space="preserve"><value>Rows</value></data>
+  <data name="Tỷ lệ hoàn thành %" xml:space="preserve"><value>Completion rate %</value></data>
+  <data name="Tiến độ TB %" xml:space="preserve"><value>Average progress %</value></data>
+  <data name="Đã lưu báo cáo." xml:space="preserve"><value>Report saved.</value></data>
+  <data name="Đã xoá báo cáo." xml:space="preserve"><value>Report deleted.</value></data>
 </root>

@@ -36,10 +36,12 @@ public interface IPasswordHasher
     bool Verify(string hash, string password, out bool needsRehash);
 }
 
+public sealed record EmailAttachment(string FileName, byte[] Content, string ContentType);
+
 public interface IEmailSender
 {
     bool IsConfigured { get; }
-    Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default);
+    Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default, EmailAttachment? attachment = null);
 }
 
 /// <summary>Lưu file (video, tài liệu, gói SCORM). Bản hiện tại lưu đĩa cục bộ; có thể thay bằng S3/Azure Blob.</summary>
@@ -91,7 +93,7 @@ public interface IReportPdfRenderer
 }
 
 /// <summary>Dữ liệu cho mẫu email tuỳ biến (xem EmailKinds). Values: giá trị các biến riêng của loại email.</summary>
-public sealed record EmailTemplateData(string Kind, IReadOnlyDictionary<string, string?> Values);
+public sealed record EmailTemplateData(string Kind, IReadOnlyDictionary<string, string?> Values, EmailAttachment? Attachment = null);
 
 /// <summary>Lọc HTML do người dùng soạn (trình soạn thảo): chỉ giữ thẻ/thuộc tính an toàn, bỏ script, sự kiện, javascript: URL.</summary>
 public interface IHtmlSanitizer

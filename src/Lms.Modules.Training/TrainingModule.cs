@@ -23,6 +23,7 @@ public static class TrainingModule
         services.AddScoped<RecommendationService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<ReportSubscriptionService>();
+        services.AddScoped<CustomReportService>();
         services.AddScoped<SuccessionService>();
         services.AddScoped<IEventHandler<CourseCompleted>, CourseCompletedEvaluationHandler>();
         services.AddScoped<IEventHandler<CourseCompleted>, CourseCompletedTargetHandler>();
