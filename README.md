@@ -208,6 +208,13 @@ Thử bản sao lưu có dùng được không (không ảnh hưởng dữ liệ
 Từ điển ở `src/Lms.Web/Resources/SharedResource.en.resx`: **khoá = câu tiếng Việt gốc, giá trị = tiếng Anh**. Khi chọn English, HTML trang được dịch nếu một đoạn chữ khớp *nguyên văn* một khoá (dữ liệu người dùng như tên khoá học không bao giờ bị dịch). Câu xen chữ tĩnh và số/ngày dùng chỗ trống: `Hạn: {0}` → `Due: {0}` (`{0}` chỉ khớp số/ngày; `{s0}` khớp chữ bất kỳ, chỉ dùng khi phần chữ tĩnh đủ riêng biệt). Khoá chỉ khác hoa/thường chữ đầu dùng chung một mục. Mã C# có thể gọi `Loc.T("câu tiếng Việt")`.
 
 
+### Log và giám sát
+
+- Mặc định web ghi log ra console (`docker compose logs web`), mỗi request một dòng kèm thời gian xử lý. Không ghi query string, email hay nội dung request.
+- Log JSON cho hệ thống thu log: đặt `LOG_FORMAT=json` trong `.env`.
+- Xem log, trace, metric trên giao diện: đặt `OTEL_ENDPOINT=http://monitor:18889` trong `.env` rồi `docker compose --profile monitor up -d`, mở http://127.0.0.1:18888. Bảng này không có mật khẩu nên chỉ mở cho chính máy chủ (127.0.0.1); không đưa ra mạng ngoài.
+- Dùng hệ thống giám sát khác (Grafana, Datadog...): trỏ `OTEL_ENDPOINT` tới địa chỉ OTLP (gRPC) của hệ thống đó.
+
 ## 9. Xử lý sự cố
 
 | Hiện tượng | Cách xử lý |

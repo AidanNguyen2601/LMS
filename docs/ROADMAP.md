@@ -74,7 +74,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | ~~Khoá phân tán cho job nền khi chạy nhiều instance~~ | ✅ `IDistributedLock` (`pg_advisory_lock`): job nền, webhook, chuyển mã video, xem trước tài liệu; chặn vượt sĩ số lớp/đợt khi đăng ký đồng thời |
 | Concurrency token (`xmin`) | 🟡 Kế hoạch đào tạo, đề xuất đào tạo, kế hoạch phát triển (báo lỗi 409 khi ghi đè); bảng khác chưa áp dụng |
 | Lưu file S3/Azure Blob + CDN | Khi đưa lên cloud |
-| Serilog + OpenTelemetry, dashboard giám sát | Trung bình |
+| ~~Serilog + OpenTelemetry, dashboard giám sát~~ | ✅ Log có cấu trúc, xuất OTLP; dashboard Aspire (`--profile monitor`). Chưa có cảnh báo tự động |
 | ~~CI GitHub Actions: build, test, build image~~ | ✅ `.github/workflows/ci.yml` (chạy khi push `main` và pull request) |
 | ~~Sao lưu PostgreSQL định kỳ (pg_dump)~~ | ✅ service `backup` (README mục 8) |
 | ~~HTTPS + reverse proxy~~ | ✅ Caddy, `--profile proxy` (README mục 7) |

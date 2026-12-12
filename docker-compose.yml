@@ -27,6 +27,17 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
 
+  # Bảng điều khiển giám sát (log, trace, metric): docker compose --profile monitor up -d  → http://127.0.0.1:18888
+  # Chỉ mở cho máy này (127.0.0.1) vì không đặt mật khẩu; không đưa ra mạng ngoài.
+  monitor:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.5
+    container_name: lms-monitor
+    profiles: [monitor]
+    environment:
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "127.0.0.1:18888:18888"
+
   web:
     build:
       context: .
@@ -55,6 +66,9 @@ services:
       Email__Password: ${SMTP_PASSWORD:-}
       Email__From: ${SMTP_FROM:-no-reply@lms.local}
       Email__EnableSsl: ${SMTP_SSL:-false}
+      # Log và giám sát: LOG_FORMAT=json cho log JSON; OTEL_ENDPOINT=http://monitor:18889 cùng "--profile monitor" để xem trace/metric
+      Logging__Format: ${LOG_FORMAT:-text}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_ENDPOINT:-}
       # SSO (để trống = tắt)
       Sso__Microsoft__ClientId: ${SSO_MICROSOFT_CLIENT_ID:-}
       Sso__Microsoft__ClientSecret: ${SSO_MICROSOFT_CLIENT_SECRET:-}

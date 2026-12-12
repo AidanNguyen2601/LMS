@@ -185,6 +185,7 @@ public static class WebSetup
         app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseStaticFiles();
+        app.UseLmsRequestLogging();
         app.UseLmsLocalization();
         app.UseRouting();
         app.UseRateLimiter();
