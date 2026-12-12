@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace Lms.Modules.Engagement.Application;
 
 /// <summary>Thông báo chuông trong ứng dụng + email (nếu đã cấu hình SMTP) theo mẫu của doanh nghiệp. Lỗi gửi email không làm hỏng nghiệp vụ.</summary>
-public sealed class NotificationService(DbContext db, UserDirectory directory, IEmailSender email, EmailComposer composer,
+public sealed class NotificationService(DbContext db, UserDirectory directory, IEmailSender email, EmailComposer composer, IPushQueue push, ITenantContext tenant,
     ILogger<NotificationService> logger) : INotificationService
 {
     public Task NotifyAsync(Guid userId, string title, string message, string? link = null, bool sendEmail = false, CancellationToken ct = default) =>
@@ -19,6 +19,8 @@ public sealed class NotificationService(DbContext db, UserDirectory directory, I
         var n = new Notification { UserId = userId, Title = title, Message = message, Link = link };
         db.Add(n);
         await db.SaveChangesAsync(ct);
+        // Push di động (nếu đã cấu hình FCM): gửi nền, không làm chậm nghiệp vụ
+        if (push.Enabled && tenant.TenantId is { } tid) push.Enqueue(new PushMessage(tid, userId, title, message, link));
         if (!sendEmail || !email.IsConfigured) return;
         try
         {

@@ -131,3 +131,58 @@ public class MeetingParsersTests
         Assert.Equal(120, recs[1].DurationSeconds);
     }
 }
+
+public class FcmProtocolTests
+{
+    [Fact]
+    public void BuildMessage_HasTokenNotificationAndStringData_AndTruncates()
+    {
+        var json = Lms.Infrastructure.Push.FcmProtocol.BuildMessage("tok123", new string('T', 300), new string('B', 900), "/Learn/Course?id=1");
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var m = doc.RootElement.GetProperty("message");
+        Assert.Equal("tok123", m.GetProperty("token").GetString());
+        Assert.Equal(120, m.GetProperty("notification").GetProperty("title").GetString()!.Length);
+        Assert.Equal(500, m.GetProperty("notification").GetProperty("body").GetString()!.Length);
+        Assert.Equal("/Learn/Course?id=1", m.GetProperty("data").GetProperty("link").GetString());
+        Assert.Equal("HIGH", m.GetProperty("android").GetProperty("priority").GetString());
+        Assert.False(System.Text.Json.JsonDocument.Parse(Lms.Infrastructure.Push.FcmProtocol.BuildMessage("t", "a", "b", null)).RootElement.GetProperty("message").GetProperty("data").TryGetProperty("link", out _));
+    }
+
+    [Theory]
+    [InlineData(404, "{}", true)]
+    [InlineData(400, """{"error":{"status":"INVALID_ARGUMENT","message":"The registration token is not a valid FCM registration token"}}""", true)]
+    [InlineData(404, """{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}""", true)]
+    [InlineData(400, """{"error":{"status":"INVALID_ARGUMENT","message":"Invalid JSON payload"}}""", false)]   // lỗi do ta gửi sai, không xoá token
+    [InlineData(500, "{}", false)]
+    [InlineData(429, "{}", false)]
+    public void IsUnregistered(int status, string body, bool expected) => Assert.Equal(expected, Lms.Infrastructure.Push.FcmProtocol.IsUnregistered(status, body));
+
+    [Fact]
+    public void BuildJwt_IsVerifiableRs256_WithExpectedClaims()
+    {
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var now = new DateTime(2026, 12, 12, 8, 0, 0, DateTimeKind.Utc);
+        var jwt = Lms.Infrastructure.Push.FcmProtocol.BuildJwt("sa@proj.iam.gserviceaccount.com", "https://oauth2.googleapis.com/token", rsa, now);
+        var parts = jwt.Split('.');
+        Assert.Equal(3, parts.Length);
+        byte[] Dec(string s) => Convert.FromBase64String(s.Replace('-', '+').Replace('_', '/').PadRight((s.Length + 3) / 4 * 4, '='));
+        Assert.True(rsa.VerifyData(System.Text.Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}"), Dec(parts[2]), System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1));
+        using var claims = System.Text.Json.JsonDocument.Parse(Dec(parts[1]));
+        var c = claims.RootElement;
+        Assert.Equal("sa@proj.iam.gserviceaccount.com", c.GetProperty("iss").GetString());
+        Assert.Equal("https://www.googleapis.com/auth/firebase.messaging", c.GetProperty("scope").GetString());
+        Assert.Equal(new DateTimeOffset(now).ToUnixTimeSeconds() + 3600, c.GetProperty("exp").GetInt64());
+        Assert.Contains("RS256", System.Text.Encoding.UTF8.GetString(Dec(parts[0])));
+    }
+
+    [Fact]
+    public void ParseServiceAccount_ReadsFields_RejectsIncomplete()
+    {
+        var ok = Lms.Infrastructure.Push.FcmProtocol.ParseServiceAccount("""{"project_id":"lms-1","client_email":"a@b.c","private_key":"-----BEGIN PRIVATE KEY-----\nX\n-----END PRIVATE KEY-----\n"}""");
+        Assert.Equal("lms-1", ok!.ProjectId);
+        Assert.Equal("https://oauth2.googleapis.com/token", ok.TokenUri);
+        Assert.Null(Lms.Infrastructure.Push.FcmProtocol.ParseServiceAccount("""{"project_id":"x"}"""));
+        Assert.Null(Lms.Infrastructure.Push.FcmProtocol.ParseServiceAccount("không phải json"));
+        Assert.Null(Lms.Infrastructure.Push.FcmProtocol.ParseServiceAccount(null));
+    }
+}

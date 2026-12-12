@@ -978,3 +978,64 @@ public class XapiDocumentTests(LmsFixture f)
         Assert.NotNull(await svc.GetAsync(prof, "meta"));                                                             // Activity Profile không bị xoá theo
     }
 }
+
+[Collection(DbCollection.Name)]
+public class PushNotificationTests(LmsFixture f)
+{
+    private const string Tok1 = "fcm-token-android-0000000000000001", Tok2 = "fcm-token-ios-000000000000000002", Tok3 = "fcm-token-web-0000000000000000003";
+
+    [Fact]
+    public async Task Devices_Register_Move_Limit_Notify_PruneInvalid()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var binh = await f.DemoUserAsync("binh@demo.vn");
+        var push = FakePush.Instance;
+        var worker = new Lms.Infrastructure.Push.PushWorker(f.Services.GetRequiredService<Lms.Infrastructure.Push.PushQueue>(), push, f.Services.GetRequiredService<IServiceScopeFactory>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Lms.Infrastructure.Push.PushWorker>.Instance);
+        await using (var s = f.Scope())
+        {
+            var dev = s.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.DeviceService>();
+            await Assert.ThrowsAsync<ValidationException>(() => dev.RegisterAsync(an.Id, "ngan", Lms.Modules.Engagement.Domain.DevicePlatform.Android, null));
+            await dev.RegisterAsync(an.Id, Tok1, Lms.Modules.Engagement.Domain.DevicePlatform.Android, "Pixel của An");
+            await dev.RegisterAsync(an.Id, Tok2, Lms.Modules.Engagement.Domain.DevicePlatform.Ios, null);
+            await dev.RegisterAsync(an.Id, Tok1, Lms.Modules.Engagement.Domain.DevicePlatform.Android, null);   // đăng ký lại: không nhân đôi
+            Assert.Equal(2, (await dev.DevicesAsync(an.Id)).Count);
+            await dev.RegisterAsync(binh.Id, Tok2, Lms.Modules.Engagement.Domain.DevicePlatform.Ios, null);    // máy đổi chủ → chuyển sang Bình
+            Assert.Equal([Tok1], (await dev.DevicesAsync(an.Id)).Select(d => d.Token));
+            Assert.False(await dev.UnregisterAsync(an.Id, Tok2));                                                   // không gỡ được token của người khác
+            Assert.True(await dev.UnregisterAsync(binh.Id, Tok2));
+            await dev.RegisterAsync(an.Id, Tok2, Lms.Modules.Engagement.Domain.DevicePlatform.Ios, null);
+            await dev.RegisterAsync(an.Id, Tok3, Lms.Modules.Engagement.Domain.DevicePlatform.Web, null);
+        }
+
+        // Thông báo → vào hàng đợi push (không chặn nghiệp vụ) → worker gửi tới mọi thiết bị
+        var title = "Thử push " + Guid.NewGuid().ToString("N")[..6];
+        await using (var s = f.Scope())
+            await s.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.NotificationService>().NotifyAsync(an.Id, title, "Nội dung", "/Learn/MyLearning");
+        var queued = push.Queued.Single(m => m.Title == title);
+        Assert.Equal((f.DemoTenantId, an.Id, "/Learn/MyLearning"), (queued.TenantId, queued.UserId, queued.Link));
+
+        Assert.Equal(3, await worker.ProcessAsync(queued, CancellationToken.None));
+        var sent = push.Sent.Last();
+        Assert.Equal(3, sent.Devices.Count);
+        Assert.Equal("/Learn/MyLearning", sent.Link);
+
+        // Token hết hiệu lực bị xoá sau lần gửi
+        push.InvalidTokens.Add(Tok3);
+        Assert.Equal(2, await worker.ProcessAsync(queued, CancellationToken.None));
+        await using (var s = f.Scope())
+            Assert.DoesNotContain(Tok3, (await s.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.DeviceService>().DevicesAsync(an.Id)).Select(d => d.Token));
+        push.InvalidTokens.Clear();
+
+        // Người không có thiết bị: không gửi
+        Assert.Equal(0, await worker.ProcessAsync(queued with { UserId = (await f.DemoUserAsync("cuong@demo.vn")).Id }, CancellationToken.None));
+
+        // Giới hạn 10 thiết bị/người: thiết bị cũ nhất bị thay
+        await using (var s = f.Scope())
+        {
+            var dev = s.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.DeviceService>();
+            for (var i = 0; i < 12; i++) await dev.RegisterAsync(binh.Id, $"fcm-token-bulk-{i:D20}", Lms.Modules.Engagement.Domain.DevicePlatform.Android, null);
+            Assert.Equal(Lms.Modules.Engagement.Application.DeviceService.MaxDevicesPerUser, (await dev.DevicesAsync(binh.Id)).Count);
+        }
+    }
+}

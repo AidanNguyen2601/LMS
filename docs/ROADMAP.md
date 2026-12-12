@@ -46,7 +46,8 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | xAPI | 🟡 | LRS: statements + **State / Activity Profile / Agent Profile API** (ETag, If-Match, gộp JSON; đã thử qua HTTP); chưa có truy vấn statements nâng cao, voiding; cmi5 ⬜ |
 | Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ✅ (code theo tài liệu API + test với JSON mẫu; chưa thử tài khoản thật) |
 | Gamification: điểm, huy hiệu, bảng xếp hạng | ✅ | |
-| REST API v1 cho mobile | ✅ | Push notification (FCM/APNs) ⬜ |
+| REST API v1 cho mobile | ✅ | Đăng ký thiết bị `/me/devices` + push qua FCM (Android, iOS qua FCM, web) |
+| Push notification mobile (FCM HTTP v1: JWT service account, hàng đợi nền, tự xoá token hết hiệu lực) | 🟡 | Đã thử đường HTTP với máy chủ FCM giả; chưa gửi thật qua Firebase (cần service account); APNs trực tiếp ⬜; tuỳ chọn tắt theo loại thông báo ⬜ |
 | Đa ngôn ngữ giao diện (EN) | ⬜ | Hiện tiếng Việt cố định; chuyển sang resx |
 
 ## Kỹ thuật

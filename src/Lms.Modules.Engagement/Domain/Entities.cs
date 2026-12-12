@@ -46,3 +46,16 @@ public sealed class Notification : TenantEntity
     public bool IsRead { get; set; }
     public bool EmailSent { get; set; }
 }
+
+public enum DevicePlatform { Android = 1, Ios = 2, Web = 3 }
+
+/// <summary>Thiết bị di động/trình duyệt của người dùng nhận thông báo đẩy (token FCM). Một token chỉ thuộc một người dùng tại một thời điểm.</summary>
+[NotAudited]
+public sealed class DeviceToken : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public DevicePlatform Platform { get; set; }
+    public string Token { get; set; } = "";
+    public string? DeviceName { get; set; }
+    public DateTime LastSeenAt { get; set; }
+}

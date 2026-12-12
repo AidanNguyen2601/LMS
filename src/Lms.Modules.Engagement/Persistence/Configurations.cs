@@ -49,3 +49,15 @@ internal sealed class NotificationConfig : IEntityTypeConfiguration<Notification
         b.HasIndex(x => new { x.TenantId, x.UserId, x.IsRead });
     }
 }
+
+internal sealed class DeviceTokenConfig : IEntityTypeConfiguration<DeviceToken>
+{
+    public void Configure(EntityTypeBuilder<DeviceToken> b)
+    {
+        b.ToTable("device_tokens", Schema.Name);
+        b.Property(x => x.Token).HasMaxLength(500);
+        b.Property(x => x.DeviceName).HasMaxLength(200);
+        b.HasIndex(x => new { x.TenantId, x.Token }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.UserId });
+    }
+}

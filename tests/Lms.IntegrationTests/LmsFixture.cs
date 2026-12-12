@@ -70,6 +70,8 @@ public sealed class LmsFixture : IAsyncLifetime
         services.AddSingleton<Lms.SharedKernel.Abstractions.IVideoTranscoder>(FakeTranscoder.Instance); // không cần ffmpeg thật trong test
         services.AddSingleton<Lms.SharedKernel.Abstractions.IDocumentConverter>(FakeDocumentConverter.Instance);
         services.AddScoped<IVirtualMeetingProvider>(_ => FakeMeetingProvider.Instance); // Zoom giả: không gọi mạng
+        services.AddSingleton<Lms.SharedKernel.Abstractions.IPushQueue>(FakePush.Instance);
+        services.AddSingleton<Lms.SharedKernel.Abstractions.IPushSender>(FakePush.Instance);
         Services = services.BuildServiceProvider();
 
         await DbInitializer.InitializeAsync(Services);

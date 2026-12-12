@@ -18,6 +18,7 @@ namespace Lms.Web.Api;
 
 /// <summary>Code: mã 6 số (hoặc mã dự phòng) khi tài khoản bật xác thực 2 lớp; không bật thì bỏ trống.</summary>
 public sealed record ProctorEventRequest(int Type);
+public sealed record DeviceRequest(string Token, string Platform, string? Name);
 public sealed record UploadStartRequest(string FileName, long Size);
 public sealed record UploadCompleteRequest(Guid CourseId, Guid LessonId);
 public sealed record TokenRequest(string Tenant, string Email, string Password, string? Code = null);
@@ -142,6 +143,22 @@ public static class ApiEndpoints
             return Results.NoContent();
         });
 
+        // Thiết bị nhận push (FCM): app gọi khi đăng nhập/làm mới token, và gỡ khi đăng xuất
+        me.MapPost("/me/devices", async (DeviceRequest r, ICurrentUser u, DeviceService s, CancellationToken ct) =>
+        {
+            if (!Enum.TryParse<Lms.Modules.Engagement.Domain.DevicePlatform>(r.Platform, true, out var platform)) return Results.Problem("Nền tảng phải là Android, Ios hoặc Web.", statusCode: 400);
+            await s.RegisterAsync(u.RequireUserId(), r.Token, platform, r.Name, ct);
+            return Results.NoContent();
+        });
+        me.MapDelete("/me/devices", async (string token, ICurrentUser u, DeviceService s, CancellationToken ct) =>
+            await s.UnregisterAsync(u.RequireUserId(), token, ct) ? Results.NoContent() : Results.NotFound());
+        // Gửi thử một thông báo tới các thiết bị của chính mình (kiểm tra cấu hình FCM)
+        me.MapPost("/me/devices/test", async (ICurrentUser u, NotificationService n, Lms.SharedKernel.Abstractions.IPushQueue push, CancellationToken ct) =>
+        {
+            if (!push.Enabled) return Results.Problem("Máy chủ chưa cấu hình push (FCM).", statusCode: 400);
+            await n.NotifyAsync(u.RequireUserId(), "Thông báo thử", "Nếu bạn thấy thông báo này trên điện thoại, push đã hoạt động.", "/Notifications", false, ct);
+            return Results.Accepted();
+        });
         me.MapGet("/notifications", async (ICurrentUser u, NotificationService s, CancellationToken ct) =>
             (await s.RecentAsync(u.RequireUserId(), 50, ct)).Select(n => new { n.Id, n.Title, n.Message, n.Link, n.IsRead, n.CreatedAt }));
         me.MapPost("/notifications/read", async (ReadRequest r, ICurrentUser u, NotificationService s, CancellationToken ct) =>

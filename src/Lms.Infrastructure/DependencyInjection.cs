@@ -57,6 +57,11 @@ public static class DependencyInjection
 
         services.AddHttpClient("zoom", c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient("graph", c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHttpClient("fcm", c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddSingleton<IPushSender, Lms.Infrastructure.Push.FcmPushSender>();
+        services.AddSingleton<Lms.Infrastructure.Push.PushQueue>();
+        services.AddSingleton<IPushQueue>(sp => sp.GetRequiredService<Lms.Infrastructure.Push.PushQueue>());
+        services.AddHostedService<Lms.Infrastructure.Push.PushWorker>();
         services.AddScoped<IVirtualMeetingProvider, ManualMeetingProvider>();
         services.AddScoped<IVirtualMeetingProvider, ZoomMeetingProvider>();
         services.AddScoped<IVirtualMeetingProvider, TeamsMeetingProvider>();

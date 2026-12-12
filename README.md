@@ -84,7 +84,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **SCORM 1.2/2004** runtime + **xAPI** (LRS: statements, State, Activity Profile, Agent Profile — gói xAPI lưu được tiến độ/tuỳ chọn giữa các lần học)
 - **Zoom / Microsoft Teams**: tạo phòng họp tự động, mời học viên, **tự lấy điểm danh từ báo cáo tham dự** (khớp theo email, đủ % thời lượng — mặc định 50% — thì được tính hoàn thành bài; chạy tự động ~15 phút sau khi lớp kết thúc, hoặc bấm *Lấy điểm danh* ở trang lớp học), điểm danh tay vẫn dùng được
 - **Gamification**: điểm theo bài/khoá/thi/lộ trình (cấu hình được), huy hiệu, bảng xếp hạng
-- Thông báo trong ứng dụng + email; nhật ký thao tác (audit log); REST API `/api/v1` cho app mobile
+- Thông báo trong ứng dụng + email + **push điện thoại** (FCM); nhật ký thao tác (audit log); REST API `/api/v1` cho app mobile
 
 Trạng thái chi tiết từng phần (đã hoàn chỉnh / khung sẵn / chưa làm): xem `docs/ROADMAP.md`.
 
@@ -100,6 +100,8 @@ Tất cả cấu hình qua file `.env` (Docker) hoặc `appsettings.json` / User
 n**SCIM (Entra ID):** Enterprise applications → New application → Provisioning → Automatic: *Tenant URL* = `{APP_BASE_URL}/scim/v2`, *Secret Token* = token tạo ở *Cấu hình → Đồng bộ nhân sự SCIM*. Mapping thuộc tính: userPrincipalName → userName, mail → emails[type eq "work"].value, displayName, jobTitle → title, department/employeeId/manager (extension enterprise). **Tắt "Provision Microsoft Entra ID Groups"** (chưa hỗ trợ Groups). Chưa thử với Entra thật.
 
 > SSO yêu cầu `APP_BASE_URL` là địa chỉ thật người dùng truy cập (HTTPS khi đưa lên Internet).
+
+**Push điện thoại (Firebase Cloud Messaging):** Firebase Console → Project settings → Service accounts → *Generate new private key* → dán nguyên nội dung JSON (một dòng) vào `FCM_SERVICE_ACCOUNT_JSON` trong `.env`. App mobile gọi `POST /api/v1/me/devices` {"token","platform":"Android|Ios|Web","name"} sau khi đăng nhập và mỗi khi FCM đổi token, `DELETE /api/v1/me/devices?token=` khi đăng xuất; `POST /api/v1/me/devices/test` gửi thử. iOS: tải khoá APNs lên Firebase (Project settings → Cloud Messaging). Tin gửi nền, kèm `data.link` là đường dẫn tương đối (VD `/Learn/Course?id=...`) để app mở đúng màn hình.
 
 **Zoom:** marketplace.zoom.us → Server-to-Server OAuth app, scope `meeting:write:meeting:admin` (hoặc `meeting:write:admin`) → điền `ZOOM_ACCOUNT_ID/CLIENT_ID/CLIENT_SECRET`.
   Muốn **tự lấy điểm danh**: thêm scope `report:read:admin` (granular: `report:read:list_meeting_participants:admin`) — báo cáo tham dự cần tài khoản Zoom Pro trở lên; học viên phải đăng nhập Zoom bằng email trùng email trong LMS.
@@ -120,6 +122,7 @@ POST /api/v1/lessons/{id}/video-progress | /complete | /time
 GET  /api/v1/exams/{id}        POST /api/v1/exams/{id}/attempts
 GET  /api/v1/attempts/{id}     PUT /api/v1/attempts/{id}/answers/{questionId}     POST /api/v1/attempts/{id}/submit
 GET  /api/v1/notifications     POST /api/v1/notifications/read     GET /api/v1/leaderboard
+POST /api/v1/me/devices {"token","platform","name"}   DELETE /api/v1/me/devices?token=   POST /api/v1/me/devices/test   (push FCM)
 POST /api/v1/admin/users/import         (text/csv, quyền users.manage)
 GET  /api/v1/admin/reports/compliance?format=csv|xlsx   (quyền reports.view)
 ```

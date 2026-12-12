@@ -72,6 +72,9 @@ services:
       Exams__ProctorRetentionDays: ${PROCTOR_RETENTION_DAYS:-90}
       Video__HlsEnabled: ${VIDEO_HLS_ENABLED:-true}   # chuyển video tải lên sang HLS (cần ffmpeg trong image)
       Preview__Enabled: ${OFFICE_PREVIEW_ENABLED:-true}   # xem trực tiếp Word/PowerPoint/Excel (cần LibreOffice trong image)
+      # Push di động qua Firebase Cloud Messaging (bỏ trống = tắt). Dán nguyên JSON service account (một dòng) hoặc dùng Push__Fcm__ServiceAccountFile
+      Push__Fcm__ServiceAccountJson: ${FCM_SERVICE_ACCOUNT_JSON:-}
+      Push__Fcm__ApiBase: ${FCM_API_BASE:-}
     volumes:
       - files:/data/files   # video, tài liệu, gói SCORM
       - keys:/data/keys     # khoá mã hoá cookie (build lại không bị đăng xuất)

@@ -123,3 +123,25 @@ public interface IDocumentConverter
     bool IsAvailable { get; }
     Task<DocumentConvertResult> ConvertToPdfAsync(string inputPath, string outputPdfPath, CancellationToken ct = default);
 }
+
+/// <summary>Một thông báo đẩy cần gửi tới mọi thiết bị đã đăng ký của người dùng.</summary>
+public sealed record PushMessage(Guid TenantId, Guid UserId, string Title, string Body, string? Link);
+
+/// <summary>Hàng đợi gửi push (bộ nhớ trong, gửi nền để không làm chậm request; mất khi khởi động lại — push chỉ là nhắc phụ, thông báo gốc vẫn nằm trong chuông).</summary>
+public interface IPushQueue
+{
+    bool Enabled { get; }
+    void Enqueue(PushMessage message);
+}
+
+public sealed record PushDevice(string Token, string Platform);
+
+/// <summary>Kết quả gửi: danh sách token không còn hiệu lực (gỡ app/đổi máy) để xoá khỏi hệ thống.</summary>
+public sealed record PushSendResult(int Sent, IReadOnlyList<string> InvalidTokens);
+
+/// <summary>Gửi push tới thiết bị (Firebase Cloud Messaging — dùng cho cả Android và iOS).</summary>
+public interface IPushSender
+{
+    bool IsConfigured { get; }
+    Task<PushSendResult> SendAsync(IReadOnlyList<PushDevice> devices, string title, string body, string? link, CancellationToken ct = default);
+}
