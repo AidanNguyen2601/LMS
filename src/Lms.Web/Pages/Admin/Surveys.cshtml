@@ -1,0 +1,84 @@
+@page
+@model SurveysModel
+@inject TenantTime Time
+@using Lms.Modules.Engagement.Domain
+@using Lms.Modules.Engagement.Application
+@{ ViewData["Title"] = "Khảo sát"; var s = Model.Survey; var draft = s is null || s.Status == SurveyStatus.Draft; }
+@functions { static string TypeName(SurveyQuestionType t) => t switch { SurveyQuestionType.Rating => "Chấm điểm 1–5", SurveyQuestionType.Text => "Nhận xét tự do", _ => "Chọn một" }; }
+<div class="lms-page-header"><div><h1>Khảo sát & mức độ gắn kết</h1><p class="text-muted mb-0">Khảo sát độc lập gửi toàn công ty hoặc theo phòng ban; ẩn danh hoặc nêu tên</p></div>
+    <a class="btn btn-primary" asp-page="Surveys">Tạo khảo sát</a></div>
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="card mb-4"><div class="list-group list-group-flush">
+            @if (Model.Rows.Count == 0) { <div class="list-group-item text-muted">Chưa có khảo sát.</div> }
+            @foreach (var r in Model.Rows)
+            {
+                <a class="list-group-item list-group-item-action @(r.Survey.Id == Model.Id ? "active" : "")" asp-page="Surveys" asp-route-id="@r.Survey.Id">
+                    <div class="d-flex justify-content-between"><span class="fw-medium">@r.Survey.Title</span><span class="small">@(r.Survey.Status == SurveyStatus.Draft ? "Nháp" : r.Survey.Status == SurveyStatus.Open ? "Đang mở" : "Đã đóng")</span></div>
+                    <div class="small opacity-75">@r.Questions câu · @r.Responses/@r.Audience đã trả lời@(r.Survey.IsEngagement ? " · gắn kết" : "")@(r.Survey.Anonymous ? " · ẩn danh" : "")</div></a>
+            }</div></div>
+        <div class="card"><div class="card-body">
+            <h2 class="h6 text-uppercase text-muted mb-3">@(s is null ? "Tạo khảo sát" : "Thông tin khảo sát")</h2>
+            <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="vstack gap-2">
+                <div asp-validation-summary="All" class="text-danger small"></div>
+                <input class="form-control" asp-for="Input.Title" maxlength="300" placeholder="Tên khảo sát" required disabled="@(!draft)" />
+                <textarea class="form-control" rows="2" asp-for="Input.Description" placeholder="Mô tả, lời mời" disabled="@(!draft)"></textarea>
+                <div><label class="form-label small mb-0">Tự đóng lúc (tuỳ chọn)</label><input class="form-control" type="datetime-local" name="CloseLocal" value="@(Model.CloseLocal is { } cl ? cl.ToString("yyyy-MM-ddTHH:mm") : "")" disabled="@(!draft)" /></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="anon" name="Input.Anonymous" value="true" checked="@Model.Input.Anonymous" disabled="@(!draft)" /><input type="hidden" name="Input.Anonymous" value="false" /><label class="form-check-label" for="anon">Ẩn danh (không lưu ai trả lời gì)</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="eng" name="Input.IsEngagement" value="true" checked="@Model.Input.IsEngagement" disabled="@(!draft)" /><input type="hidden" name="Input.IsEngagement" value="false" /><label class="form-check-label" for="eng">Khảo sát gắn kết (tính chỉ số gắn kết từ các câu chấm điểm)</label></div>
+                <div><label class="form-label small mb-0">Phòng ban (không chọn = toàn công ty)</label><select class="form-select" name="Input.DepartmentIds" multiple size="5" disabled="@(!draft)">
+                    @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@Model.Input.DepartmentIds.Contains(d.Id)">@d.Name</option> }</select></div>
+                @if (draft) { <button class="btn btn-primary">Lưu</button> }
+            </form>
+        </div></div>
+    </div>
+    <div class="col-xl-8">
+    @if (s is null) { <div class="alert alert-light border">Chọn hoặc tạo một khảo sát.</div> }
+    else
+    {
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            @if (s.Status == SurveyStatus.Draft) { <form method="post" asp-page-handler="Open" asp-route-id="@s.Id" onsubmit="return confirm('Mở khảo sát và thông báo cho người được khảo sát? Sau khi mở không sửa câu hỏi được.')"><button class="btn btn-success">Mở khảo sát</button></form>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@s.Id" onsubmit="return confirm('Xoá khảo sát nháp này?')"><button class="btn btn-outline-danger">Xoá</button></form> }
+            @if (s.Status == SurveyStatus.Open) { <form method="post" asp-page-handler="Close" asp-route-id="@s.Id" onsubmit="return confirm('Đóng khảo sát?')"><button class="btn btn-warning">Đóng khảo sát</button></form> }
+            @if (s.Status != SurveyStatus.Draft) { <a class="btn btn-outline-secondary" href="?handler=Csv&id=@s.Id">Xuất CSV</a> }
+        </div>
+        @if (Model.Results is { } res)
+        {
+            <div class="row g-3 mb-3">
+                <div class="col-sm-4"><div class="card"><div class="card-body"><div class="small text-muted">Đã trả lời</div><div class="h4 mb-0">@res.Responses / @res.Audience</div><div class="small text-muted">@(res.ResponseRate is { } rr ? rr + "%" : "—")</div></div></div></div>
+                @if (res.EngagementIndex is { } ei) { <div class="col-sm-4"><div class="card"><div class="card-body"><div class="small text-muted">Chỉ số gắn kết</div><div class="h4 mb-0">@ei / 100</div></div></div></div> }
+            </div>
+            @foreach (var q in res.Questions)
+            {
+                <div class="card mb-3"><div class="card-body">
+                    <div class="fw-medium">@q.Question.Text <span class="small text-muted">· @q.Answered câu trả lời</span></div>
+                    @if (q.Question.Type == SurveyQuestionType.Rating)
+                    {
+                        <div class="small">Trung bình: <strong>@(q.Average?.ToString() ?? "—")</strong>/5</div>
+                        @for (var i = 4; i >= 0; i--) { var pct = q.Answered == 0 ? 0 : q.Distribution[i] * 100 / q.Answered; <div class="d-flex align-items-center gap-2 small"><span style="width:20px">@(i + 1)</span><div class="progress flex-grow-1" style="height:8px"><div class="progress-bar" style="width:@(pct)%"></div></div><span style="width:30px">@q.Distribution[i]</span></div> }
+                        @if (q.Groups.Count > 0) { <div class="small mt-2 text-muted">Theo phòng ban (từ @SurveyRules.MinGroupSize người trở lên): @string.Join(" · ", q.Groups.Select(g => g.Department + " " + g.Average + " (" + g.Responses + ")"))</div> }
+                    }
+                    else if (q.Question.Type == SurveyQuestionType.Choice) { <ul class="small mb-0">@foreach (var c in q.Choices) { <li>@c.Choice: <strong>@c.Count</strong></li> }</ul> }
+                    else { <ul class="small mb-0">@foreach (var t in q.Texts.Take(100)) { <li>@t</li> }</ul> }
+                </div></div>
+            }
+        }
+        <div class="card"><div class="card-header">Câu hỏi (@s.Questions.Count)</div><ul class="list-group list-group-flush">
+            @foreach (var q in s.Questions.OrderBy(q => q.SortOrder))
+            {
+                <li class="list-group-item d-flex justify-content-between"><span>@q.Text <span class="small text-muted">· @TypeName(q.Type)@(q.IsRequired ? "" : " · không bắt buộc")</span></span>
+                    @if (draft) { <form method="post" asp-page-handler="DeleteQuestion" asp-route-id="@s.Id" asp-route-questionId="@q.Id"><button class="btn btn-sm btn-link text-danger p-0">Xoá</button></form> }</li>
+            }</ul>
+            @if (draft)
+            {
+                <div class="card-body border-top"><form method="post" asp-page-handler="AddQuestion" asp-route-id="@s.Id" class="row g-2">
+                    <div class="col-12"><input class="form-control" name="text" maxlength="500" placeholder="Nội dung câu hỏi" required /></div>
+                    <div class="col-md-4"><select class="form-select" name="type"><option value="Rating">Chấm điểm 1–5</option><option value="Text">Nhận xét tự do</option><option value="Choice">Chọn một</option></select></div>
+                    <div class="col-md-5"><textarea class="form-control" name="options" rows="2" placeholder="Với câu chọn một: mỗi dòng một lựa chọn"></textarea></div>
+                    <div class="col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" name="required" value="true" checked id="rq" /><input type="hidden" name="required" value="false" /><label class="form-check-label" for="rq">Bắt buộc</label></div><button class="btn btn-primary mt-2">Thêm</button></div>
+                </form></div>
+            }
+        </div>
+    }
+    </div>
+</div>

@@ -67,3 +67,73 @@ public sealed class PushOptOut : TenantEntity
     public Guid UserId { get; set; }
     public string Kind { get; set; } = "";
 }
+
+// ---------- Khảo sát độc lập và đo mức độ gắn kết ----------
+
+public enum SurveyStatus { Draft = 0, Open = 1, Closed = 2 }
+public enum SurveyQuestionType { Rating = 1, Text = 2, Choice = 3 }
+
+/// <summary>Khảo sát gửi cho toàn bộ hoặc một số phòng ban. Ẩn danh: câu trả lời không gắn với người trả lời (chỉ ghi nhận "đã tham gia" để không trả lời hai lần).</summary>
+public sealed class Survey : TenantEntity
+{
+    public string Title { get; set; } = "";
+    public string? Description { get; set; }
+    public bool Anonymous { get; set; } = true;
+    /// <summary>Khảo sát gắn kết: tính chỉ số gắn kết từ các câu hỏi chấm điểm.</summary>
+    public bool IsEngagement { get; set; }
+    public SurveyStatus Status { get; set; } = SurveyStatus.Draft;
+    public DateTime? OpenedAt { get; set; }
+    public DateTime? ClosedAt { get; set; }
+    /// <summary>Tự đóng khi đến thời điểm này.</summary>
+    public DateTime? CloseAt { get; set; }
+    public List<SurveyQuestion> Questions { get; set; } = [];
+    public List<SurveyAudience> Audience { get; set; } = [];
+}
+
+/// <summary>Phòng ban được khảo sát (kể cả phòng ban con). Không có dòng nào = toàn doanh nghiệp.</summary>
+public sealed class SurveyAudience : TenantEntity
+{
+    public Guid SurveyId { get; set; }
+    public Guid DepartmentId { get; set; }
+}
+
+public sealed class SurveyQuestion : TenantEntity
+{
+    public Guid SurveyId { get; set; }
+    public string Text { get; set; } = "";
+    public SurveyQuestionType Type { get; set; } = SurveyQuestionType.Rating;
+    /// <summary>Các lựa chọn (mỗi dòng một lựa chọn) cho câu hỏi dạng chọn.</summary>
+    public string? Options { get; set; }
+    public bool IsRequired { get; set; } = true;
+    public int SortOrder { get; set; }
+}
+
+/// <summary>Ghi nhận một người đã tham gia (không chứa câu trả lời).</summary>
+[NotAudited]
+public sealed class SurveyParticipation : TenantEntity
+{
+    public Guid SurveyId { get; set; }
+    public Guid UserId { get; set; }
+    public DateTime SubmittedAt { get; set; }
+}
+
+[NotAudited]
+public sealed class SurveyResponse : TenantEntity
+{
+    public Guid SurveyId { get; set; }
+    /// <summary>Chỉ có khi khảo sát không ẩn danh.</summary>
+    public Guid? UserId { get; set; }
+    /// <summary>Phòng ban của người trả lời lúc trả lời (để thống kê theo phòng ban; chỉ hiện khi đủ nhóm tối thiểu).</summary>
+    public Guid? DepartmentId { get; set; }
+    public List<SurveyAnswer> Answers { get; set; } = [];
+}
+
+[NotAudited]
+public sealed class SurveyAnswer : TenantEntity
+{
+    public Guid ResponseId { get; set; }
+    public Guid QuestionId { get; set; }
+    public int? Rating { get; set; }
+    public string? Text { get; set; }
+    public string? Choice { get; set; }
+}

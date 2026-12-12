@@ -677,3 +677,50 @@ public class CompetencyRulesTests
         Assert.Empty(CompetencyRules.Suggest(linked, 3, 3, new HashSet<Guid>()));
     }
 }
+
+public class SurveyRulesTests
+{
+    [Fact]
+    public void ExpandAudience_IncludesChildDepartments_EmptyMeansEveryone()
+    {
+        Guid root = Guid.NewGuid(), child = Guid.NewGuid(), grand = Guid.NewGuid(), other = Guid.NewGuid();
+        var parents = new Dictionary<Guid, Guid?> { [root] = null, [child] = root, [grand] = child, [other] = null };
+        Assert.Null(Lms.Modules.Engagement.Application.SurveyRules.ExpandAudience([], parents));
+        var set = Lms.Modules.Engagement.Application.SurveyRules.ExpandAudience([child], parents)!;
+        Assert.Equal(new HashSet<Guid> { child, grand }, set);
+        Assert.True(Lms.Modules.Engagement.Application.SurveyRules.InAudience(null, null));
+        Assert.False(Lms.Modules.Engagement.Application.SurveyRules.InAudience(set, null));
+        Assert.True(Lms.Modules.Engagement.Application.SurveyRules.InAudience(set, grand));
+        Assert.False(Lms.Modules.Engagement.Application.SurveyRules.InAudience(set, other));
+    }
+
+    [Fact]
+    public void EngagementIndex_ScalesOneToFiveToZeroToHundred()
+    {
+        Assert.Null(Lms.Modules.Engagement.Application.SurveyRules.EngagementIndex([]));
+        Assert.Equal(0, Lms.Modules.Engagement.Application.SurveyRules.EngagementIndex([1, 1]));
+        Assert.Equal(100, Lms.Modules.Engagement.Application.SurveyRules.EngagementIndex([5, 5]));
+        Assert.Equal(75, Lms.Modules.Engagement.Application.SurveyRules.EngagementIndex([4, 4, 4]));
+        Assert.Equal(50, Lms.Modules.Engagement.Application.SurveyRules.EngagementIndex([3]));
+    }
+
+    [Fact]
+    public void ShowGroup_HidesSmallGroups() { Assert.False(Lms.Modules.Engagement.Application.SurveyRules.ShowGroup(4)); Assert.True(Lms.Modules.Engagement.Application.SurveyRules.ShowGroup(5)); }
+
+    [Fact]
+    public void ValidateAnswer_ChecksTypeRequiredAndOptions()
+    {
+        var R = Lms.Modules.Engagement.Application.SurveyRules.ValidateAnswer;
+        var rating = new Lms.Modules.Engagement.Domain.SurveyQuestion { Text = "Q", Type = Lms.Modules.Engagement.Domain.SurveyQuestionType.Rating, IsRequired = true };
+        Assert.NotNull(R(rating, null, null, null));
+        Assert.NotNull(R(rating, 6, null, null));
+        Assert.Null(R(rating, 5, null, null));
+        rating.IsRequired = false; Assert.Null(R(rating, null, null, null));
+        var choice = new Lms.Modules.Engagement.Domain.SurveyQuestion { Text = "C", Type = Lms.Modules.Engagement.Domain.SurveyQuestionType.Choice, Options = "A\nB", IsRequired = true };
+        Assert.Null(R(choice, null, null, "A"));
+        Assert.NotNull(R(choice, null, null, "Z"));
+        var text = new Lms.Modules.Engagement.Domain.SurveyQuestion { Text = "T", Type = Lms.Modules.Engagement.Domain.SurveyQuestionType.Text, IsRequired = true };
+        Assert.NotNull(R(text, null, "  ", null));
+        Assert.Null(R(text, null, "ok", null));
+    }
+}

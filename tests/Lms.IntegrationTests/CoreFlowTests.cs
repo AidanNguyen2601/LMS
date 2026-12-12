@@ -1,3 +1,7 @@
+using SurveyQuestionType = Lms.Modules.Engagement.Domain.SurveyQuestionType;
+using SurveyResponse = Lms.Modules.Engagement.Domain.SurveyResponse;
+using SurveyParticipation = Lms.Modules.Engagement.Domain.SurveyParticipation;
+using Survey = Lms.Modules.Engagement.Domain.Survey;
 using Lms.SharedKernel.Security;
 using Lms.Infrastructure.Persistence;
 using Lms.Modules.Assessment.Application;
@@ -1750,6 +1754,71 @@ public class DevelopmentPlanTests(LmsFixture f)
             db.RemoveRange(db.Set<Lms.Modules.Learning.Domain.CourseCompletion>().Where(c => c.UserId == em.Id && c.CourseId == course.Id && c.CompletedAt > DateTime.UtcNow.AddMinutes(-5) && c.Score == null && c.CertificateId == null));
             db.RemoveRange(db.Set<DevelopmentPlan>().Where(p => p.UserId == em.Id && p.Year == year));
             row.ManagerId = oldMgr; await db.SaveChangesAsync();
+        }
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class SurveyTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Survey_Audience_Anonymity_Results_AndClose()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var binh = await f.DemoUserAsync("binh@demo.vn");
+        await using var s = f.Scope();
+        var svc = s.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.SurveyService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var created = new List<Guid>();
+        try
+        {
+            var sv = await svc.SaveAsync(null, new Lms.Modules.Engagement.Application.SurveyInput { Title = "Khảo sát gắn kết kiểm thử", Anonymous = true, IsEngagement = true });
+            created.Add(sv.Id);
+            await Assert.ThrowsAsync<ValidationException>(() => svc.OpenAsync(sv.Id));                                                    // chưa có câu hỏi
+            await Assert.ThrowsAsync<ValidationException>(() => svc.AddQuestionAsync(sv.Id, "Chọn?", SurveyQuestionType.Choice, "chỉ một", true));   // thiếu lựa chọn
+            await svc.AddQuestionAsync(sv.Id, "Tôi hài lòng với công việc", SurveyQuestionType.Rating, null, true);
+            await svc.AddQuestionAsync(sv.Id, "Bạn muốn học gì?", SurveyQuestionType.Choice, "Kỹ năng mềm\nKỹ thuật", false);
+            await svc.AddQuestionAsync(sv.Id, "Góp ý", SurveyQuestionType.Text, null, false);
+            Assert.Empty(await svc.PendingForAsync(an.Id));                                                                              // nháp chưa hiện
+            await svc.OpenAsync(sv.Id);
+            await Assert.ThrowsAsync<ValidationException>(() => svc.AddQuestionAsync(sv.Id, "Muộn", SurveyQuestionType.Text, null, false));   // khoá khi đã mở
+            Assert.Contains(await svc.PendingForAsync(an.Id), x => x.Id == sv.Id);
+
+            var form = await svc.FormAsync(sv.Id, an.Id);
+            var q = form.Questions.ToDictionary(x => x.Type, x => x.Id);
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SubmitAsync(an.Id, sv.Id, new Dictionary<Guid, (int?, string?, string?)>()));   // thiếu câu bắt buộc
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SubmitAsync(an.Id, sv.Id, new Dictionary<Guid, (int?, string?, string?)> { [q[SurveyQuestionType.Rating]] = (9, null, null) }));
+            await svc.SubmitAsync(an.Id, sv.Id, new Dictionary<Guid, (int?, string?, string?)> { [q[SurveyQuestionType.Rating]] = (5, null, null), [q[SurveyQuestionType.Choice]] = (null, null, "Kỹ thuật"), [q[SurveyQuestionType.Text]] = (null, "Tốt", null) });
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SubmitAsync(an.Id, sv.Id, new Dictionary<Guid, (int?, string?, string?)> { [q[SurveyQuestionType.Rating]] = (4, null, null) }));   // không trả lời hai lần
+            Assert.DoesNotContain(await svc.PendingForAsync(an.Id), x => x.Id == sv.Id);
+            await svc.SubmitAsync(binh.Id, sv.Id, new Dictionary<Guid, (int?, string?, string?)> { [q[SurveyQuestionType.Rating]] = (3, null, null) });
+
+            // Ẩn danh thật sự: câu trả lời không có người, không có dấu vết người tạo, thời điểm chỉ còn ngày
+            var resp = await db.Set<SurveyResponse>().Include(r => r.Answers).Where(r => r.SurveyId == sv.Id).ToListAsync();
+            Assert.Equal(2, resp.Count);
+            Assert.All(resp, r => { Assert.Null(r.UserId); Assert.Equal(Guid.Empty, r.CreatedBy); Assert.Equal(r.CreatedAt.Date, r.CreatedAt); Assert.All(r.Answers, a => Assert.Equal(Guid.Empty, a.CreatedBy)); });
+
+            var res = await svc.ResultsAsync(sv.Id);
+            Assert.Equal(2, res.Responses);
+            Assert.Equal(75, res.EngagementIndex);                                         // (5 và 3) → trung bình 4 → 75
+            var rating = res.Questions.First(x => x.Question.Type == SurveyQuestionType.Rating);
+            Assert.Equal(4, rating.Average); Assert.Empty(rating.Groups);                  // nhóm dưới 5 người không hiển thị theo phòng ban
+            Assert.Equal("Kỹ thuật", res.Questions.First(x => x.Question.Type == SurveyQuestionType.Choice).Choices.Single().Choice);
+            var csv = await svc.ExportCsvAsync(sv.Id);
+            Assert.DoesNotContain("Người trả lời", csv);
+
+            await svc.CloseAsync(sv.Id);
+            await Assert.ThrowsAsync<ValidationException>(() => svc.FormAsync(sv.Id, binh.Id));
+            await Assert.ThrowsAsync<ValidationException>(() => svc.DeleteAsync(sv.Id));   // đã mở thì giữ kết quả
+        }
+        finally
+        {
+            foreach (var id in created)
+            {
+                db.RemoveRange(db.Set<SurveyParticipation>().Where(p => p.SurveyId == id)); db.RemoveRange(db.Set<SurveyResponse>().Where(r => r.SurveyId == id));
+                db.RemoveRange(db.Set<Survey>().Where(x => x.Id == id));
+            }
+            await db.SaveChangesAsync();
         }
     }
 }
