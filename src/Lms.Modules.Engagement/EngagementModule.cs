@@ -15,6 +15,7 @@ public static class EngagementModule
         services.AddScoped<EmailComposer>();
         services.AddScoped<NotificationService>();
         services.AddScoped<DeviceService>();
+        services.AddScoped<PushPreferenceService>();
         services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
         services.AddScoped<GamificationHandlers>();
         services.AddScoped<IEventHandler<LessonCompleted>>(sp => sp.GetRequiredService<GamificationHandlers>());

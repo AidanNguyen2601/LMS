@@ -27,6 +27,7 @@ public sealed record VideoProgressRequest(int Position, int Duration, int Watche
 public sealed record TimeRequest(int Seconds);
 public sealed record AnswerRequest(List<Guid>? Selected, string? Text);
 public sealed record ReadRequest(Guid? Id);
+public sealed record PushPrefRequest(List<string>? EnabledKinds);
 
 /// <summary>
 /// REST API v1 cho app mobile và tích hợp (HRM, BI). Xác thực: Bearer token (POST /api/v1/auth/token) hoặc cookie của web.
@@ -158,6 +159,17 @@ public static class ApiEndpoints
             if (!push.Enabled) return Results.Problem("Máy chủ chưa cấu hình push (FCM).", statusCode: 400);
             await n.NotifyAsync(u.RequireUserId(), "Thông báo thử", "Nếu bạn thấy thông báo này trên điện thoại, push đã hoạt động.", "/Notifications", false, ct);
             return Results.Accepted();
+        });
+        // Tuỳ chọn nhận push theo loại thông báo (mặc định nhận tất cả)
+        me.MapGet("/me/push-preferences", async (ICurrentUser u, Lms.Modules.Engagement.Application.PushPreferenceService s, CancellationToken ct) =>
+        {
+            var off = await s.OptedOutAsync(u.RequireUserId(), ct);
+            return Lms.Modules.Engagement.Application.PushPreferenceService.Kinds.Select(k => new { kind = k.Code, group = k.Group, name = k.Name, enabled = !off.Contains(k.Code) });
+        });
+        me.MapPut("/me/push-preferences", async (PushPrefRequest r, ICurrentUser u, Lms.Modules.Engagement.Application.PushPreferenceService s, CancellationToken ct) =>
+        {
+            await s.SetEnabledAsync(u.RequireUserId(), r.EnabledKinds ?? [], ct);
+            return Results.NoContent();
         });
         me.MapGet("/notifications", async (ICurrentUser u, NotificationService s, CancellationToken ct) =>
             (await s.RecentAsync(u.RequireUserId(), 50, ct)).Select(n => new { n.Id, n.Title, n.Message, n.Link, n.IsRead, n.CreatedAt }));

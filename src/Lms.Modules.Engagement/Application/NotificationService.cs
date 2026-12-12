@@ -20,7 +20,7 @@ public sealed class NotificationService(DbContext db, UserDirectory directory, I
         db.Add(n);
         await db.SaveChangesAsync(ct);
         // Push di động (nếu đã cấu hình FCM): gửi nền, không làm chậm nghiệp vụ
-        if (push.Enabled && tenant.TenantId is { } tid) push.Enqueue(new PushMessage(tid, userId, title, message, link));
+        if (push.Enabled && tenant.TenantId is { } tid && !await IsPushOptedOutAsync(userId, template.Kind, ct)) push.Enqueue(new PushMessage(tid, userId, title, message, link));
         if (!sendEmail || !email.IsConfigured) return;
         try
         {
@@ -36,6 +36,9 @@ public sealed class NotificationService(DbContext db, UserDirectory directory, I
             logger.LogWarning(ex, "Gửi email thông báo cho {UserId} thất bại", userId);
         }
     }
+
+    private async Task<bool> IsPushOptedOutAsync(Guid userId, string kind, CancellationToken ct) =>
+        kind != EmailKinds.General && await db.Set<PushOptOut>().AnyAsync(p => p.UserId == userId && p.Kind == kind, ct);
 
     public Task<List<Notification>> RecentAsync(Guid userId, int take = 30, CancellationToken ct = default) =>
         db.Set<Notification>().AsNoTracking().Where(n => n.UserId == userId).OrderByDescending(n => n.CreatedAt).Take(take).ToListAsync(ct);

@@ -59,3 +59,11 @@ public sealed class DeviceToken : TenantEntity
     public string? DeviceName { get; set; }
     public DateTime LastSeenAt { get; set; }
 }
+
+/// <summary>Người dùng tắt thông báo đẩy (push) cho một loại thông báo (mã EmailKinds). Có dòng = đã tắt; không có dòng = vẫn nhận.</summary>
+[NotAudited]
+public sealed class PushOptOut : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public string Kind { get; set; } = "";
+}

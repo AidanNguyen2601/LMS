@@ -32,6 +32,21 @@
                 <div><button class="btn btn-primary">Đổi mật khẩu</button></div>
             </form>
         </div></div>
+        <div class="card mt-4"><div class="card-body">
+            <h2 class="h6 text-uppercase text-muted mb-1">Thông báo đẩy trên điện thoại</h2>
+            <p class="small text-muted">Chọn loại thông báo muốn nhận qua push. Chuông và email trong hệ thống không bị ảnh hưởng.</p>
+            <form method="post" asp-page-handler="Push">
+                @foreach (var g in Lms.Modules.Engagement.Application.PushPreferenceService.Kinds.GroupBy(k => k.Group))
+                {
+                    <div class="small fw-semibold mt-2">@g.Key</div>
+                    @foreach (var k in g)
+                    {
+                        <div class="form-check"><input class="form-check-input" type="checkbox" name="PushOn" value="@k.Code" id="po-@k.Code" checked="@(!Model.PushOff.Contains(k.Code))" /><label class="form-check-label" for="po-@k.Code">@k.Name</label></div>
+                    }
+                }
+                <button class="btn btn-primary btn-sm mt-3">Lưu</button>
+            </form>
+        </div></div>
     </div>
 </div>
 @functions {

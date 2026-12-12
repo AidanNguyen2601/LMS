@@ -61,3 +61,13 @@ internal sealed class DeviceTokenConfig : IEntityTypeConfiguration<DeviceToken>
         b.HasIndex(x => new { x.TenantId, x.UserId });
     }
 }
+
+internal sealed class PushOptOutConfig : IEntityTypeConfiguration<PushOptOut>
+{
+    public void Configure(EntityTypeBuilder<PushOptOut> b)
+    {
+        b.ToTable("push_opt_outs", Schema.Name);
+        b.Property(x => x.Kind).HasMaxLength(60);
+        b.HasIndex(x => new { x.TenantId, x.UserId, x.Kind }).IsUnique();
+    }
+}

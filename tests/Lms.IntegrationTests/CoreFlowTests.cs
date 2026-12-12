@@ -1340,3 +1340,33 @@ public class XapiStatementTests(LmsFixture f)
         await Assert.ThrowsAsync<ValidationException>(() => x.StoreAsync(learner.Id, J($$$"""{"actor":{"mbox":"mailto:x@demo.vn"},"verb":{"id":"http://adlnet.gov/expapi/verbs/voided"},"object":{"objectType":"StatementRef","id":"{{{voidId}}}"}}"""), null));
     }
 }
+
+[Collection(DbCollection.Name)]
+public class PushPreferenceTests(LmsFixture f)
+{
+    [Fact]
+    public async Task OptOut_SkipsPushForThatKind_ButKeepsBell()
+    {
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        var push = FakePush.Instance;
+        await using var s = f.Scope();
+        var prefs = s.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.PushPreferenceService>();
+        var n = s.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.NotificationService>();
+        EmailTemplateData T(string k) => new(k, new Dictionary<string, string?>());
+        int Count(string title) { lock (push.Queued) return push.Queued.Count(q => q.Title == title); }
+
+        await n.NotifyAsync(cuong.Id, "pp-1", "x", null, false, T(EmailKinds.CertificateIssued));
+        Assert.Equal(1, Count("pp-1"));                                    // mặc định nhận push
+
+        await prefs.SetEnabledAsync(cuong.Id, Lms.Modules.Engagement.Application.PushPreferenceService.Kinds.Select(k => k.Code).Where(c => c != EmailKinds.CertificateIssued));
+        await n.NotifyAsync(cuong.Id, "pp-2", "x", null, false, T(EmailKinds.CertificateIssued));
+        await n.NotifyAsync(cuong.Id, "pp-3", "x", null, false, T(EmailKinds.ExamGraded));
+        Assert.Equal(0, Count("pp-2"));                                    // loại đã tắt → không push
+        Assert.Equal(1, Count("pp-3"));                                    // loại khác vẫn push
+        Assert.Contains(await n.RecentAsync(cuong.Id, 20), x => x.Title == "pp-2");   // chuông vẫn có
+
+        await Assert.ThrowsAsync<ValidationException>(() => prefs.SetEnabledAsync(cuong.Id, ["khong.co"]));
+        await prefs.SetEnabledAsync(cuong.Id, Lms.Modules.Engagement.Application.PushPreferenceService.Kinds.Select(k => k.Code));   // bật lại tất cả
+        Assert.Empty(await prefs.OptedOutAsync(cuong.Id));
+    }
+}

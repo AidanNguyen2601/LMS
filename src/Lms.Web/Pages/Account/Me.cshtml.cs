@@ -8,11 +8,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lms.Web.Pages.Account;
 
-public sealed class MeModel(AuthService auth, UserDirectory directory, LmsDbContext db, UserContextCache cache) : LmsPageModel
+public sealed class MeModel(Lms.Modules.Engagement.Application.PushPreferenceService pushPrefs, AuthService auth, UserDirectory directory, LmsDbContext db, UserContextCache cache) : LmsPageModel
 {
     public UserOrgInfo? Info { get; private set; }
     public IReadOnlySet<string> Perms { get; private set; } = new HashSet<string>();
     public bool TwoFactorEnabled { get; private set; }
+    public HashSet<string> PushOff { get; private set; } = [];
+    [BindProperty] public List<string> PushOn { get; set; } = [];
     [BindProperty(SupportsGet = true)] public bool Force { get; set; }
     [BindProperty] public string? CurrentPassword { get; set; }
     [BindProperty] public string NewPassword { get; set; } = "";
@@ -38,10 +40,14 @@ public sealed class MeModel(AuthService auth, UserDirectory directory, LmsDbCont
         }, () => RedirectToPage("/Index"), "Đã đổi mật khẩu.", LoadAsync);
     }
 
+    public Task<IActionResult> OnPostPushAsync() =>
+        RunAndRedirectAsync(() => pushPrefs.SetEnabledAsync(UserId, PushOn, Ct), "Đã lưu tuỳ chọn thông báo đẩy.", () => RedirectToPage());
+
     private async Task LoadAsync()
     {
         Info = await directory.GetAsync(UserId, Ct);
         Perms = CurrentUser.Permissions;
+        PushOff = await pushPrefs.OptedOutAsync(UserId, Ct);
         TwoFactorEnabled = await db.Set<User>().Where(u => u.Id == UserId).Select(u => u.TwoFactorEnabled).FirstOrDefaultAsync(Ct);
     }
 }
