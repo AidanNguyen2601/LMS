@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddDbContext<LmsDbContext>(o => o.UseNpgsql(conn, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "public")));
         services.AddScoped<DbContext>(sp => sp.GetRequiredService<LmsDbContext>());
 
+        services.AddSingleton<IDistributedLock>(new Lms.Infrastructure.Locking.PostgresDistributedLock(conn));
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddSingleton<IHtmlSanitizer, HtmlContentSanitizer>();

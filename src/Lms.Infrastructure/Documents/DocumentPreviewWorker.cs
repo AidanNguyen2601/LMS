@@ -13,17 +13,25 @@ namespace Lms.Infrastructure.Documents;
 /// Hàng đợi tạo bản PDF cho tài liệu Office (PreviewStatus = Pending, mọi doanh nghiệp — truy vấn liên tenant có chủ đích, sau đó đặt tenant theo bài).
 /// Mỗi lần một tài liệu. Khởi động lại thì việc dở được xếp hàng lại. File bị thay hoặc bài bị xoá giữa chừng → bỏ kết quả.
 /// </summary>
-public sealed class DocumentPreviewWorker(IServiceScopeFactory scopes, IDocumentConverter converter, ILogger<DocumentPreviewWorker> logger) : BackgroundService
+public sealed class DocumentPreviewWorker(IServiceScopeFactory scopes, Lms.SharedKernel.Abstractions.IDistributedLock distributed, IDocumentConverter converter, ILogger<DocumentPreviewWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!converter.IsAvailable) return;
         try { await Task.Delay(TimeSpan.FromSeconds(12), stoppingToken); } catch (OperationCanceledException) { return; }
-        try { await RecoverAsync(stoppingToken); } catch (Exception ex) when (ex is not OperationCanceledException) { logger.LogWarning(ex, "Không khôi phục được hàng đợi xem trước tài liệu"); }
+        var recovered = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             var worked = false;
-            try { worked = await ProcessNextAsync(stoppingToken); }
+            try
+            {
+                await using var gate = await distributed.TryAcquireAsync("preview", stoppingToken);
+                if (gate is not null)
+                {
+                    if (!recovered) { await RecoverAsync(stoppingToken); recovered = true; }
+                    worked = await ProcessNextAsync(stoppingToken);
+                }
+            }
             catch (OperationCanceledException) { return; }
             catch (Exception ex) { logger.LogError(ex, "Lỗi hàng đợi xem trước tài liệu"); }
             if (!worked)

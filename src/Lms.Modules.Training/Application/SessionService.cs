@@ -54,7 +54,7 @@ public sealed record AttendanceImportResult(int Present, int NewlyMarked, int Be
     IReadOnlyList<AttendanceMatch> Matches, IReadOnlyList<ParticipantRecord> Unmatched);
 
 public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirtualMeetingProvider> providers, UserDirectory directory,
-    IEventBus events, INotificationService notifications, InstructorService instructors, ILogger<SessionService> logger)
+    IEventBus events, INotificationService notifications, InstructorService instructors, ILogger<SessionService> logger, IDistributedLock locks)
 {
     public IReadOnlyList<SessionProvider> AvailableProviders =>
         [SessionProvider.Manual, .. providers.Where(p => p.IsConfigured && p.Provider != SessionProvider.Manual).Select(p => p.Provider)];
@@ -127,6 +127,7 @@ public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirt
 
     public async Task<int> AddAttendeesAsync(Guid id, IEnumerable<Guid> userIds, CancellationToken ct = default)
     {
+        await using var seatLock = await locks.AcquireAsync($"session:{id}", ct);   // tránh hai người cùng lấy chỗ cuối
         var s = await GetAsync(id, ct);
         var now = clock.UtcNow;
         var added = 0;
@@ -257,6 +258,7 @@ public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirt
     /// <summary>Học viên tự đăng ký: có chỗ → xác nhận (hoặc chờ duyệt nếu lớp yêu cầu); hết chỗ → vào danh sách chờ.</summary>
     public async Task<AttendeeStatus> RegisterAsync(Guid userId, Guid sessionId, CancellationToken ct = default)
     {
+        await using var seatLock = await locks.AcquireAsync($"session:{sessionId}", ct);   // tránh hai người cùng lấy chỗ cuối
         var s = await GetAsync(sessionId, ct);
         if (!s.SelfRegistration) throw new ForbiddenException("Lớp này không mở đăng ký tự do.");
         if (s.Status != SessionStatus.Scheduled || s.StartAt <= clock.UtcNow) throw new ValidationException("Lớp đã diễn ra hoặc bị huỷ, không đăng ký được.");
@@ -313,6 +315,7 @@ public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirt
 
     public async Task DecideRegistrationAsync(Guid approverId, bool canManageAll, Guid sessionId, Guid userId, bool approve, CancellationToken ct = default)
     {
+        await using var seatLock = await locks.AcquireAsync($"session:{sessionId}", ct);   // tránh hai người cùng lấy chỗ cuối
         var s = await GetAsync(sessionId, ct);
         var a = s.Attendees.FirstOrDefault(x => x.UserId == userId && x.Status == AttendeeStatus.PendingApproval) ?? throw new NotFoundException("đăng ký chờ duyệt");
         if (userId == approverId) throw new ForbiddenException("Bạn không thể tự duyệt đăng ký của mình.");

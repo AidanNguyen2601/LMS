@@ -1,3 +1,4 @@
+using Lms.SharedKernel.Abstractions;
 using Lms.Infrastructure.Context;
 using Lms.Modules.Assessment.Application;
 using Lms.Modules.Organization.Domain;
@@ -13,9 +14,9 @@ namespace Lms.Infrastructure.Jobs;
 /// <summary>
 /// Job nền chạy định kỳ (Jobs:IntervalSeconds, mặc định 300s) cho từng doanh nghiệp:
 /// tự giao đào tạo cho nhân viên mới, mở chu kỳ đào tạo lại, gửi nhắc hạn/quá hạn, nhắc lớp học, nộp bài thi quá giờ.
-/// Lưu ý khi chạy nhiều instance: xem docs/ROADMAP.md (khoá phân tán).
+/// Chạy nhiều instance: khoá phân tán bảo đảm mỗi lượt chỉ một instance chạy job.
 /// </summary>
-public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IConfiguration config, ILogger<LmsBackgroundWorker> logger) : BackgroundService
+public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistributedLock distributed, IConfiguration config, ILogger<LmsBackgroundWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -31,6 +32,9 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IConfigurat
 
     public async Task RunOnceAsync(CancellationToken ct)
     {
+        // Nhiều instance: mỗi lượt chỉ một nơi chạy job (tránh gửi nhắc, báo cáo trùng)
+        await using var jobLock = await distributed.TryAcquireAsync("jobs", ct);
+        if (jobLock is null) return;
         List<Guid> tenantIds;
         try
         {

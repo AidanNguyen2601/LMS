@@ -648,7 +648,7 @@ public class UploadAndHlsTests(LmsFixture f)
     public async Task HlsQueue_Ready_Failed_Retry_AndFileReplacedDuringTranscode()
     {
         var (courseId, lessonId) = await VideoLessonAsync();
-        var worker = new Lms.Infrastructure.Video.VideoTranscodeWorker(f.Services.GetRequiredService<IServiceScopeFactory>(), FakeTranscoder.Instance,
+        var worker = new Lms.Infrastructure.Video.VideoTranscodeWorker(f.Services.GetRequiredService<IServiceScopeFactory>(), f.Services.GetRequiredService<IDistributedLock>(), FakeTranscoder.Instance,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Lms.Infrastructure.Video.VideoTranscodeWorker>.Instance);
         while (await worker.ProcessNextAsync(CancellationToken.None)) { } // xử lý hết việc tồn từ test khác
         var fake = FakeTranscoder.Instance;
@@ -726,7 +726,7 @@ public class OfficePreviewTests(LmsFixture f)
     [Fact]
     public async Task Office_Queue_Ready_Failed_Retry_ReplaceAndDelete()
     {
-        var worker = new Lms.Infrastructure.Documents.DocumentPreviewWorker(f.Services.GetRequiredService<IServiceScopeFactory>(), FakeDocumentConverter.Instance,
+        var worker = new Lms.Infrastructure.Documents.DocumentPreviewWorker(f.Services.GetRequiredService<IServiceScopeFactory>(), f.Services.GetRequiredService<IDistributedLock>(), FakeDocumentConverter.Instance,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Lms.Infrastructure.Documents.DocumentPreviewWorker>.Instance);
         while (await worker.ProcessNextAsync(CancellationToken.None)) { }
         var lesson = await NewDocumentLessonAsync();
@@ -2120,5 +2120,26 @@ public class SuccessionTests(LmsFixture f)
             db.Remove(jt);
             await db.SaveChangesAsync();
         }
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class DistributedLockTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Lock_IsExclusive_AndReleasedOnDispose()
+    {
+        await using var s = f.Scope();
+        var locks = s.ServiceProvider.GetRequiredService<IDistributedLock>();
+        var first = await locks.TryAcquireAsync("test-lock");
+        Assert.NotNull(first);
+        Assert.Null(await locks.TryAcquireAsync("test-lock"));          // đang có người giữ
+        await using (var other = await locks.TryAcquireAsync("test-lock-2")) Assert.NotNull(other);   // tên khác không ảnh hưởng
+        var waiting = locks.AcquireAsync("test-lock");
+        await Task.Delay(200);
+        Assert.False(waiting.IsCompleted);
+        await first!.DisposeAsync();
+        await using var second = await waiting;                          // nhả xong thì người chờ lấy được
+        Assert.NotNull(second);
     }
 }

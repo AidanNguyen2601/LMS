@@ -29,7 +29,7 @@ public sealed class HttpWebhookTransport(IHttpClientFactory http) : IWebhookTran
 }
 
 /// <summary>Cứ 15 giây tìm doanh nghiệp có lượt webhook đến hạn rồi gửi. Không làm gì nếu không có lượt nào.</summary>
-public sealed class WebhookWorker(IServiceScopeFactory scopes, ILogger<WebhookWorker> logger) : BackgroundService
+public sealed class WebhookWorker(IServiceScopeFactory scopes, Lms.SharedKernel.Abstractions.IDistributedLock distributed, ILogger<WebhookWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -44,6 +44,8 @@ public sealed class WebhookWorker(IServiceScopeFactory scopes, ILogger<WebhookWo
 
     public async Task<int> RunOnceAsync(CancellationToken ct)
     {
+        await using var sendLock = await distributed.TryAcquireAsync("webhooks", ct);
+        if (sendLock is null) return 0;
         List<Guid> tenantIds;
         using (var scope = scopes.CreateScope())
         {

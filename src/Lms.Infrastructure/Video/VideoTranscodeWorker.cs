@@ -14,17 +14,26 @@ namespace Lms.Infrastructure.Video;
 /// Mỗi lần một video để không chiếm hết CPU. Khởi động lại thì các việc đang dở được xếp hàng lại.
 /// Nếu file video bị thay trong lúc chuyển mã, kết quả cũ bị bỏ và bài được chuyển mã lại.
 /// </summary>
-public sealed class VideoTranscodeWorker(IServiceScopeFactory scopes, IVideoTranscoder transcoder, ILogger<VideoTranscodeWorker> logger) : BackgroundService
+public sealed class VideoTranscodeWorker(IServiceScopeFactory scopes, Lms.SharedKernel.Abstractions.IDistributedLock distributed, IVideoTranscoder transcoder, ILogger<VideoTranscodeWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!transcoder.IsAvailable) return;
         try { await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken); } catch (OperationCanceledException) { return; }
-        try { await RecoverAsync(stoppingToken); } catch (Exception ex) when (ex is not OperationCanceledException) { logger.LogWarning(ex, "Không khôi phục được hàng đợi chuyển mã"); }
+        var recovered = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             var worked = false;
-            try { worked = await ProcessNextAsync(stoppingToken); }
+            try
+            {
+                // Nhiều instance: chỉ một nơi chuyển mã tại một thời điểm; khôi phục việc dở cũng phải giữ khoá
+                await using var gate = await distributed.TryAcquireAsync("video", stoppingToken);
+                if (gate is not null)
+                {
+                    if (!recovered) { await RecoverAsync(stoppingToken); recovered = true; }
+                    worked = await ProcessNextAsync(stoppingToken);
+                }
+            }
             catch (OperationCanceledException) { return; }
             catch (Exception ex) { logger.LogError(ex, "Lỗi hàng đợi chuyển mã video"); }
             if (!worked)

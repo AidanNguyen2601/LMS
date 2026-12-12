@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Lms.Modules.Learning.Application;
 
 /// <summary>Ghi danh khoá học / lộ trình. Module Đào tạo gọi EnrollManyAsync khi giao khoá học bắt buộc.</summary>
-public sealed class EnrollmentService(DbContext db, IClock clock, UserDirectory directory)
+public sealed class EnrollmentService(DbContext db, IClock clock, UserDirectory directory, IDistributedLock locks)
 {
     public async Task<Enrollment> EnrollSelfAsync(Guid userId, Guid courseId, CancellationToken ct = default) => await EnrollSelfAsync(userId, courseId, null, ct);
 
@@ -18,6 +18,7 @@ public sealed class EnrollmentService(DbContext db, IClock clock, UserDirectory 
         if (course.Status != CourseStatus.Published) throw new ValidationException("Khoá học chưa mở.");
         if (course.Visibility != CourseVisibility.Catalog || !course.SelfEnrollAllowed || course.IsTemplate) throw new ForbiddenException("Khoá học không cho phép tự đăng ký.");
         // Khoá có đợt khai giảng: chỉ đăng ký được qua đợt đang mở (người đã ghi danh thì giữ nguyên)
+        await using var seatLock = await locks.AcquireAsync($"course-enroll:{courseId}", ct);   // tránh vượt sĩ số đợt
         var intakes = await db.Set<CourseIntake>().AsNoTracking().Where(i => i.CourseId == courseId).ToListAsync(ct);
         CourseIntake? intake = null;
         if (intakes.Count > 0 && !await db.Set<Enrollment>().AnyAsync(e => e.CourseId == courseId && e.UserId == userId, ct))
