@@ -388,3 +388,94 @@ public class EvaluationReminderRulesTests
         Assert.False(EvaluationReminderRules.ShouldRemind(T0, T0.AddDays(6), 2, T0.AddDays(30)));
     }
 }
+
+public class ExpenseImporterTests
+{
+    private static Dictionary<string, string> Row(params (string k, string v)[] kv) => kv.ToDictionary(x => x.k, x => x.v, StringComparer.OrdinalIgnoreCase);
+
+    [Theory]
+    [InlineData("1500000", 1500000)]
+    [InlineData("1.500.000", 1500000)]
+    [InlineData("1,500,000", 1500000)]
+    [InlineData("1.500.000,50", 1500000.50)]
+    [InlineData("1,500,000.25", 1500000.25)]
+    [InlineData("2 000 000 đ", 2000000)]
+    [InlineData("1500.5", 1500.5)]
+    public void Money_Parses(string text, double expected)
+    {
+        Assert.True(ExpenseImporter.TryParseMoney(text, out var v));
+        Assert.Equal((decimal)expected, v);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("-5")]
+    public void Money_Rejects(string text) => Assert.False(ExpenseImporter.TryParseMoney(text, out _));
+
+    [Theory]
+    [InlineData("2026-03-15", 2026, 3, 15)]
+    [InlineData("15/03/2026", 2026, 3, 15)]
+    [InlineData("46096", 2026, 3, 15)]   // số serial Excel
+    public void Date_Parses(string text, int y, int m, int d)
+    {
+        Assert.True(ExpenseImporter.TryParseDate(text, out var date));
+        Assert.Equal(new DateOnly(y, m, d), date);
+    }
+
+    [Fact]
+    public void Parse_ReportsErrorsPerLine_AndSkipsBlank()
+    {
+        var res = ExpenseImporter.Parse([
+            Row(("NgayChi", "2026-03-15"), ("HangMuc", "Kỹ năng bán hàng"), ("Loai", "Giảng viên"), ("NoiDung", "Thù lao giảng viên"), ("SoTien", "5.000.000"), ("PhongBan", "KD")),
+            Row(("NgayChi", "ngày sai"), ("NoiDung", "x"), ("SoTien", "0")),
+            Row(("NgayChi", ""), ("NoiDung", ""), ("SoTien", "")),
+            Row(("NgayChi", "2026-04-01"), ("Loai", "không có loại này"), ("NoiDung", "y"), ("SoTien", "1000")),
+        ]);
+        Assert.Single(res.Rows);
+        Assert.Equal(ExpenseCategory.Instructor, res.Rows[0].Category);
+        Assert.Equal(5_000_000m, res.Rows[0].Amount);
+        Assert.Equal("KD", res.Rows[0].Department);
+        Assert.Equal(2, res.Errors.Count);
+        Assert.Contains("Dòng 3", res.Errors[0]);
+        Assert.Contains("Dòng 5", res.Errors[1]);
+    }
+
+    [Fact]
+    public void Parse_AcceptsEnglishHeaders_AndRejectsTooMany()
+    {
+        var ok = ExpenseImporter.Parse([Row(("SpentOn", "2026-01-02"), ("Category", "venue"), ("Description", "Thuê phòng"), ("Amount", "100000"))]);
+        Assert.Empty(ok.Errors);
+        Assert.Equal(ExpenseCategory.Venue, ok.Rows[0].Category);
+        Assert.NotEmpty(ExpenseImporter.Parse([]).Errors);
+        Assert.NotEmpty(ExpenseImporter.Parse(Enumerable.Range(0, ExpenseImporter.MaxRows + 1).Select(_ => Row(("NoiDung", "a"))).ToList()).Errors);
+    }
+}
+
+public class AllocationCalculatorTests
+{
+    private static readonly Guid A = Guid.NewGuid(), B = Guid.NewGuid(), C = Guid.NewGuid();
+
+    [Fact]
+    public void Validate_Rules()
+    {
+        var allowed = new HashSet<Guid> { A, B };
+        Assert.Empty(AllocationCalculator.Validate(100, [new(A, 60), new(B, 40)], allowed));
+        Assert.NotEmpty(AllocationCalculator.Validate(100, [new(A, 60), new(B, 41)], allowed));           // vượt ngân sách
+        Assert.NotEmpty(AllocationCalculator.Validate(100, [new(A, 10), new(A, 20)], allowed));           // trùng
+        Assert.NotEmpty(AllocationCalculator.Validate(100, [new(C, 10)], allowed));                       // ngoài phạm vi
+        Assert.NotEmpty(AllocationCalculator.Validate(100, [new(A, -1)], allowed));                       // âm
+    }
+
+    [Fact]
+    public void Summarize_ComputesRemaining_Over_AndUnattributed()
+    {
+        var s = AllocationCalculator.Summarize(1000, [new(A, 600), new(B, 300)], new Dictionary<Guid, decimal> { [A] = 650, [B] = 100 }, totalSpent: 900);
+        Assert.Equal(900, s.TotalAllocated);
+        Assert.Equal(100, s.Unallocated);
+        Assert.Equal(150, s.UnattributedSpent);
+        var a = s.Rows.Single(r => r.DepartmentId == A);
+        Assert.True(a.Over); Assert.Equal(-50, a.Remaining); Assert.Equal(108.3m, a.UsedPercent);
+        Assert.False(s.Rows.Single(r => r.DepartmentId == B).Over);
+    }
+}

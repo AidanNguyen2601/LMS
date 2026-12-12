@@ -479,3 +479,38 @@ public class TranslationPatternsTests
     [Fact]
     public void Build_CountsOnlyPlaceholderEntries() => Assert.Equal(8, P.Count);
 }
+
+public class XlsxReaderTests
+{
+    [Fact]
+    public void RoundTrip_WithOurWriter()
+    {
+        var bytes = Lms.SharedKernel.Text.XlsxWorkbook.Single("Chi phí", ["NgayChi", "NoiDung", "SoTien"], [["2026-03-15", "Thuê phòng & ăn nhẹ", 1500000], ["2026-03-16", "Tài liệu", 250000.5m]]);
+        var rows = Lms.SharedKernel.Text.XlsxReader.ReadFirstSheet(new MemoryStream(bytes));
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(["NgayChi", "NoiDung", "SoTien"], rows[0]);
+        Assert.Equal("Thuê phòng & ăn nhẹ", rows[1][1]);
+        Assert.Equal("1500000", rows[1][2]);
+        var dict = Lms.SharedKernel.Text.XlsxReader.WithHeader(rows);
+        Assert.Equal("Tài liệu", dict[1]["NoiDung"]);
+    }
+
+    [Fact]
+    public void Reads_ExcelStyle_SharedStrings_SparseCells_AndRejectsGarbage()
+    {
+        var ms = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            void Add(string name, string xml) { using var w = new StreamWriter(zip.CreateEntry(name).Open(), new System.Text.UTF8Encoding(false)); w.Write(xml); }
+            Add("xl/workbook.xml", "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"S\" sheetId=\"1\" r:id=\"rId7\"/></sheets></workbook>");
+            Add("xl/_rels/workbook.xml.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId7\" Target=\"worksheets/sheet9.xml\" Type=\"x\"/></Relationships>");
+            Add("xl/sharedStrings.xml", "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><si><t>Tên</t></si><si><r><t>Nguyễn </t></r><r><t>Văn A</t></r></si></sst>");
+            Add("xl/worksheets/sheet9.xml", "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"C1\" t=\"inlineStr\"><is><t>Ghi chú</t></is></c></row><row r=\"2\"><c r=\"A2\" t=\"s\"><v>1</v></c><c r=\"B2\"><v>46096</v></c></row></sheetData></worksheet>");
+        }
+        ms.Position = 0;
+        var rows = Lms.SharedKernel.Text.XlsxReader.ReadFirstSheet(ms);
+        Assert.Equal(["Tên", "", "Ghi chú"], rows[0]);
+        Assert.Equal(["Nguyễn Văn A", "46096"], rows[1]);
+        Assert.Throws<InvalidDataException>(() => Lms.SharedKernel.Text.XlsxReader.ReadFirstSheet(new MemoryStream(new byte[] { 1, 2, 3, 4, 5 })));
+    }
+}

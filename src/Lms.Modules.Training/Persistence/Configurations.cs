@@ -180,3 +180,14 @@ internal sealed class ResultMetricConfig : IEntityTypeConfiguration<ResultMetric
         b.HasIndex(x => new { x.TenantId, x.CourseId });
     }
 }
+
+internal sealed class TrainingPlanAllocationConfig : IEntityTypeConfiguration<TrainingPlanAllocation>
+{
+    public void Configure(EntityTypeBuilder<TrainingPlanAllocation> b)
+    {
+        b.ToTable("plan_allocations", Schema.Name);
+        b.Property(x => x.Amount).HasPrecision(18, 2);
+        b.HasIndex(x => new { x.PlanId, x.DepartmentId }).IsUnique();
+        b.HasOne<TrainingPlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

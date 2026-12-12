@@ -32,7 +32,8 @@
         <partial name="_ExportMenu" model="@(new[] { "xlsx", "pdf" })" />
     </div>
 </div>
-<div asp-validation-summary="All" class="alert alert-danger small"></div>
+<div asp-validation-summary="All" class="alert alert-danger small lms-prose"></div>
+@if (Model.ImportResult is { } ir) { <div class="alert alert-success small">@ir</div> }
 @if (!string.IsNullOrWhiteSpace(p.DecisionNote))
 {
     <div class="alert @(p.Status == PlanStatus.Rejected ? "alert-danger" : "alert-info") small"><i class="bi bi-chat-left-text me-1"></i><strong>Ghi chú của người duyệt:</strong> @p.DecisionNote</div>
@@ -97,6 +98,50 @@
     </table></div>
 </div>
 
+@{
+    var allocRows = d.Allocations ?? [];
+    var hasAllocOptions = Model.AllocationOptions.Count > 0;
+}
+@if (hasAllocOptions || allocRows.Count > 0)
+{
+<div class="card mb-4" id="allocations">
+    <div class="card-header">Phân bổ ngân sách theo phòng ban @if (allocRows.Count > 0) { <span class="small text-muted">· chưa phân bổ @M(d.Unallocated)</span> }</div>
+    @if (Model.CanManage && editable && hasAllocOptions)
+    {
+        <div class="card-body">
+            <p class="small text-muted">Chia ngân sách (@M(s.Budget)) cho các phòng ban @(p.DepartmentId is null ? "" : "con của phạm vi kế hoạch"). Để trống hoặc 0 = không phân bổ. Phân bổ khoá cùng ngân sách sau khi gửi duyệt; chi phí thực tế ghi theo phòng ban đã được phân bổ.</p>
+            <form method="post" asp-page-handler="SaveAllocations" asp-route-id="@p.Id" class="row g-2">
+                @foreach (var o in Model.AllocationOptions)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <label class="form-label small mb-1" style="padding-left:@(o.Depth * 14)px">@o.Name <span class="text-muted">(@o.Code)</span></label>
+                        <input class="form-control form-control-sm" type="number" min="0" step="1000" name="alloc[@o.Id]" value="@(o.Allocated == 0 ? "" : o.Allocated.ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+                    </div>
+                }
+                <div class="col-12"><button class="btn btn-sm btn-primary">Lưu phân bổ</button></div>
+            </form>
+        </div>
+    }
+    @if (allocRows.Count > 0)
+    {
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Phòng ban</th><th class="text-end">Phân bổ</th><th class="text-end">Đã chi</th><th class="text-end">Còn lại</th><th style="width:22%">Sử dụng</th></tr></thead>
+            <tbody>
+            @foreach (var a in allocRows)
+            {
+                <tr><td>@a.DepartmentName</td><td class="text-end">@M(a.Allocated)</td><td class="text-end @(a.Over ? "text-danger fw-semibold" : "")">@M(a.Spent)</td>
+                    <td class="text-end @(a.Remaining < 0 ? "text-danger" : "")">@M(a.Remaining)</td>
+                    <td><div class="progress" style="height:8px" role="progressbar" aria-valuenow="@Math.Min(a.UsedPercent, 100)" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar @(a.Over ? "bg-danger" : "")" style="width:@(Math.Min(a.UsedPercent, 100).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+                        <span class="small text-muted">@a.UsedPercent.ToString("0.#")%</span></td></tr>
+            }
+            </tbody>
+            @if (d.UnattributedSpent > 0) { <tfoot><tr class="small text-muted"><td colspan="5">Chi phí không gắn phòng ban: @M(d.UnattributedSpent)</td></tr></tfoot> }
+        </table></div>
+    }
+    else if (!(Model.CanManage && editable)) { <div class="card-body small text-muted">Chưa phân bổ ngân sách cho phòng ban nào.</div> }
+</div>
+}
+
 <div class="card mb-4" id="expenses">
     <div class="card-header">Chi phí thực tế (@d.Expenses.Count) @if (s.UnassignedActual > 0) { <span class="small text-muted">· chi phí chung (không gắn hạng mục): @M(s.UnassignedActual)</span> }</div>
     @if (Model.CanManage && running)
@@ -112,7 +157,19 @@
                 <div class="col-md-2"><label class="form-label small mb-1">Số tiền (đ)</label><input class="form-control" type="number" min="1" step="1" name="Expense.Amount" value="@(Model.Expense.Amount == 0 ? "" : Model.Expense.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture))" required /></div>
                 <div class="col-md-3"><input class="form-control form-control-sm" name="Expense.Vendor" value="@Model.Expense.Vendor" maxlength="200" placeholder="Nhà cung cấp (tuỳ chọn)" /></div>
                 <div class="col-md-2"><input class="form-control form-control-sm" name="Expense.InvoiceNo" value="@Model.Expense.InvoiceNo" maxlength="100" placeholder="Số hoá đơn" /></div>
+                @if (d.Allocations is { Count: > 0 } al)
+                {
+                    <div class="col-md-3"><select class="form-select form-select-sm" name="Expense.DepartmentId"><option value="">(Không gắn phòng ban)</option>
+                        @foreach (var a in al) { <option value="@a.DepartmentId" selected="@(a.DepartmentId == Model.Expense.DepartmentId)">@a.DepartmentName</option> }</select></div>
+                }
                 <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Ghi nhận</button></div>
+            </form>
+            <hr class="my-3" />
+            <form method="post" asp-page-handler="ImportExpenses" asp-route-id="@p.Id" enctype="multipart/form-data" class="row g-2 align-items-end">
+                <div class="col-md-6"><label class="form-label small mb-1">Nhập nhiều khoản chi từ file CSV (UTF-8) hoặc Excel (.xlsx), tối đa 2.000 dòng</label><input class="form-control form-control-sm" type="file" name="file" accept=".csv,.xlsx" required /></div>
+                <div class="col-md-3"><button class="btn btn-sm btn-outline-primary w-100">Nhập từ file</button></div>
+                <div class="col-md-3"><a class="small" asp-page-handler="ExpenseTemplate" asp-route-id="@p.Id">Tải file mẫu (CSV)</a></div>
+                <div class="col-12 small text-muted">Cột: NgayChi, HangMuc (tên hạng mục), Loai (Giảng viên, Địa điểm, Tài liệu, Đi lại, Khoá học bên ngoài, Nền tảng, Khác), NoiDung, SoTien, NhaCungCap, SoHoaDon, PhongBan (mã hoặc tên). Chỉ nhập khi mọi dòng hợp lệ.</div>
             </form>
         </div>
     }
@@ -121,12 +178,13 @@
         <div class="card-body small text-muted border-bottom">Ghi nhận chi phí sau khi kế hoạch được duyệt.</div>
     }
     <div class="table-responsive"><table class="table table-sm align-middle mb-0">
-        <thead><tr><th>Ngày</th><th>Nội dung</th><th>Hạng mục</th><th>Loại</th><th>Nhà cung cấp / HĐ</th><th class="text-end">Số tiền</th><th></th></tr></thead>
+        <thead><tr><th>Ngày</th><th>Nội dung</th><th>Hạng mục</th><th>Phòng ban</th><th>Loại</th><th>Nhà cung cấp / HĐ</th><th class="text-end">Số tiền</th><th></th></tr></thead>
         <tbody>
         @foreach (var e in d.Expenses)
         {
             <tr><td class="small">@e.SpentOn.ToString("dd/MM/yyyy")</td><td>@e.Description</td>
                 <td class="small">@(d.Items.FirstOrDefault(r => r.Item.Id == e.ItemId)?.Item.Title ?? "(chung)")</td>
+                <td class="small">@((d.Allocations ?? []).FirstOrDefault(a => a.DepartmentId == e.DepartmentId)?.DepartmentName ?? "")</td>
                 <td class="small">@PlanLabels.Of(e.Category)</td><td class="small">@e.Vendor @(e.InvoiceNo is null ? "" : "· " + e.InvoiceNo)</td>
                 <td class="text-end">@M(e.Amount)</td>
                 <td class="text-end">@if (Model.CanManage && p.Status != PlanStatus.Closed) {

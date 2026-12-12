@@ -40,6 +40,7 @@ public sealed class ExpenseInput
     public decimal Amount { get; set; }
     public string? Vendor { get; set; }
     public string? InvoiceNo { get; set; }
+    public Guid? DepartmentId { get; set; }
 }
 
 public sealed record PlanListItem(Guid Id, int Year, string Title, string? DepartmentName, PlanStatus Status, decimal Budget, decimal Estimated, decimal Actual, int ItemCount);
@@ -48,7 +49,13 @@ public sealed record PlanListItem(Guid Id, int Year, string Title, string? Depar
 public sealed record PlanItemRow(TrainingPlanItem Item, string? ProgramName, string? AssignmentTitle, decimal Actual, int Assigned, int Completed, decimal? CostPerCompletion, bool Overrun);
 
 public sealed record PlanDetail(TrainingPlan Plan, string? DepartmentName, BudgetSummary Summary, IReadOnlyList<PlanItemRow> Items, IReadOnlyList<TrainingExpense> Expenses,
-    int TotalTarget, int TotalAssigned, int TotalCompleted, decimal? CostPerCompletion);
+    int TotalTarget, int TotalAssigned, int TotalCompleted, decimal? CostPerCompletion, IReadOnlyList<AllocationRow>? Allocations = null, decimal Unallocated = 0, decimal UnattributedSpent = 0);
+
+/// <summary>Một phòng ban được phân bổ ngân sách: đã phân bổ, thực chi, còn lại.</summary>
+public sealed record AllocationRow(Guid DepartmentId, string DepartmentName, decimal Allocated, decimal Spent, decimal Remaining, decimal UsedPercent, bool Over);
+
+/// <summary>Kết quả nhập chi phí từ file.</summary>
+public sealed record ExpenseImportResult(int Imported, decimal Total);
 
 /// <summary>
 /// Kế hoạch & ngân sách đào tạo năm. Quy trình: Nháp → Gửi duyệt → Đã duyệt / Từ chối → Đóng.
@@ -219,10 +226,11 @@ public sealed class TrainingPlanService(DbContext db, IClock clock, ICurrentUser
         var plan = await GetAsync(planId, ct);
         if (plan.Status != PlanStatus.Approved) throw new ValidationException("Chỉ ghi chi phí cho kế hoạch đã duyệt và chưa đóng.");
         if (input.ItemId is { } iid && plan.Items.All(i => i.Id != iid)) throw new NotFoundException("hạng mục");
+        if (input.DepartmentId is { } did) await RequireAllocatedAsync(planId, did, ct);
         var e = new TrainingExpense
         {
             PlanId = planId, ItemId = input.ItemId, SpentOn = input.SpentOn, Category = input.Category, Description = input.Description.Trim(),
-            Amount = input.Amount, Vendor = input.Vendor?.Trim(), InvoiceNo = input.InvoiceNo?.Trim(),
+            Amount = input.Amount, Vendor = input.Vendor?.Trim(), InvoiceNo = input.InvoiceNo?.Trim(), DepartmentId = input.DepartmentId,
         };
         db.Add(e);
         await db.SaveChangesAsync(ct);
@@ -236,6 +244,99 @@ public sealed class TrainingPlanService(DbContext db, IClock clock, ICurrentUser
         var e = await db.Set<TrainingExpense>().FirstOrDefaultAsync(x => x.Id == expenseId && x.PlanId == planId, ct) ?? throw new NotFoundException("chi phí");
         db.Remove(e);
         await db.SaveChangesAsync(ct);
+    }
+
+    // ---------- Phân bổ ngân sách theo phòng ban con ----------
+    public sealed record DepartmentOption(Guid Id, string Code, string Name, int Depth, decimal Allocated);
+
+    /// <summary>Phòng ban có thể nhận phân bổ: con cháu của phạm vi kế hoạch (kế hoạch toàn doanh nghiệp: mọi phòng ban đang hoạt động), kèm số đã phân bổ.</summary>
+    public async Task<List<DepartmentOption>> AllocationOptionsAsync(Guid planId, CancellationToken ct = default)
+    {
+        var plan = await GetAsync(planId, ct);
+        var current = await db.Set<TrainingPlanAllocation>().AsNoTracking().Where(a => a.PlanId == planId).ToDictionaryAsync(a => a.DepartmentId, a => a.Amount, ct);
+        return (await CandidateDepartmentsAsync(plan, ct)).Select(x => new DepartmentOption(x.Dept.Id, x.Dept.Code, x.Dept.Name, x.Depth, current.GetValueOrDefault(x.Dept.Id))).ToList();
+    }
+
+    private async Task<List<(Lms.Modules.Organization.Domain.Department Dept, int Depth)>> CandidateDepartmentsAsync(TrainingPlan plan, CancellationToken ct)
+    {
+        var all = await db.Set<Lms.Modules.Organization.Domain.Department>().AsNoTracking().Where(d => d.IsActive).OrderBy(d => d.SortOrder).ThenBy(d => d.Name).ToListAsync(ct);
+        var byParent = all.ToLookup(d => d.ParentId);
+        var result = new List<(Lms.Modules.Organization.Domain.Department, int)>();
+        void Walk(Guid? parent, int depth)
+        {
+            foreach (var d in byParent[parent]) { result.Add((d, depth)); Walk(d.Id, depth + 1); }
+        }
+        if (plan.DepartmentId is { } root) Walk(root, 0);
+        else foreach (var d in all) result.Add((d, 0));
+        return result;
+    }
+
+    /// <summary>Lưu phân bổ ngân sách (thay toàn bộ; số 0 = bỏ). Chỉ khi kế hoạch còn sửa được (Nháp/Từ chối), giống ngân sách.</summary>
+    public async Task SaveAllocationsAsync(Guid planId, IReadOnlyDictionary<Guid, decimal> amounts, CancellationToken ct = default)
+    {
+        var plan = await GetAsync(planId, ct);
+        if (!Editable(plan.Status)) throw new ValidationException("Kế hoạch đã gửi duyệt/đã duyệt, không đổi phân bổ ngân sách được. Người duyệt cần \"Mở lại\" trước.");
+        var allowed = (await CandidateDepartmentsAsync(plan, ct)).Select(x => x.Dept.Id).ToHashSet();
+        var wanted = amounts.Where(kv => kv.Value != 0).Select(kv => new AllocationCalculator.Allocation(kv.Key, kv.Value)).ToList();
+        var errors = AllocationCalculator.Validate(plan.BudgetAmount, wanted, allowed);
+        if (errors.Count > 0) throw new ValidationException(string.Join(" ", errors));
+        var existing = await db.Set<TrainingPlanAllocation>().Where(a => a.PlanId == planId).ToListAsync(ct);
+        foreach (var old in existing.Where(o => wanted.All(w => w.DepartmentId != o.DepartmentId))) db.Remove(old);
+        foreach (var w in wanted)
+        {
+            var row = existing.FirstOrDefault(o => o.DepartmentId == w.DepartmentId);
+            if (row is null) db.Add(new TrainingPlanAllocation { PlanId = planId, DepartmentId = w.DepartmentId, Amount = w.Amount });
+            else row.Amount = w.Amount;
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task RequireAllocatedAsync(Guid planId, Guid departmentId, CancellationToken ct)
+    {
+        if (!await db.Set<TrainingPlanAllocation>().AnyAsync(a => a.PlanId == planId && a.DepartmentId == departmentId, ct))
+            throw new ValidationException("Phòng ban chưa được phân bổ ngân sách trong kế hoạch này.");
+    }
+
+    // ---------- Nhập chi phí từ file ----------
+    /// <summary>
+    /// Nhập hàng loạt chi phí đã đọc từ CSV/Excel (ExpenseImporter). Tất cả hoặc không: nếu có dòng không khớp hạng mục/phòng ban thì không nhập dòng nào
+    /// và báo lỗi theo dòng. Hạng mục khớp theo tên (không phân biệt hoa thường); phòng ban khớp theo mã hoặc tên và phải đã được phân bổ ngân sách.
+    /// </summary>
+    public async Task<ExpenseImportResult> ImportExpensesAsync(Guid planId, IReadOnlyList<ExpenseImportRow> rows, CancellationToken ct = default)
+    {
+        if (rows.Count == 0) throw new ValidationException("Không có dòng chi phí nào để nhập.");
+        var plan = await GetAsync(planId, ct);
+        if (plan.Status != PlanStatus.Approved) throw new ValidationException("Chỉ ghi chi phí cho kế hoạch đã duyệt và chưa đóng.");
+        var items = plan.Items.Where(i => i.Status != PlanItemStatus.Cancelled).GroupBy(i => i.Title.Trim().ToLowerInvariant()).ToDictionary(g => g.Key, g => g.ToList());
+        var allocated = await db.Set<TrainingPlanAllocation>().AsNoTracking().Where(a => a.PlanId == planId).Select(a => a.DepartmentId).ToListAsync(ct);
+        var depts = await db.Set<Lms.Modules.Organization.Domain.Department>().AsNoTracking().Where(d => allocated.Contains(d.Id)).ToListAsync(ct);
+        var errors = new List<string>();
+        var entities = new List<TrainingExpense>();
+        foreach (var r in rows)
+        {
+            Guid? itemId = null, deptId = null;
+            if (r.ItemTitle is { } title)
+            {
+                if (!items.TryGetValue(title.Trim().ToLowerInvariant(), out var found)) { errors.Add($"Dòng {r.Line}: không có hạng mục '{title}' trong kế hoạch."); continue; }
+                if (found.Count > 1) { errors.Add($"Dòng {r.Line}: có nhiều hạng mục trùng tên '{title}'."); continue; }
+                itemId = found[0].Id;
+            }
+            if (r.Department is { } dk)
+            {
+                var d = depts.FirstOrDefault(x => string.Equals(x.Code, dk, StringComparison.OrdinalIgnoreCase)) ?? depts.FirstOrDefault(x => string.Equals(x.Name, dk, StringComparison.OrdinalIgnoreCase));
+                if (d is null) { errors.Add($"Dòng {r.Line}: phòng ban '{dk}' không có hoặc chưa được phân bổ ngân sách."); continue; }
+                deptId = d.Id;
+            }
+            entities.Add(new TrainingExpense
+            {
+                PlanId = planId, ItemId = itemId, DepartmentId = deptId, SpentOn = r.SpentOn, Category = r.Category, Description = r.Description,
+                Amount = r.Amount, Vendor = r.Vendor, InvoiceNo = r.InvoiceNo,
+            });
+        }
+        if (errors.Count > 0) throw new ValidationException(string.Join("\n", errors.Take(20)) + (errors.Count > 20 ? $"\n… và {errors.Count - 20} lỗi khác." : ""));
+        db.AddRange(entities);
+        await db.SaveChangesAsync(ct);
+        return new ExpenseImportResult(entities.Count, entities.Sum(e => e.Amount));
     }
 
     // ---------- Tổng hợp ----------
@@ -266,8 +367,14 @@ public sealed class TrainingPlanService(DbContext db, IClock clock, ICurrentUser
         }).ToList();
         var active = rows.Where(r => r.Item.Status != PlanItemStatus.Cancelled).ToList();
         var completed = active.Sum(r => r.Completed);
-        var dept = plan.DepartmentId is { } d ? (await directory.DepartmentsAsync(ct)).FirstOrDefault(x => x.Id == d)?.Name : null;
+        var deptNames = (await directory.DepartmentsAsync(ct)).ToDictionary(x => x.Id, x => x.Name);
+        var dept = plan.DepartmentId is { } d ? deptNames.GetValueOrDefault(d) : null;
+        var allocs = await db.Set<TrainingPlanAllocation>().AsNoTracking().Where(a => a.PlanId == id).ToListAsync(ct);
+        var spentBy = expenses.Where(e => e.DepartmentId != null).GroupBy(e => e.DepartmentId!.Value).ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
+        var alloc = AllocationCalculator.Summarize(plan.BudgetAmount, allocs.Select(a => new AllocationCalculator.Allocation(a.DepartmentId, a.Amount)).ToList(), spentBy, summary.Actual);
+        var allocRows = alloc.Rows.Select(r => new AllocationRow(r.DepartmentId, deptNames.GetValueOrDefault(r.DepartmentId, "(đã xoá)"), r.Allocated, r.Spent, r.Remaining, r.UsedPercent, r.Over))
+            .OrderBy(r => r.DepartmentName).ToList();
         return new PlanDetail(plan, dept, summary, rows, expenses, active.Sum(r => r.Item.TargetLearners), active.Sum(r => r.Assigned), completed,
-            BudgetCalculator.CostPerCompletion(summary.Actual, completed));
+            BudgetCalculator.CostPerCompletion(summary.Actual, completed), allocRows, alloc.Unallocated, alloc.UnattributedSpent);
     }
 }

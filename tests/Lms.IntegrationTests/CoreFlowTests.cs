@@ -1200,3 +1200,56 @@ public class TwoFactorPolicyTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class PlanAllocationAndImportTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Allocation_Limits_Lock_AndImportIsAllOrNothing()
+    {
+        await using var s = f.Scope();
+        var plans = s.ServiceProvider.GetRequiredService<TrainingPlanService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var depts = await db.Set<Lms.Modules.Organization.Domain.Department>().Where(d => d.IsActive).OrderBy(d => d.Code).Take(2).ToListAsync();
+        Assert.Equal(2, depts.Count);
+
+        var plan = await plans.SavePlanAsync(null, new PlanInput { Year = 2028, Title = "Kế hoạch phân bổ 2028", BudgetAmount = 100_000_000 });
+        var item = await plans.SaveItemAsync(plan.Id, null, new PlanItemInput { Title = "Kỹ năng thuyết trình", PlannedMonth = 2, TargetLearners = 5, EstimatedCost = 10_000_000 });
+
+        // Phân bổ: không vượt ngân sách, không âm, đúng phạm vi
+        await Assert.ThrowsAsync<ValidationException>(() => plans.SaveAllocationsAsync(plan.Id, new Dictionary<Guid, decimal> { [depts[0].Id] = 70_000_000, [depts[1].Id] = 40_000_000 }));
+        await Assert.ThrowsAsync<ValidationException>(() => plans.SaveAllocationsAsync(plan.Id, new Dictionary<Guid, decimal> { [Guid.NewGuid()] = 1 }));
+        await plans.SaveAllocationsAsync(plan.Id, new Dictionary<Guid, decimal> { [depts[0].Id] = 60_000_000, [depts[1].Id] = 30_000_000 });
+        var opts = await plans.AllocationOptionsAsync(plan.Id);
+        Assert.Equal(60_000_000, opts.Single(o => o.Id == depts[0].Id).Allocated);
+        await plans.SaveAllocationsAsync(plan.Id, new Dictionary<Guid, decimal> { [depts[0].Id] = 60_000_000, [depts[1].Id] = 0 });   // 0 = bỏ phân bổ
+        Assert.Single((await plans.DetailAsync(plan.Id)).Allocations!);
+
+        await plans.SubmitAsync(plan.Id);
+        await Assert.ThrowsAsync<ValidationException>(() => plans.SaveAllocationsAsync(plan.Id, new Dictionary<Guid, decimal> { [depts[0].Id] = 1 }));   // khoá sau khi gửi duyệt
+        await plans.ApproveAsync(plan.Id, null);
+
+        // Chi phí gắn phòng ban: chỉ phòng ban đã phân bổ
+        await Assert.ThrowsAsync<ValidationException>(() => plans.AddExpenseAsync(plan.Id, new ExpenseInput { Description = "x", Amount = 1, DepartmentId = depts[1].Id }));
+        await plans.AddExpenseAsync(plan.Id, new ExpenseInput { Description = "Thuê phòng", Amount = 5_000_000, DepartmentId = depts[0].Id, SpentOn = new DateOnly(2028, 2, 1) });
+
+        // Nhập file: có một dòng sai → không nhập dòng nào
+        var csvBad = "NgayChi,HangMuc,Loai,NoiDung,SoTien,PhongBan\n2028-02-10,Kỹ năng thuyết trình,Giảng viên,Thù lao,\"3.000.000\"," + depts[0].Code + "\n2028-02-11,Hạng mục không có,Khác,Dòng sai,1000,\n";
+        var bad = ExpenseImporter.Parse(Lms.SharedKernel.Text.Csv.ParseWithHeader(csvBad));
+        Assert.Empty(bad.Errors);
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => plans.ImportExpensesAsync(plan.Id, bad.Rows));
+        Assert.Contains("Dòng 3", ex.Message);
+        Assert.Single((await plans.DetailAsync(plan.Id)).Expenses);
+
+        var csvOk = "NgayChi,HangMuc,Loai,NoiDung,SoTien,PhongBan\n2028-02-10,kỹ năng thuyết trình,Giảng viên,Thù lao,\"3.000.000\"," + depts[0].Code + "\n2028-02-11,,Địa điểm,Thuê hội trường,2000000,\n";
+        var ok = ExpenseImporter.Parse(Lms.SharedKernel.Text.Csv.ParseWithHeader(csvOk));
+        var res = await plans.ImportExpensesAsync(plan.Id, ok.Rows);
+        Assert.Equal(2, res.Imported); Assert.Equal(5_000_000, res.Total);
+        var d = await plans.DetailAsync(plan.Id);
+        Assert.Equal(10_000_000, d.Summary.Actual);
+        var row = d.Allocations!.Single();
+        Assert.Equal(60_000_000, row.Allocated); Assert.Equal(8_000_000, row.Spent); Assert.Equal(52_000_000, row.Remaining);
+        Assert.Equal(2_000_000, d.UnattributedSpent);
+        Assert.Equal(3_000_000, d.Items.Single().Actual);
+    }
+}

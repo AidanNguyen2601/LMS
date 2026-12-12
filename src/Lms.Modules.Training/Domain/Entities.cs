@@ -162,6 +162,8 @@ public sealed class TrainingExpense : TenantEntity
     public decimal Amount { get; set; }
     public string? Vendor { get; set; }
     public string? InvoiceNo { get; set; }
+    /// <summary>Phòng ban chịu chi phí (một trong các phòng ban đã được phân bổ ngân sách); null = chung.</summary>
+    public Guid? DepartmentId { get; set; }
 }
 
 // ---------- Đánh giá sau đào tạo (Kirkpatrick) ----------
@@ -244,4 +246,12 @@ public sealed class ResultMetric : TenantEntity
     public decimal? Actual { get; set; }
     public DateOnly? MeasuredOn { get; set; }
     public string? Note { get; set; }
+}
+
+/// <summary>Phân bổ một phần ngân sách kế hoạch cho một phòng ban (con của phạm vi kế hoạch). Khoá theo trạng thái kế hoạch như ngân sách.</summary>
+public sealed class TrainingPlanAllocation : TenantEntity
+{
+    public Guid PlanId { get; set; }
+    public Guid DepartmentId { get; set; }
+    public decimal Amount { get; set; }
 }
