@@ -145,3 +145,18 @@ public sealed class WebhookDelivery : TenantEntity
     public int? LastStatusCode { get; set; }
     public string? LastError { get; set; }
 }
+
+public enum FailedEventStatus { Pending = 0, Dead = 1 }
+
+/// <summary>Sự kiện mà một handler xử lý lỗi, chờ job nền chạy lại (chạy lại thành công thì xoá dòng).</summary>
+[NotAudited]
+public sealed class FailedEvent : TenantEntity
+{
+    public string EventType { get; set; } = "";
+    public string Handler { get; set; } = "";
+    public string Payload { get; set; } = "";
+    public int Attempts { get; set; }
+    public DateTime NextAttemptAt { get; set; }
+    public string? LastError { get; set; }
+    public FailedEventStatus Status { get; set; } = FailedEventStatus.Pending;
+}

@@ -2173,3 +2173,46 @@ public class ConcurrencyTests(LmsFixture f)
         }
     }
 }
+
+/// <summary>Handler thử nghiệm: lỗi chừng nào <see cref="Fail"/> còn bật.</summary>
+public sealed class FlakyHandler : Lms.SharedKernel.Events.IEventHandler<Lms.SharedKernel.Events.LessonCompleted>
+{
+    public static bool Fail;
+    public static Guid Marker;
+    public static int Succeeded;
+
+    public Task HandleAsync(Lms.SharedKernel.Events.LessonCompleted e, CancellationToken ct)
+    {
+        if (e.LessonId != Marker) return Task.CompletedTask;
+        if (Fail) throw new InvalidOperationException("lỗi tạm thời");
+        Succeeded++;
+        return Task.CompletedTask;
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class EventRetryTests(LmsFixture f)
+{
+    [Fact]
+    public async Task FailedHandler_IsStored_Retried_AndRemovedOnSuccess()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        await using var s = f.Scope();
+        var bus = s.ServiceProvider.GetRequiredService<Lms.SharedKernel.Events.IEventBus>();
+        var retry = s.ServiceProvider.GetRequiredService<Lms.Infrastructure.Events.EventRetryService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        FlakyHandler.Marker = Guid.NewGuid(); FlakyHandler.Fail = true; FlakyHandler.Succeeded = 0;
+        var tenant = an.TenantId;
+        await bus.PublishAsync(new Lms.SharedKernel.Events.LessonCompleted(tenant, an.Id, Guid.NewGuid(), FlakyHandler.Marker));
+
+        var row = await db.Set<FailedEvent>().AsNoTracking().SingleAsync(x => x.Handler.EndsWith("FlakyHandler"));
+        Assert.Equal((1, "lỗi tạm thời", FailedEventStatus.Pending), (row.Attempts, row.LastError, row.Status));
+        Assert.Equal(0, await retry.RunDueAsync(tenant));                                        // chưa đến hạn
+        Assert.Equal(0, await retry.RunDueAsync(tenant, at: DateTime.UtcNow.AddDays(1)));          // vẫn lỗi
+        Assert.Equal(2, (await db.Set<FailedEvent>().AsNoTracking().SingleAsync(x => x.Id == row.Id)).Attempts);
+        FlakyHandler.Fail = false;
+        Assert.Equal(1, await retry.RunDueAsync(tenant, at: DateTime.UtcNow.AddDays(2)));
+        Assert.Equal(1, FlakyHandler.Succeeded);
+        Assert.False(await db.Set<FailedEvent>().AnyAsync(x => x.Id == row.Id));
+    }
+}

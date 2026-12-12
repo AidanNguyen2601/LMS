@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddSingleton<ICertificateRenderer>(sp => new CertificatePdfRenderer(sp.GetRequiredService<PdfFonts>()));
         services.AddSingleton<IReportPdfRenderer, ReportPdfRenderer>();
         services.AddScoped<IEventBus, InProcessEventBus>();
+        services.AddSingleton<EventRetryService>();
         services.AddScoped<AuditQueryService>();
 
         services.AddHttpClient("zoom", c => c.Timeout = TimeSpan.FromSeconds(20));

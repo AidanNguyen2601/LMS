@@ -73,6 +73,7 @@ public sealed class LmsFixture : IAsyncLifetime
         services.AddSingleton<Lms.SharedKernel.Abstractions.IPushQueue>(FakePush.Instance);
         services.AddSingleton<Lms.SharedKernel.Abstractions.IPushSender>(FakePush.Instance);
         services.AddScoped<Lms.Modules.Organization.Application.IWebhookTransport>(_ => FakeWebhookTransport.Instance);
+        services.AddScoped<Lms.SharedKernel.Events.IEventHandler<Lms.SharedKernel.Events.LessonCompleted>, FlakyHandler>();
         Services = services.BuildServiceProvider();
 
         await DbInitializer.InitializeAsync(Services);

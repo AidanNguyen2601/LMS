@@ -139,3 +139,15 @@ internal sealed class WebhookDeliveryConfig : IEntityTypeConfiguration<WebhookDe
         b.HasIndex(x => new { x.TenantId, x.EndpointId, x.CreatedAt });
     }
 }
+
+internal sealed class FailedEventConfig : IEntityTypeConfiguration<FailedEvent>
+{
+    public void Configure(EntityTypeBuilder<FailedEvent> b)
+    {
+        b.ToTable("failed_events", Schema.Name);
+        b.Property(x => x.EventType).HasMaxLength(100);
+        b.Property(x => x.Handler).HasMaxLength(300);
+        b.Property(x => x.LastError).HasMaxLength(1000);
+        b.HasIndex(x => new { x.TenantId, x.Status, x.NextAttemptAt });
+    }
+}
