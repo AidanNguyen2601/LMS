@@ -47,7 +47,7 @@ Modular monolith: một ứng dụng triển khai, chia thành module nghiệp v
 | `ExamPassed` | Assessment.AttemptService | Learning: hoàn thành bài loại Bài thi · Engagement: điểm |
 | `SessionAttended` | Training.SessionService (điểm danh) | Learning: hoàn thành bài loại Lớp trực tuyến |
 
-Bus chạy trong tiến trình, cùng scope/DbContext; lỗi handler được log và không chặn handler khác. Giới hạn: không đảm bảo "đúng một lần" khi app sập giữa chừng → xem Outbox trong ROADMAP.
+Bus chạy trong tiến trình, cùng scope/DbContext; lỗi handler được log và không chặn handler khác. Handler lỗi được lưu vào `org.failed_events` và job nền chạy lại (handler nên chịu được chạy lại). Giới hạn: chưa phải outbox giao dịch — app sập giữa lúc lưu nghiệp vụ và lúc phát sự kiện thì sự kiện mất.
 
 ## Hoàn thành khoá học
 

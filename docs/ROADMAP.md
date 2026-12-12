@@ -70,11 +70,11 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 |---|---|
 | ~~Build với package thật, tạo migration `Initial`~~ | ✅ 26/11/2026 |
 | ~~Test tích hợp với PostgreSQL thật (Testcontainers)~~ | ✅ `tests/Lms.IntegrationTests` — bổ sung dần cho luồng mới |
-| Outbox cho sự kiện (đảm bảo xử lý khi app lỗi giữa chừng) | Trung bình |
-| Khoá phân tán cho job nền khi chạy nhiều instance (`pg_advisory_lock`) | Trung bình (khi scale) |
-| Concurrency token (`xmin`) cho bảng hay sửa đồng thời | Trung bình |
+| Outbox cho sự kiện | 🟡 Handler ném lỗi được lưu (`org.failed_events`) và job nền chạy lại (tối đa 6 lần). Chưa phải outbox giao dịch: app tắt giữa lúc lưu nghiệp vụ và lúc phát sự kiện vẫn mất sự kiện; chưa có trang xem sự kiện đã bỏ (Dead) |
+| ~~Khoá phân tán cho job nền khi chạy nhiều instance~~ | ✅ `IDistributedLock` (`pg_advisory_lock`): job nền, webhook, chuyển mã video, xem trước tài liệu; chặn vượt sĩ số lớp/đợt khi đăng ký đồng thời |
+| Concurrency token (`xmin`) | 🟡 Kế hoạch đào tạo, đề xuất đào tạo, kế hoạch phát triển (báo lỗi 409 khi ghi đè); bảng khác chưa áp dụng |
 | Lưu file S3/Azure Blob + CDN | Khi đưa lên cloud |
 | Serilog + OpenTelemetry, dashboard giám sát | Trung bình |
-| CI GitHub Actions: build, test, build image | Trung bình |
+| ~~CI GitHub Actions: build, test, build image~~ | ✅ `.github/workflows/ci.yml` (chạy khi push `main` và pull request) |
 | ~~Sao lưu PostgreSQL định kỳ (pg_dump)~~ | ✅ service `backup` (README mục 8) |
 | ~~HTTPS + reverse proxy~~ | ✅ Caddy, `--profile proxy` (README mục 7) |
