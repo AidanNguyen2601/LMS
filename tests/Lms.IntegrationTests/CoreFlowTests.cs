@@ -2143,3 +2143,33 @@ public class DistributedLockTests(LmsFixture f)
         Assert.NotNull(second);
     }
 }
+
+[Collection(DbCollection.Name)]
+public class ConcurrencyTests(LmsFixture f)
+{
+    [Fact]
+    public async Task StaleWrite_IsRejected_WithConflict()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        await using var s1 = f.Scope();
+        await using var s2 = f.Scope();
+        var db1 = s1.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var db2 = s2.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var req = new TrainingRequest { UserId = an.Id, Title = "Kiểm thử ghi đè", Reason = "x" };
+        db1.Add(req);
+        await db1.SaveChangesAsync();
+        try
+        {
+            var other = await db2.Set<TrainingRequest>().SingleAsync(r => r.Id == req.Id);
+            req.Title = "Người thứ nhất";
+            await db1.SaveChangesAsync();
+            other.Title = "Người thứ hai (dữ liệu cũ)";
+            await Assert.ThrowsAsync<ConflictException>(() => db2.SaveChangesAsync());
+        }
+        finally
+        {
+            db1.Remove(req);
+            await db1.SaveChangesAsync();
+        }
+    }
+}

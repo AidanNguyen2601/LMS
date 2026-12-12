@@ -26,7 +26,7 @@ public sealed record TrainingRequestRow(TrainingRequest Request, string UserName
 /// Đề xuất đào tạo: nhân viên gửi, quản lý trực tiếp (hoặc người có quyền quản lý đào tạo) duyệt.
 /// Duyệt xong: khoá nội bộ → ghi danh người đề xuất; có chi phí + chọn kế hoạch ngân sách đã duyệt → ghi một khoản chi (cam kết) vào kế hoạch, tính vào phòng ban của người đề xuất nếu phòng ban đó có phân bổ.
 /// </summary>
-public sealed class TrainingRequestService(DbContext db, IClock clock, UserDirectory directory, INotificationService notifications,
+public sealed class TrainingRequestService(DbContext db, IClock clock, UserDirectory directory, INotificationService notifications, IDistributedLock locks,
     EnrollmentService enrollments, TrainingPlanService plans)
 {
     private static EmailTemplateData Email(string kind, params (string Key, string? Value)[] values) => new(kind, values.ToDictionary(v => v.Key, v => v.Value));
@@ -91,6 +91,7 @@ public sealed class TrainingRequestService(DbContext db, IClock clock, UserDirec
     /// <param name="approvedCost">Chi phí được duyệt (mặc định bằng dự kiến).</param>
     public async Task DecideAsync(Guid approverId, bool canManageAll, Guid id, bool approve, string? note, Guid? planId, decimal? approvedCost, CancellationToken ct = default)
     {
+        await using var decideLock = await locks.AcquireAsync($"training-request:{id}", ct);   // hai người duyệt cùng lúc không ghi chi phí hai lần
         var r = await db.Set<TrainingRequest>().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("đề xuất");
         if (r.UserId == approverId) throw new ForbiddenException("Bạn không thể tự duyệt đề xuất của mình.");
         if (!canManageAll && !(await directory.GetReportIdsAsync(approverId, ct)).Contains(r.UserId))

@@ -64,7 +64,13 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, ITenant
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         BeforeSave();
-        return base.SaveChangesAsync(cancellationToken);
+        return SaveDetectingConflictAsync(cancellationToken);
+    }
+
+    private async Task<int> SaveDetectingConflictAsync(CancellationToken ct)
+    {
+        try { return await base.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { throw new Lms.SharedKernel.Errors.ConflictException("Dữ liệu vừa được người khác cập nhật. Vui lòng tải lại trang và thử lại."); }
     }
 
     private void BeforeSave()
