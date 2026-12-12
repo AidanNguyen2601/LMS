@@ -101,6 +101,7 @@ Tất cả cấu hình qua file `.env` (Docker) hoặc `appsettings.json` / User
 n**SCIM (Entra ID):** Enterprise applications → New application → Provisioning → Automatic: *Tenant URL* = `{APP_BASE_URL}/scim/v2`, *Secret Token* = token tạo ở *Cấu hình → Đồng bộ nhân sự SCIM*. Mapping thuộc tính: userPrincipalName → userName, mail → emails[type eq "work"].value, displayName, jobTitle → title, department/employeeId/manager (extension enterprise). **Tắt "Provision Microsoft Entra ID Groups"** (chưa hỗ trợ Groups). Chưa thử với Entra thật.
 
 > SSO yêu cầu `APP_BASE_URL` là địa chỉ thật người dùng truy cập (HTTPS khi đưa lên Internet).
+> Thử SSO không cần tài khoản thật: chạy một IdP giả (ví dụ `ghcr.io/navikt/mock-oauth2-server`) trong cùng mạng Docker, đặt `SSO_MICROSOFT_CLIENT_ID`, `SSO_MICROSOFT_AUTHORITY=http://<tên-container>:8080/default`, `SSO_REQUIRE_HTTPS_METADATA=false` (**chỉ để thử**, không dùng khi chạy thật).
 
 **Push điện thoại (Firebase Cloud Messaging):** Firebase Console → Project settings → Service accounts → *Generate new private key* → dán nguyên nội dung JSON (một dòng) vào `FCM_SERVICE_ACCOUNT_JSON` trong `.env`. App mobile gọi `POST /api/v1/me/devices` {"token","platform":"Android|Ios|Web","name"} sau khi đăng nhập và mỗi khi FCM đổi token, `DELETE /api/v1/me/devices?token=` khi đăng xuất; `POST /api/v1/me/devices/test` gửi thử. iOS: tải khoá APNs lên Firebase (Project settings → Cloud Messaging). Tin gửi nền, kèm `data.link` là đường dẫn tương đối (VD `/Learn/Course?id=...`) để app mở đúng màn hình.
 

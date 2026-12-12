@@ -1039,3 +1039,74 @@ public class PushNotificationTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class SsoSignInTests(LmsFixture f)
+{
+    [Fact]
+    public async Task ExternalSignIn_Domains_AutoProvision_Link_Inactive()
+    {
+        string unique = Guid.NewGuid().ToString("N")[..8];
+        await using (var s = f.Scope(Guid.Empty))
+        {
+            var auth = s.ServiceProvider.GetRequiredService<AuthService>();
+            // Tên miền email không thuộc doanh nghiệp nào
+            var r = await auth.ExternalSignInAsync(null, "microsoft", "sub-x", "ai.do@khong-co.com", "Ai Đó");
+            Assert.False(r.Success);
+            Assert.Contains("chưa được đăng ký SSO", r.Error);
+            // Đúng tên miền nhưng chưa có tài khoản và doanh nghiệp chưa bật tự tạo
+            r = await auth.ExternalSignInAsync(f.DemoTenantId, "microsoft", "sub-y", $"moi.{unique}@demo.vn", "Người Mới");
+            Assert.False(r.Success);
+            Assert.Contains("chưa có trong hệ thống", r.Error);
+            // Chọn doanh nghiệp rồi dùng email tên miền khác → bị từ chối
+            r = await auth.ExternalSignInAsync(f.DemoTenantId, "microsoft", "sub-z", "ai.do@khac.com", "Ai Đó");
+            Assert.False(r.Success);
+            Assert.Contains("không cho phép SSO", r.Error);
+            // Email không hợp lệ
+            Assert.False((await auth.ExternalSignInAsync(f.DemoTenantId, "microsoft", "sub", "khong-phai-email", null)).Success);
+        }
+
+        // Bật tự tạo tài khoản → tạo mới với vai trò Học viên và kích hoạt sự kiện giao đào tạo
+        await using (var s = f.Scope())
+        {
+            var tenants = s.ServiceProvider.GetRequiredService<TenantService>();
+            var t = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Tenant>().AsNoTracking().SingleAsync(x => x.Id == f.DemoTenantId);
+            await tenants.UpdateProfileAsync(t.Id, t.Name, t.PrimaryColor, t.TimeZoneId, t.AllowPasswordLogin, ssoAutoProvision: true, t.SsoEmailDomains);
+        }
+        Guid createdId;
+        await using (var s = f.Scope(Guid.Empty))
+        {
+            var auth = s.ServiceProvider.GetRequiredService<AuthService>();
+            var r = await auth.ExternalSignInAsync(null, "microsoft", "oid-" + unique, $"moi.{unique}@DEMO.vn", "Nguyễn Người Mới");   // tên miền không phân biệt hoa thường
+            Assert.True(r.Success);
+            createdId = r.User!.Id;
+            Assert.Equal("Nguyễn Người Mới", r.User.FullName);
+            // Lần sau đăng nhập lại theo subject, kể cả khi email đổi chữ hoa/thường
+            var again = await auth.ExternalSignInAsync(null, "microsoft", "oid-" + unique, $"moi.{unique}@demo.vn", null);
+            Assert.True(again.Success);
+            Assert.Equal(createdId, again.User!.Id);
+        }
+        await using (var s = f.Scope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            var user = await db.Set<User>().Include(u => u.Roles).AsNoTracking().SingleAsync(u => u.Id == createdId);
+            Assert.Equal("microsoft", user.ExternalProvider);
+            Assert.Contains(user.Roles, r => db.Set<Role>().Any(x => x.Id == r.RoleId && x.Name == Lms.SharedKernel.Security.DefaultRoles.Learner));
+            Assert.True(await db.Set<Lms.Modules.Training.Domain.AssignmentTarget>().AnyAsync(t => t.UserId == createdId));   // UserCreated → tự giao đào tạo
+            // Tài khoản bị vô hiệu hoá không đăng nhập được bằng SSO
+            await s.ServiceProvider.GetRequiredService<UserService>().UpdateAsync(createdId, new UserInput
+                { FullName = user.FullName, Email = user.Email, Status = UserStatus.Inactive, RoleIds = user.Roles.Select(r => r.RoleId).ToList() });
+        }
+        await using (var s = f.Scope(Guid.Empty))
+        {
+            var r = await s.ServiceProvider.GetRequiredService<AuthService>().ExternalSignInAsync(null, "microsoft", "oid-" + unique, $"moi.{unique}@demo.vn", null);
+            Assert.False(r.Success);
+            Assert.Contains("vô hiệu hoá", r.Error);
+        }
+        await using (var s = f.Scope())   // trả cấu hình về như cũ cho các test khác
+        {
+            var t = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Tenant>().AsNoTracking().SingleAsync(x => x.Id == f.DemoTenantId);
+            await s.ServiceProvider.GetRequiredService<TenantService>().UpdateProfileAsync(t.Id, t.Name, t.PrimaryColor, t.TimeZoneId, t.AllowPasswordLogin, ssoAutoProvision: false, t.SsoEmailDomains);
+        }
+    }
+}

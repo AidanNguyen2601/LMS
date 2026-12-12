@@ -88,6 +88,7 @@ public static class WebSetup
                 o.SignInScheme = AuthSchemes.External;
                 o.Authority = config["Sso:Microsoft:Authority"] is { Length: > 0 } a ? a : "https://login.microsoftonline.com/organizations/v2.0";
                 o.ClientId = msId;
+                o.RequireHttpsMetadata = !string.Equals(config["Sso:RequireHttpsMetadata"], "false", StringComparison.OrdinalIgnoreCase);   // chỉ tắt khi thử với IdP giả trong môi trường phát triển
                 o.ClientSecret = config["Sso:Microsoft:ClientSecret"];
                 o.ResponseType = "code";
                 o.CallbackPath = "/signin-microsoft";
@@ -103,6 +104,7 @@ public static class WebSetup
                 o.SignInScheme = AuthSchemes.External;
                 o.Authority = "https://accounts.google.com";
                 o.ClientId = gId;
+                o.RequireHttpsMetadata = !string.Equals(config["Sso:RequireHttpsMetadata"], "false", StringComparison.OrdinalIgnoreCase);
                 o.ClientSecret = config["Sso:Google:ClientSecret"];
                 o.ResponseType = "code";
                 o.CallbackPath = "/signin-google";

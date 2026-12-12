@@ -58,6 +58,8 @@ services:
       # SSO (để trống = tắt)
       Sso__Microsoft__ClientId: ${SSO_MICROSOFT_CLIENT_ID:-}
       Sso__Microsoft__ClientSecret: ${SSO_MICROSOFT_CLIENT_SECRET:-}
+      Sso__Microsoft__Authority: ${SSO_MICROSOFT_AUTHORITY:-}   # mặc định https://login.microsoftonline.com/organizations/v2.0
+      Sso__RequireHttpsMetadata: ${SSO_REQUIRE_HTTPS_METADATA:-true}   # chỉ đặt false khi thử với IdP giả
       Sso__Google__ClientId: ${SSO_GOOGLE_CLIENT_ID:-}
       Sso__Google__ClientSecret: ${SSO_GOOGLE_CLIENT_SECRET:-}
       # Lớp học trực tuyến (để trống = chỉ dán link thủ công)
