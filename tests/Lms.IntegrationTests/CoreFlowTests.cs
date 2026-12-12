@@ -2246,3 +2246,38 @@ public class FormVersionTests(LmsFixture f)
         finally { await courses.DeleteAsync(c.Id); }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class OutboxTests(LmsFixture f)
+{
+    [Fact]
+    public async Task StagedEvent_IsSavedWithData_AndReplayedAfterCrash()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var tenant = an.TenantId;
+        await using var s = f.Scope();
+        var bus = s.ServiceProvider.GetRequiredService<Lms.SharedKernel.Events.IEventBus>();
+        var retry = s.ServiceProvider.GetRequiredService<Lms.Infrastructure.Events.EventRetryService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        FlakyHandler.Marker = Guid.NewGuid(); FlakyHandler.Fail = false; FlakyHandler.Succeeded = 0;
+        var marker = FlakyHandler.Marker;
+
+        // Phát bình thường: không để lại dòng nào trong outbox
+        var normal = new Lms.SharedKernel.Events.LessonCompleted(tenant, an.Id, Guid.NewGuid(), marker);
+        bus.Stage(normal);
+        await db.SaveChangesAsync();
+        Assert.True(await db.Set<OutboxMessage>().AnyAsync(m => m.Payload.Contains(marker.ToString())));   // đã nằm trong database cùng giao dịch
+        await bus.PublishAsync(normal);
+        Assert.False(await db.Set<OutboxMessage>().AnyAsync(m => m.Payload.Contains(marker.ToString())));
+        Assert.Equal(1, FlakyHandler.Succeeded);
+
+        // Ứng dụng "tắt" ngay sau khi lưu: không phát → job nền phát lại
+        bus.Stage(new Lms.SharedKernel.Events.LessonCompleted(tenant, an.Id, Guid.NewGuid(), marker));
+        await db.SaveChangesAsync();
+        await retry.RunDueAsync(tenant);                                        // còn mới: chưa đụng tới
+        Assert.Equal(1, FlakyHandler.Succeeded);
+        await retry.RunDueAsync(tenant, at: DateTime.UtcNow.AddMinutes(10));
+        Assert.Equal(2, FlakyHandler.Succeeded);
+        Assert.False(await db.Set<OutboxMessage>().AnyAsync(m => m.Payload.Contains(marker.ToString())));
+    }
+}

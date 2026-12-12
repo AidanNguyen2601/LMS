@@ -1,4 +1,7 @@
+using System.Text.Json;
 using Lms.Infrastructure.Context;
+using Lms.Modules.Organization.Domain;
+using Microsoft.EntityFrameworkCore;
 using Lms.SharedKernel.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -13,6 +16,16 @@ namespace Lms.Infrastructure.Events;
 /// </summary>
 public sealed class InProcessEventBus(IServiceProvider services, IServiceScopeFactory scopes, ILogger<InProcessEventBus> logger) : IEventBus
 {
+    private readonly Dictionary<object, OutboxMessage> _staged = new(ReferenceEqualityComparer.Instance);
+
+    public void Stage<TEvent>(TEvent e) where TEvent : IIntegrationEvent
+    {
+        if (e.TenantId == Guid.Empty) throw new InvalidOperationException($"Sự kiện {e.GetType().Name} thiếu TenantId.");
+        var row = new OutboxMessage { TenantId = e.TenantId, EventType = e.GetType().Name, Payload = JsonSerializer.Serialize(e, e.GetType()) };
+        services.GetRequiredService<DbContext>().Add(row);
+        _staged[e] = row;
+    }
+
     public async Task PublishAsync<TEvent>(TEvent e, CancellationToken ct = default) where TEvent : IIntegrationEvent
     {
         var context = services.GetService<RequestContext>();
@@ -31,6 +44,13 @@ public sealed class InProcessEventBus(IServiceProvider services, IServiceScopeFa
                     logger.LogError(ex, "Handler {Handler} xử lý {Event} lỗi", handler.GetType().Name, typeof(TEvent).Name);
                     await EventRetryService.RecordFailureAsync(scopes, e, handler.GetType(), ex, logger);
                 }
+            }
+            // Phát xong (handler lỗi đã được lưu riêng để chạy lại) → xoá khỏi outbox
+            if (_staged.Remove(e, out var row))
+            {
+                var db = services.GetRequiredService<DbContext>();
+                await db.Set<OutboxMessage>().IgnoreQueryFilters().Where(x => x.Id == row.Id).ExecuteDeleteAsync(CancellationToken.None);
+                db.Entry(row).State = EntityState.Detached;
             }
         }
         finally

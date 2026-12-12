@@ -151,3 +151,13 @@ internal sealed class FailedEventConfig : IEntityTypeConfiguration<FailedEvent>
         b.HasIndex(x => new { x.TenantId, x.Status, x.NextAttemptAt });
     }
 }
+
+internal sealed class OutboxMessageConfig : IEntityTypeConfiguration<OutboxMessage>
+{
+    public void Configure(EntityTypeBuilder<OutboxMessage> b)
+    {
+        b.ToTable("outbox_messages", Schema.Name);
+        b.Property(x => x.EventType).HasMaxLength(100);
+        b.HasIndex(x => new { x.TenantId, x.CreatedAt });
+    }
+}

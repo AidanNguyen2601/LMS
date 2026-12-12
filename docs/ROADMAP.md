@@ -70,7 +70,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 |---|---|
 | ~~Build với package thật, tạo migration `Initial`~~ | ✅ 26/11/2026 |
 | ~~Test tích hợp với PostgreSQL thật (Testcontainers)~~ | ✅ `tests/Lms.IntegrationTests` — bổ sung dần cho luồng mới |
-| Outbox cho sự kiện | 🟡 Handler ném lỗi được lưu (`org.failed_events`) và job nền chạy lại (tối đa 6 lần). Chưa phải outbox giao dịch: app tắt giữa lúc lưu nghiệp vụ và lúc phát sự kiện vẫn mất sự kiện; trang *Sự kiện lỗi* để xem, chạy lại, xoá |
+| Outbox cho sự kiện | ✅ Sự kiện ghi cùng giao dịch với dữ liệu (`org.outbox_messages`); app tắt giữa chừng thì job nền phát lại sau 5 phút; handler lỗi lưu `org.failed_events`, chạy lại tối đa 6 lần, trang *Sự kiện lỗi*. Phát theo kiểu ít nhất một lần nên handler có thể chạy lặp |
 | ~~Khoá phân tán cho job nền khi chạy nhiều instance~~ | ✅ `IDistributedLock` (`pg_advisory_lock`): job nền, webhook, chuyển mã video, xem trước tài liệu; chặn vượt sĩ số lớp/đợt khi đăng ký đồng thời |
 | Concurrency token (`xmin`) | 🟡 Kế hoạch đào tạo, đề xuất, kế hoạch phát triển, khoá học, đợt khai giảng, lớp học, khảo sát, vị trí kế nhiệm; form sửa khoá học và vị trí kế nhiệm báo khi người khác đã lưu trước. Form khác chưa kiểm tra phiên bản |
 | Lưu file S3/Azure Blob + CDN | Khi đưa lên cloud |

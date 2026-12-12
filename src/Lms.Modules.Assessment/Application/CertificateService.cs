@@ -24,7 +24,7 @@ public interface ICertificateRenderer
 }
 
 public sealed class CertificateService(DbContext db, IClock clock, UserDirectory directory, ITenantSettings settings, IAppUrls urls,
-    ICertificateRenderer renderer, INotificationService notifications, IEventBus events)
+    ICertificateRenderer renderer, INotificationService notifications, IEventBus events, ITenantContext tenant)
 {
     private const string Alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
@@ -46,10 +46,13 @@ public sealed class CertificateService(DbContext db, IClock clock, UserDirectory
         };
         while (await db.Set<Certificate>().IgnoreQueryFilters().AnyAsync(c => c.Code == cert.Code, ct)) cert.Code = GenerateCode(now);
         db.Add(cert);
+        var issued = new CertificateIssued(tenant.TenantId!.Value,   // cert.TenantId chỉ được gán lúc lưu
+             userId, cert.Id, cert.Code, title, cert.IssuedAt, cert.ExpiresAt);
+        events.Stage(issued);
         await db.SaveChangesAsync(ct);
         await notifications.NotifyAsync(userId, "Bạn đã nhận chứng chỉ mới", $"Chứng chỉ \"{title}\" (mã {cert.Code}).", $"/Learn/MyLearning?tab=certificates", true,
             new EmailTemplateData(EmailKinds.CertificateIssued, new Dictionary<string, string?> { ["ChungChi"] = title, ["MaChungChi"] = cert.Code }), ct);
-        await events.PublishAsync(new CertificateIssued(cert.TenantId, userId, cert.Id, cert.Code, title, cert.IssuedAt, cert.ExpiresAt), ct);
+        await events.PublishAsync(issued, ct);
         return cert;
     }
 

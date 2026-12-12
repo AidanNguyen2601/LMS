@@ -176,9 +176,10 @@ public sealed class AttemptService(DbContext db, IClock clock, IEventBus events,
         attempt.ScorePercent = totals.ScorePercent;
         attempt.Passed = totals.Passed;
         attempt.Status = totals.PendingReview ? AttemptStatus.PendingReview : AttemptStatus.Graded;
+        var passed = attempt.Passed ? new ExamPassed(attempt.TenantId, attempt.UserId, attempt.ExamId, attempt.Id, attempt.ScorePercent, attempt.ScorePercent >= 100) : null;
+        if (passed is not null) events.Stage(passed);
         await db.SaveChangesAsync(ct);
-        if (attempt.Passed)
-            await events.PublishAsync(new ExamPassed(attempt.TenantId, attempt.UserId, attempt.ExamId, attempt.Id, attempt.ScorePercent, attempt.ScorePercent >= 100), ct);
+        if (passed is not null) await events.PublishAsync(passed, ct);
     }
 
     public async Task<ResultView> GetResultAsync(Guid userId, Guid attemptId, bool isGrader, CancellationToken ct = default)

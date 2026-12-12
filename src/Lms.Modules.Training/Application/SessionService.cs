@@ -178,8 +178,10 @@ public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirt
             a.Attended = present;
         }
         if (s.StartAt < now) s.Status = SessionStatus.Completed;
+        var attendedEvents = newly.Select(uid => new SessionAttended(s.TenantId, uid, s.Id, null)).ToList();
+        foreach (var e in attendedEvents) events.Stage(e);
         await db.SaveChangesAsync(ct);
-        foreach (var uid in newly) await events.PublishAsync(new SessionAttended(s.TenantId, uid, s.Id, null), ct);
+        foreach (var e in attendedEvents) await events.PublishAsync(e, ct);
     }
 
     /// <summary>
@@ -211,8 +213,10 @@ public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirt
         }
         s.AttendanceImportedAt = now;
         if (s.StartAt.AddMinutes(s.DurationMinutes) < now && s.Status == SessionStatus.Scheduled) s.Status = SessionStatus.Completed;
+        var attendedEvents = newly.Select(uid => new SessionAttended(s.TenantId, uid, s.Id, null)).ToList();
+        foreach (var e in attendedEvents) events.Stage(e);
         await db.SaveChangesAsync(ct);
-        foreach (var uid in newly) await events.PublishAsync(new SessionAttended(s.TenantId, uid, s.Id, null), ct);
+        foreach (var e in attendedEvents) await events.PublishAsync(e, ct);
         return new AttendanceImportResult(eval.Matches.Count(m => m.Present), newly.Count, eval.Matches.Count(m => !m.Present), eval.NoShow, minPercent, eval.Matches, eval.Unmatched);
     }
 
@@ -351,8 +355,10 @@ public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirt
         if (a.Status != AttendeeStatus.Confirmed) throw new ForbiddenException("Đăng ký của bạn chưa được xác nhận chỗ.");
         if (a.Attended) return;
         a.Attended = true; a.CheckedInAt = now;
+        var attended = new SessionAttended(s.TenantId, userId, s.Id, null);
+        events.Stage(attended);
         await db.SaveChangesAsync(ct);
-        await events.PublishAsync(new SessionAttended(s.TenantId, userId, s.Id, null), ct);
+        await events.PublishAsync(attended, ct);
     }
 
     /// <summary>Đánh giá lớp (nội dung/tổ chức và giảng viên): chỉ người đã điểm danh.</summary>

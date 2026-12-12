@@ -113,8 +113,10 @@ public sealed class ProgressService(DbContext db, IClock clock, IEventBus events
         progress.ProgressPercent = 100;
         progress.CompletedAt = now;
         if (enrollment.Status == EnrollmentStatus.NotStarted) { enrollment.Status = EnrollmentStatus.InProgress; enrollment.StartedAt = now; }
+        var lessonDone = new LessonCompleted(enrollment.TenantId, enrollment.UserId, enrollment.CourseId, lesson.Id);
+        events.Stage(lessonDone);
         await db.SaveChangesAsync(ct);
-        await events.PublishAsync(new LessonCompleted(enrollment.TenantId, enrollment.UserId, enrollment.CourseId, lesson.Id), ct);
+        await events.PublishAsync(lessonDone, ct);
         await RecalculateAsync(enrollment, ct);
     }
 
@@ -145,7 +147,9 @@ public sealed class ProgressService(DbContext db, IClock clock, IEventBus events
             ExpiresAt = course.CertificateValidityMonths is { } m ? now.AddMonths(m) : null,
         };
         db.Add(completion);
+        var courseDone = new CourseCompleted(enrollment.TenantId, enrollment.UserId, enrollment.CourseId, enrollment.Id, completion.Id, now, completion.Score);
+        events.Stage(courseDone);
         await db.SaveChangesAsync(ct);
-        await events.PublishAsync(new CourseCompleted(enrollment.TenantId, enrollment.UserId, enrollment.CourseId, enrollment.Id, completion.Id, now, completion.Score), ct);
+        await events.PublishAsync(courseDone, ct);
     }
 }

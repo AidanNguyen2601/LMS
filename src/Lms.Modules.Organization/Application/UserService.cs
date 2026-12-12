@@ -51,8 +51,10 @@ public sealed class UserService(DbContext db, IPasswordHasher hasher, IEventBus 
         Apply(user, input);
         user.Roles = input.RoleIds.Distinct().Select(r => new UserRole { UserId = user.Id, RoleId = r }).ToList();
         db.Add(user);
+        var userCreated = new UserCreated(tenant.TenantId!.Value, user.Id);
+        events.Stage(userCreated);
         await db.SaveChangesAsync(ct);
-        await events.PublishAsync(new UserCreated(user.TenantId, user.Id), ct);
+        await events.PublishAsync(userCreated, ct);
         return (user, temp);
     }
 
@@ -137,8 +139,10 @@ public sealed class UserService(DbContext db, IPasswordHasher hasher, IEventBus 
                 existing[TextUtil.NormalizeEmail(row.Email)].ManagerId = manager.Id;
             else errors.Add($"Dòng {row.Line}: không tìm thấy quản lý {row.ManagerEmail}.");
         }
+        var createdEvents = newUsers.Select(u => new UserCreated(tenant.TenantId!.Value, u.Id)).ToList();
+        foreach (var e in createdEvents) events.Stage(e);
         await db.SaveChangesAsync(ct);
-        foreach (var u in newUsers) await events.PublishAsync(new UserCreated(u.TenantId, u.Id), ct);
+        foreach (var e in createdEvents) await events.PublishAsync(e, ct);
         return new UserImportResult(created, updated, errors);
     }
 

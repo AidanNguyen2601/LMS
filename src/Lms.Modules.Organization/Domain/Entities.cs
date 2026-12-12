@@ -160,3 +160,14 @@ public sealed class FailedEvent : TenantEntity
     public string? LastError { get; set; }
     public FailedEventStatus Status { get; set; } = FailedEventStatus.Pending;
 }
+
+/// <summary>
+/// Outbox: sự kiện được ghi cùng giao dịch với dữ liệu nghiệp vụ, xoá sau khi phát xong. Dòng còn lại lâu nghĩa là ứng dụng đã dừng giữa chừng
+/// → job nền phát lại (ít nhất một lần).
+/// </summary>
+[NotAudited]
+public sealed class OutboxMessage : TenantEntity
+{
+    public string EventType { get; set; } = "";
+    public string Payload { get; set; } = "";
+}

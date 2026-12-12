@@ -81,8 +81,9 @@ public sealed class LearningPathService(DbContext db, IClock clock, IEventBus ev
                 finished.Add(pe);
             }
         }
+        var completedPaths = finished.Select(pe => new LearningPathCompleted(pe.TenantId, pe.UserId, pe.PathId, pe.Id, now)).ToList();
+        foreach (var e in completedPaths) events.Stage(e);
         await db.SaveChangesAsync(ct);
-        foreach (var pe in finished)
-            await events.PublishAsync(new LearningPathCompleted(pe.TenantId, pe.UserId, pe.PathId, pe.Id, now), ct);
+        foreach (var e in completedPaths) await events.PublishAsync(e, ct);
     }
 }

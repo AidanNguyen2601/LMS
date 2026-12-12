@@ -16,6 +16,12 @@ public interface IEventHandler<in TEvent> where TEvent : IIntegrationEvent
 
 public interface IEventBus
 {
+    /// <summary>
+    /// Ghi sự kiện vào outbox: gọi TRƯỚC SaveChanges của thay đổi nghiệp vụ để hai thứ được lưu cùng một giao dịch,
+    /// rồi gọi PublishAsync với đúng đối tượng đó sau khi lưu.
+    /// </summary>
+    void Stage<TEvent>(TEvent e) where TEvent : IIntegrationEvent;
+
     Task PublishAsync<TEvent>(TEvent e, CancellationToken ct = default) where TEvent : IIntegrationEvent;
 }
 

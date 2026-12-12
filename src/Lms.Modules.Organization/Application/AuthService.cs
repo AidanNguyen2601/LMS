@@ -111,8 +111,10 @@ public sealed class AuthService(DbContext db, IPasswordHasher hasher, IClock clo
         if (user.Status != UserStatus.Active) return new(false, "Tài khoản đã bị vô hiệu hoá.");
         var isNew = db.Entry(user).State == EntityState.Added;
         user.LastLoginAt = clock.UtcNow;
+        var created = isNew ? new UserCreated(tenant.Id, user.Id) : null;
+        if (created is not null) events.Stage(created);
         await db.SaveChangesAsync(ct);
-        if (isNew) await events.PublishAsync(new UserCreated(tenant.Id, user.Id), ct);
+        if (created is not null) await events.PublishAsync(created, ct);
         return new(true, null, user);
     }
 
