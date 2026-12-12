@@ -1,0 +1,13 @@
+@page
+@model NotesModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Ghi chú của tôi"; }
+<div class="lms-page-header"><h1>Ghi chú của tôi</h1></div>
+@if (Model.Rows.Count == 0) { <div class="text-muted">Bạn chưa có ghi chú hoặc đánh dấu nào. Mở một bài học để ghi chú.</div> }
+@foreach (var n in Model.Rows)
+{
+    <div class="card mb-2"><div class="card-body py-2">
+        <div class="d-flex justify-content-between"><a asp-page="Lesson" asp-route-courseId="@n.CourseId" asp-route-lessonId="@n.LessonId" class="fw-semibold">@if (n.Bookmarked) { <i class="bi bi-bookmark-fill text-warning me-1"></i> }@n.LessonTitle</a><span class="small text-muted">@Time.Format(n.UpdatedAt)</span></div>
+        @if (n.Text.Length > 0) { <div style="white-space:pre-wrap">@n.Text</div> }
+    </div></div>
+}

@@ -192,3 +192,37 @@ internal sealed class XapiDocumentConfig : IEntityTypeConfiguration<XapiDocument
         b.HasIndex(x => new { x.TenantId, x.Kind, x.UserId, x.ActivityId, x.Registration, x.DocId }).IsUnique();
     }
 }
+
+internal sealed class CourseThreadConfig : IEntityTypeConfiguration<CourseThread>
+{
+    public void Configure(EntityTypeBuilder<CourseThread> b)
+    {
+        b.ToTable("course_threads", Schema.Name);
+        b.Property(x => x.Title).HasMaxLength(300);
+        b.Property(x => x.Body).HasMaxLength(5000);
+        b.HasIndex(x => new { x.TenantId, x.CourseId, x.LastActivityAt });
+        b.HasOne<Course>().WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class CourseReplyConfig : IEntityTypeConfiguration<CourseReply>
+{
+    public void Configure(EntityTypeBuilder<CourseReply> b)
+    {
+        b.ToTable("course_replies", Schema.Name);
+        b.Property(x => x.Body).HasMaxLength(5000);
+        b.HasIndex(x => new { x.TenantId, x.ThreadId });
+        b.HasOne<CourseThread>().WithMany().HasForeignKey(x => x.ThreadId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class LessonNoteConfig : IEntityTypeConfiguration<LessonNote>
+{
+    public void Configure(EntityTypeBuilder<LessonNote> b)
+    {
+        b.ToTable("lesson_notes", Schema.Name);
+        b.Property(x => x.Text).HasMaxLength(4000);
+        b.HasIndex(x => new { x.TenantId, x.UserId, x.CourseId });
+        b.HasOne<Lesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

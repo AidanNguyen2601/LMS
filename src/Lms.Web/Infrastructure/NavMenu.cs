@@ -16,6 +16,7 @@ public static class NavMenu
             new("Tổng quan", "/Index", "house"),
             new("Thư viện khoá học", "/Learn/Catalog", "collection-play"),
             new("Gợi ý cho bạn", "/Learn/Recommendations", "stars"),
+            new("Ghi chú của tôi", "/Learn/Notes", "journal-text"),
             new("Học tập của tôi", "/Learn/MyLearning", "mortarboard"),
             new("Lộ trình", "/Learn/Paths", "signpost-split"),
             new("Lớp trực tuyến", "/Learn/Sessions", "camera-video"),

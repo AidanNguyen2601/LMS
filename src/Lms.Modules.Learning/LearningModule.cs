@@ -24,6 +24,7 @@ public static class LearningModule
         services.AddScoped<IEventHandler<ExamPassed>, ExamPassedHandler>();
         services.AddScoped<IEventHandler<SessionAttended>, SessionAttendedHandler>();
         services.AddScoped<CourseIntakeService>();
+        services.AddScoped<DiscussionService>();
         services.AddScoped<IEventHandler<CourseCompleted>, CourseCompletedPathHandler>();
         return services;
     }

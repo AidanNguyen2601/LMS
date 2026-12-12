@@ -62,6 +62,7 @@
                     @if (e.CompletedAt is not null) { <p class="small text-success"><i class="bi bi-patch-check me-1"></i>Hoàn thành ngày @Time.Date(e.CompletedAt)</p> }
                     @if (Model.PendingEvaluationId is { } evId) { <a class="btn btn-outline-warning w-100 mb-2" asp-page="/Learn/Evaluate" asp-route-id="@evId"><i class="bi bi-star me-1"></i>Đánh giá khoá học</a> }
                     @if (d.PathLock is { } lockMsg) { <div class="alert alert-warning small py-2"><i class="bi bi-lock me-1"></i>@lockMsg</div> }
+                    <a class="btn btn-outline-secondary w-100 mb-2" asp-page="/Learn/Discussion" asp-route-courseId="@d.Course.Id"><i class="bi bi-chat-dots me-1"></i>Hỏi đáp</a>
                     @if (firstOpen is not null) { <a class="btn btn-primary w-100" asp-page="/Learn/Lesson" asp-route-courseId="@d.Course.Id" asp-route-lessonId="@firstOpen">@(e.Status == EnrollmentStatus.NotStarted ? "Bắt đầu học" : e.Status == EnrollmentStatus.Completed ? "Xem lại" : "Học tiếp")</a> }
                 }
                 else if (d.CanEnroll)

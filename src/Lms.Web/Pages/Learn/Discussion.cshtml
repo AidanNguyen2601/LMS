@@ -1,0 +1,47 @@
+@page
+@model DiscussionModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Hỏi đáp"; var d = Model.Detail; }
+<div class="lms-page-header"><div><h1>Hỏi đáp</h1><div class="text-muted">@Model.CourseTitle</div></div>
+    <a class="btn btn-outline-secondary" asp-page="Course" asp-route-id="@Model.CourseId"><i class="bi bi-arrow-left me-1"></i>Về khoá học</a></div>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-header">Đặt câu hỏi</div><div class="card-body">
+            <form method="post" asp-page-handler="Ask" asp-route-courseId="@Model.CourseId">
+                <input name="Title" class="form-control mb-2" maxlength="300" required placeholder="Tiêu đề câu hỏi" />
+                <textarea name="Body" class="form-control mb-2" rows="3" maxlength="5000" required placeholder="Mô tả chi tiết"></textarea>
+                <button class="btn btn-primary">Đăng câu hỏi</button></form></div></div>
+        <div class="list-group">
+        @if (Model.Threads.Count == 0) { <div class="list-group-item text-muted">Chưa có câu hỏi nào.</div> }
+        @foreach (var t in Model.Threads)
+        {
+            <a class="list-group-item list-group-item-action @(d?.Id == t.Id ? "active" : "")" asp-page="Discussion" asp-route-courseId="@Model.CourseId" asp-route-thread="@t.Id">
+                <div class="d-flex justify-content-between"><span class="fw-semibold">@t.Title</span>@if (t.Resolved) { <span class="badge text-bg-success">Đã giải đáp</span> }</div>
+                <div class="small opacity-75">@t.Author · @t.Replies trả lời · @Time.Format(t.LastActivityAt)</div></a>
+        }</div>
+    </div>
+    <div class="col-lg-7">
+    @if (d is null) { <div class="text-muted">Chọn một câu hỏi để xem chi tiết.</div> }
+    else
+    {
+        <div class="card mb-3"><div class="card-body">
+            <div class="d-flex justify-content-between"><h5>@d.Title</h5>
+                @if (d.UserId == Model.Me || Model.Moderator) { <form method="post" asp-page-handler="DeleteThread" asp-route-courseId="@Model.CourseId" asp-route-thread="@d.Id" onsubmit="return confirm('Xoá câu hỏi và mọi trả lời?')"><button class="btn btn-sm btn-outline-danger">Xoá</button></form> }</div>
+            <div class="small text-muted mb-2">@d.Author · @Time.Format(d.CreatedAt)</div>
+            <div style="white-space:pre-wrap">@d.Body</div></div></div>
+        @foreach (var r in d.Replies)
+        {
+            <div class="card mb-2 @(r.Accepted ? "border-success" : "")"><div class="card-body py-2">
+                <div class="d-flex justify-content-between small text-muted"><span>@r.Author · @Time.Format(r.CreatedAt) @if (r.Accepted) { <span class="badge text-bg-success ms-1">Câu trả lời đúng</span> }</span>
+                    <span class="d-flex gap-1">
+                    @if (d.UserId == Model.Me || Model.Moderator) { <form method="post" asp-page-handler="Accept" asp-route-courseId="@Model.CourseId" asp-route-thread="@d.Id" asp-route-replyId="@r.Id"><button class="btn btn-sm btn-outline-success">@(r.Accepted ? "Bỏ chọn" : "Chọn đúng")</button></form> }
+                    @if (r.UserId == Model.Me || Model.Moderator) { <form method="post" asp-page-handler="DeleteReply" asp-route-courseId="@Model.CourseId" asp-route-thread="@d.Id" asp-route-replyId="@r.Id" onsubmit="return confirm('Xoá trả lời này?')"><button class="btn btn-sm btn-outline-danger">Xoá</button></form> }
+                    </span></div>
+                <div style="white-space:pre-wrap">@r.Body</div></div></div>
+        }
+        <form method="post" asp-page-handler="Reply" asp-route-courseId="@Model.CourseId" asp-route-thread="@d.Id" class="mt-3">
+            <textarea name="Body" class="form-control mb-2" rows="3" maxlength="5000" required placeholder="Viết trả lời..."></textarea>
+            <button class="btn btn-primary">Gửi trả lời</button></form>
+    }
+    </div>
+</div>

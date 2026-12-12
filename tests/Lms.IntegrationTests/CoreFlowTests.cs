@@ -1946,3 +1946,63 @@ public class CourseIntakeTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class DiscussionTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Discussion_EnrolledOnly_Accept_Moderate_AndNotes()
+    {
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        var dung = await f.DemoUserAsync("dung@demo.vn");
+        var an = await f.DemoUserAsync("an@demo.vn");
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var svc = s.ServiceProvider.GetRequiredService<DiscussionService>();
+        var enroll = s.ServiceProvider.GetRequiredService<EnrollmentService>();
+        var course = new Course { Code = "TEST-QA", Title = "Khoá thử hỏi đáp", Slug = "test-qa-" + Guid.NewGuid().ToString("N")[..8], Status = CourseStatus.Published };
+        db.Add(course);
+        await db.SaveChangesAsync();
+        var section = new CourseSection { CourseId = course.Id, Title = "Chương 1" };
+        db.Add(section);
+        await db.SaveChangesAsync();
+        var lesson = new Lesson { CourseId = course.Id, SectionId = section.Id, Title = "Bài 1", Type = LessonType.Text };
+        db.Add(lesson);
+        await db.SaveChangesAsync();
+        try
+        {
+            await enroll.EnrollManyAsync(course.Id, [cuong.Id, dung.Id], EnrollmentSource.Admin, null);
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.AskAsync(an.Id, course.Id, null, "Hỏi", "Nội dung", false));        // chưa ghi danh
+            await Assert.ThrowsAsync<ValidationException>(() => svc.AskAsync(cuong.Id, course.Id, null, "", "Nội dung", false));
+            var t = await svc.AskAsync(cuong.Id, course.Id, lesson.Id, "Câu hỏi 1", "Giải thích giúp em?", false);
+            await svc.ReplyAsync(dung.Id, t.Id, "Bạn xem lại bài 1.", false);
+            var detail = await svc.GetAsync(cuong.Id, t.Id, false);
+            var reply = Assert.Single(detail.Replies);
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.AcceptAsync(dung.Id, reply.Id, false));                          // người khác không chọn được
+            await svc.AcceptAsync(cuong.Id, reply.Id, false);
+            Assert.True((await svc.GetAsync(cuong.Id, t.Id, false)).Resolved);
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.DeleteThreadAsync(dung.Id, t.Id, false));                         // không xoá của người khác
+            Assert.Contains(await svc.ThreadsAsync(cuong.Id, course.Id, false), x => x.Id == t.Id && x.Resolved && x.Replies == 1);
+
+            await svc.SaveNoteAsync(cuong.Id, course.Id, lesson.Id, "Nhớ xem lại", true);
+            Assert.Contains(await svc.NotesAsync(cuong.Id, course.Id), n => n.LessonId == lesson.Id && n.Bookmarked && n.Text == "Nhớ xem lại");
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.SaveNoteAsync(an.Id, course.Id, lesson.Id, "x", false));
+            await svc.SaveNoteAsync(cuong.Id, course.Id, lesson.Id, "", false);                                                      // rỗng = xoá
+            Assert.Empty(await svc.NotesAsync(cuong.Id, course.Id));
+
+            await svc.DeleteThreadAsync(an.Id, t.Id, moderator: true);                                                              // quản lý khoá xoá được
+            Assert.Empty(await svc.ThreadsAsync(cuong.Id, course.Id, false));
+        }
+        finally
+        {
+            db.RemoveRange(await db.Set<CourseReply>().Where(r => db.Set<CourseThread>().Any(t => t.Id == r.ThreadId && t.CourseId == course.Id)).ToListAsync());
+            db.RemoveRange(await db.Set<CourseThread>().Where(t => t.CourseId == course.Id).ToListAsync());
+            db.RemoveRange(await db.Set<LessonNote>().Where(n => n.CourseId == course.Id).ToListAsync());
+            db.RemoveRange(await db.Set<Enrollment>().Where(e => e.CourseId == course.Id).ToListAsync());
+            await db.SaveChangesAsync();
+            db.Remove(lesson); await db.SaveChangesAsync();
+            db.Remove(section); await db.SaveChangesAsync();
+            db.Remove(course); await db.SaveChangesAsync();
+        }
+    }
+}

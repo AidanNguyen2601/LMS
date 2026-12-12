@@ -11,12 +11,13 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Lms.Web.Pages.Learn;
 
-public sealed class LessonModel(ProgressService progress, ScormRuntimeService scorm, ExamAdminService exams, SessionService sessions, IAppUrls urls) : LmsPageModel
+public sealed class LessonModel(DiscussionService discussion, ProgressService progress, ScormRuntimeService scorm, ExamAdminService exams, SessionService sessions, IAppUrls urls) : LmsPageModel
 {
     public PlayerModel? Player { get; private set; }
     public Dictionary<string, string> ScormData { get; private set; } = [];
     public string? ExamTitle { get; private set; }
     public VirtualSession? Session { get; private set; }
+    public LessonNote? Note { get; private set; }
     public string UserName => CurrentUser.FullName ?? "";
     public string UserEmail => CurrentUser.Email ?? "";
     public string UserIdText => UserId.ToString();
@@ -35,6 +36,7 @@ public sealed class LessonModel(ProgressService progress, ScormRuntimeService sc
             FlashError = ex.Message;
             return RedirectToPage("/Learn/Course", new { id = courseId });
         }
+        Note = await discussion.NoteForLessonAsync(UserId, lessonId, Ct);
         if (Player.Lesson.Type == LessonType.Package) ScormData = await scorm.GetDataAsync(UserId, lessonId, Ct);
         if (Player.Lesson.ExamId is { } examId) ExamTitle = (await exams.LookupAsync(Ct)).FirstOrDefault(e => e.Id == examId)?.Name ?? "Bài thi";
         if (Player.Lesson.SessionId is { } sid)

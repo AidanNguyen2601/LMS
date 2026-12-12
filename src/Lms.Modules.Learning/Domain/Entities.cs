@@ -262,3 +262,38 @@ public sealed class CourseIntake : TenantEntity
     /// <summary>Sĩ số tối đa (null = không giới hạn).</summary>
     public int? Capacity { get; set; }
 }
+
+// ---------- Hỏi đáp theo khoá học và ghi chú cá nhân ----------
+
+/// <summary>Câu hỏi trong diễn đàn hỏi đáp của một khoá học (học viên đã ghi danh hoặc người quản lý khoá học đặt câu hỏi).</summary>
+public sealed class CourseThread : TenantEntity
+{
+    public Guid CourseId { get; set; }
+    /// <summary>Bài học liên quan (nếu hỏi từ một bài).</summary>
+    public Guid? LessonId { get; set; }
+    public Guid UserId { get; set; }
+    public string Title { get; set; } = "";
+    public string Body { get; set; } = "";
+    /// <summary>Đã có câu trả lời được chọn là đúng.</summary>
+    public bool Resolved { get; set; }
+    public DateTime LastActivityAt { get; set; }
+}
+
+public sealed class CourseReply : TenantEntity
+{
+    public Guid ThreadId { get; set; }
+    public Guid UserId { get; set; }
+    public string Body { get; set; } = "";
+    /// <summary>Người hỏi (hoặc quản lý khoá) chọn là câu trả lời đúng.</summary>
+    public bool Accepted { get; set; }
+}
+
+/// <summary>Ghi chú riêng của học viên trên một bài học (kèm đánh dấu để xem lại).</summary>
+public sealed class LessonNote : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public Guid CourseId { get; set; }
+    public Guid LessonId { get; set; }
+    public string Text { get; set; } = "";
+    public bool Bookmarked { get; set; }
+}
