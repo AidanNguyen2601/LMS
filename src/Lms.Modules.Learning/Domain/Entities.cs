@@ -140,6 +140,8 @@ public sealed class Enrollment : TenantEntity
     public int Cycle { get; set; } = 1;
     /// <summary>Chỉ được ghi danh qua lộ trình (không giao/đăng ký trực tiếp) → áp dụng khoá tuần tự của lộ trình.</summary>
     public bool ViaPathOnly { get; set; }
+    /// <summary>Đợt khai giảng đã đăng ký (nếu có).</summary>
+    public Guid? IntakeId { get; set; }
 }
 
 [NotAudited]
@@ -241,4 +243,22 @@ public sealed class XapiDocument : TenantEntity
     public string ContentType { get; set; } = "application/octet-stream";
     public byte[] Content { get; set; } = [];
     public string ETag { get; set; } = "";
+}
+
+/// <summary>
+/// Đợt khai giảng (cohort) của một khoá học: khoảng thời gian cho phép đăng ký, sĩ số tối đa và hạn hoàn thành chung.
+/// Khoá học có ít nhất một đợt thì học viên chỉ tự đăng ký được qua một đợt đang mở (giao bắt buộc/ghi danh bởi quản trị không bị ảnh hưởng).
+/// </summary>
+public sealed class CourseIntake : TenantEntity
+{
+    public Guid CourseId { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>Mở đăng ký từ (null = mở ngay).</summary>
+    public DateTime? OpenAt { get; set; }
+    /// <summary>Đóng đăng ký lúc (null = không giới hạn).</summary>
+    public DateTime? CloseAt { get; set; }
+    /// <summary>Hạn hoàn thành chung cho cả đợt; thành hạn của ghi danh (null = không hạn).</summary>
+    public DateTime? EndAt { get; set; }
+    /// <summary>Sĩ số tối đa (null = không giới hạn).</summary>
+    public int? Capacity { get; set; }
 }

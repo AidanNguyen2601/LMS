@@ -1901,3 +1901,48 @@ public class ReportSubscriptionTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class CourseIntakeTests(LmsFixture f)
+{
+    [Fact]
+    public async Task SelfEnroll_RequiresOpenIntake_CapacityAndDeadline()
+    {
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        var dung = await f.DemoUserAsync("dung@demo.vn");
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var intakes = s.ServiceProvider.GetRequiredService<CourseIntakeService>();
+        var enroll = s.ServiceProvider.GetRequiredService<EnrollmentService>();
+        var course = new Course { Code = "TEST-INTAKE", Title = "Khoá thử đợt khai giảng", Slug = "test-intake-" + Guid.NewGuid().ToString("N")[..8], Status = CourseStatus.Published, Visibility = CourseVisibility.Catalog, SelfEnrollAllowed = true };
+        db.Add(course);
+        await db.SaveChangesAsync();
+        var now = DateTime.UtcNow;
+        var created = new List<Guid>();
+        try
+        {
+            await Assert.ThrowsAsync<ValidationException>(() => intakes.SaveAsync(course.Id, null, new IntakeInput { Name = "Sai", OpenAt = now, CloseAt = now.AddDays(-1) }));
+            var past = await intakes.SaveAsync(course.Id, null, new IntakeInput { Name = "Đợt đã đóng", OpenAt = now.AddDays(-10), CloseAt = now.AddDays(-5) }); created.Add(past.Id);
+            await Assert.ThrowsAsync<ValidationException>(() => enroll.EnrollSelfAsync(cuong.Id, course.Id));                    // không có đợt mở
+            var end = new DateTime(now.Year + 1, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var open = await intakes.SaveAsync(course.Id, null, new IntakeInput { Name = "Đợt mở", OpenAt = now.AddDays(-1), CloseAt = now.AddDays(5), EndAt = end, Capacity = 1 }); created.Add(open.Id);
+            var e1 = await enroll.EnrollSelfAsync(cuong.Id, course.Id);                                                           // đúng một đợt mở → tự chọn
+            Assert.Equal(open.Id, e1.IntakeId);
+            Assert.Equal(end, e1.DueAt);
+            await Assert.ThrowsAsync<ValidationException>(() => enroll.EnrollSelfAsync(dung.Id, course.Id));                      // đã đủ sĩ số
+            await Assert.ThrowsAsync<ValidationException>(() => intakes.DeleteAsync(course.Id, open.Id));                         // đã có học viên
+            Assert.Contains(await intakes.ListAsync(course.Id), r => r.Id == open.Id && r.Enrolled == 1 && r.State == IntakeState.Full);
+            // Giao bắt buộc/ghi danh bởi quản trị không bị chặn bởi đợt
+            await enroll.EnrollManyAsync(course.Id, [dung.Id], EnrollmentSource.Admin, null);
+        }
+        finally
+        {
+            db.RemoveRange(await db.Set<Enrollment>().Where(e => e.CourseId == course.Id && (e.UserId == cuong.Id || e.UserId == dung.Id)).ToListAsync());
+            await db.SaveChangesAsync();
+            db.RemoveRange(await db.Set<CourseIntake>().Where(i => created.Contains(i.Id)).ToListAsync());
+            await db.SaveChangesAsync();
+            db.Remove(course);
+            await db.SaveChangesAsync();
+        }
+    }
+}

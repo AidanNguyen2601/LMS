@@ -13,6 +13,7 @@
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-outline-secondary" asp-page="/Learn/Course" asp-route-id="@c!.Id"><i class="bi bi-eye me-1"></i>Xem như học viên</a>
             <a class="btn btn-outline-secondary" asp-page="Enrollments" asp-route-id="@c.Id"><i class="bi bi-people me-1"></i>Học viên</a>
+            <a class="btn btn-outline-secondary" asp-page="Intakes" asp-route-id="@c.Id"><i class="bi bi-calendar-range me-1"></i>Đợt khai giảng</a>
             <form method="post" asp-page-handler="Status" asp-route-id="@c.Id" class="d-flex gap-2">
                 @if (c.Status != CourseStatus.Published) { <button class="btn btn-success" name="status" value="Published"><i class="bi bi-rocket-takeoff me-1"></i>Xuất bản</button> }
                 @if (c.Status == CourseStatus.Published) { <button class="btn btn-outline-warning" name="status" value="Draft">Chuyển về nháp</button> }

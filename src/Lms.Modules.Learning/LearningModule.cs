@@ -23,6 +23,7 @@ public static class LearningModule
         services.AddScoped<XapiService>();
         services.AddScoped<IEventHandler<ExamPassed>, ExamPassedHandler>();
         services.AddScoped<IEventHandler<SessionAttended>, SessionAttendedHandler>();
+        services.AddScoped<CourseIntakeService>();
         services.AddScoped<IEventHandler<CourseCompleted>, CourseCompletedPathHandler>();
         return services;
     }

@@ -1,0 +1,42 @@
+@page "{id:guid}"
+@using Lms.Modules.Learning.Application
+@model IntakesModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Đợt khai giảng"; }
+<div class="lms-page-header"><div><h1>Đợt khai giảng</h1><div class="text-muted">@Model.CourseTitle</div></div>
+    <a class="btn btn-outline-secondary" asp-page="Edit" asp-route-id="@Model.Id"><i class="bi bi-arrow-left me-1"></i>Quay lại khoá học</a></div>
+<p class="text-muted small">Khi khoá học có ít nhất một đợt, học viên chỉ tự đăng ký được vào đợt đang mở. Hạn hoàn thành của đợt trở thành hạn học của học viên. Giao bắt buộc và ghi danh bởi quản trị không bị ảnh hưởng.</p>
+<div class="card mb-4"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Đợt</th><th>Đăng ký từ</th><th>Đến</th><th>Hạn hoàn thành</th><th>Sĩ số</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @if (Model.Rows.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">Chưa có đợt nào — khoá học đang cho đăng ký tự do.</td></tr> }
+    @foreach (var r in Model.Rows)
+    {
+        <tr><td>@r.Name</td><td>@Time.Format(r.OpenAt)</td><td>@Time.Format(r.CloseAt)</td><td>@Time.Format(r.EndAt)</td>
+            <td>@r.Enrolled@(r.Capacity is { } c ? " / " + c : "")</td>
+            <td>@switch (r.State) { case IntakeState.Open: <span class="badge text-bg-success">Đang mở</span> break; case IntakeState.Upcoming: <span class="badge text-bg-info">Sắp mở</span> break; case IntakeState.Full: <span class="badge text-bg-warning">Đủ chỗ</span> break; default: <span class="badge text-bg-secondary">Đã đóng</span> break; }</td>
+            <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-secondary js-edit" data-id="@r.Id" data-name="@r.Name" data-open="@Time.Input(r.OpenAt)" data-close="@Time.Input(r.CloseAt)" data-end="@Time.Input(r.EndAt)" data-cap="@r.Capacity">Sửa</button>
+                @if (r.Enrolled == 0) { <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id" asp-route-intakeId="@r.Id" class="d-inline" onsubmit="return confirm('Xoá đợt này?')"><button class="btn btn-sm btn-outline-danger">Xoá</button></form> }
+            </td></tr>
+    }</tbody></table></div></div>
+<div class="card"><div class="card-header">Thêm / sửa đợt</div><div class="card-body">
+    <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="row g-3">
+        <input type="hidden" asp-for="Input.IntakeId" id="intakeId" />
+        <div class="col-md-4"><label class="form-label">Tên đợt</label><input asp-for="Input.Name" class="form-control" id="iname" required placeholder="VD: Đợt 1 - Quý 1/2027" /></div>
+        <div class="col-md-2"><label class="form-label">Sĩ số tối đa</label><input asp-for="Input.Capacity" type="number" min="1" class="form-control" id="icap" /></div>
+        <div class="col-md-2"><label class="form-label">Mở đăng ký</label><input asp-for="Input.OpenAt" type="datetime-local" class="form-control" id="iopen" /></div>
+        <div class="col-md-2"><label class="form-label">Đóng đăng ký</label><input asp-for="Input.CloseAt" type="datetime-local" class="form-control" id="iclose" /></div>
+        <div class="col-md-2"><label class="form-label">Hạn hoàn thành</label><input asp-for="Input.EndAt" type="datetime-local" class="form-control" id="iend" /></div>
+        <div class="col-12"><button class="btn btn-primary">Lưu đợt</button></div>
+    </form></div></div>
+@section Scripts {
+<script>
+document.querySelectorAll(".js-edit").forEach(b => b.addEventListener("click", () => {
+    const d = b.dataset;
+    document.getElementById("intakeId").value = d.id; document.getElementById("iname").value = d.name;
+    document.getElementById("iopen").value = d.open; document.getElementById("iclose").value = d.close;
+    document.getElementById("iend").value = d.end; document.getElementById("icap").value = d.cap;
+    window.scrollTo(0, document.body.scrollHeight);
+}));
+</script>
+}

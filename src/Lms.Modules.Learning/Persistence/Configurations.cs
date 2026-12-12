@@ -88,6 +88,17 @@ internal sealed class PathItemConfig : IEntityTypeConfiguration<LearningPathItem
     }
 }
 
+internal sealed class CourseIntakeConfig : IEntityTypeConfiguration<CourseIntake>
+{
+    public void Configure(EntityTypeBuilder<CourseIntake> b)
+    {
+        b.ToTable("course_intakes", Schema.Name);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.HasIndex(x => new { x.TenantId, x.CourseId });
+        b.HasOne<Course>().WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class EnrollmentConfig : IEntityTypeConfiguration<Enrollment>
 {
     public void Configure(EntityTypeBuilder<Enrollment> b)
@@ -95,6 +106,7 @@ internal sealed class EnrollmentConfig : IEntityTypeConfiguration<Enrollment>
         b.ToTable("enrollments", Schema.Name);
         b.HasIndex(x => new { x.TenantId, x.UserId, x.CourseId }).IsUnique();
         b.HasIndex(x => new { x.TenantId, x.CourseId, x.Status });
+        b.HasIndex(x => x.IntakeId);
         b.HasOne(x => x.Course).WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
     }
 }

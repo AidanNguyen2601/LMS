@@ -117,9 +117,9 @@ public static class ApiEndpoints
                 Sections = d.Sections,
             });
         });
-        me.MapPost("/courses/{id:guid}/enroll", async (Guid id, ICurrentUser u, EnrollmentService s, CancellationToken ct) =>
+        me.MapPost("/courses/{id:guid}/enroll", async (Guid id, Guid? intakeId, ICurrentUser u, EnrollmentService s, CancellationToken ct) =>
         {
-            var e = await s.EnrollSelfAsync(u.RequireUserId(), id, ct);
+            var e = await s.EnrollSelfAsync(u.RequireUserId(), id, intakeId, ct);
             return Results.Ok(new { e.Id, e.Status });
         });
         me.MapGet("/courses/{courseId:guid}/lessons/{lessonId:guid}", async (Guid courseId, Guid lessonId, ICurrentUser u, ProgressService s, CancellationToken ct) =>

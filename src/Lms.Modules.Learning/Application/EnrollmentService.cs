@@ -10,13 +10,31 @@ namespace Lms.Modules.Learning.Application;
 /// <summary>Ghi danh khoá học / lộ trình. Module Đào tạo gọi EnrollManyAsync khi giao khoá học bắt buộc.</summary>
 public sealed class EnrollmentService(DbContext db, IClock clock, UserDirectory directory)
 {
-    public async Task<Enrollment> EnrollSelfAsync(Guid userId, Guid courseId, CancellationToken ct = default)
+    public async Task<Enrollment> EnrollSelfAsync(Guid userId, Guid courseId, CancellationToken ct = default) => await EnrollSelfAsync(userId, courseId, null, ct);
+
+    public async Task<Enrollment> EnrollSelfAsync(Guid userId, Guid courseId, Guid? intakeId, CancellationToken ct = default)
     {
         var course = await db.Set<Course>().FirstOrDefaultAsync(c => c.Id == courseId, ct) ?? throw new NotFoundException("khoá học");
         if (course.Status != CourseStatus.Published) throw new ValidationException("Khoá học chưa mở.");
         if (course.Visibility != CourseVisibility.Catalog || !course.SelfEnrollAllowed) throw new ForbiddenException("Khoá học không cho phép tự đăng ký.");
-        var map = await EnrollManyAsync(courseId, [userId], EnrollmentSource.Self, null, ct);
-        return await db.Set<Enrollment>().FirstAsync(e => e.Id == map[userId], ct);
+        // Khoá có đợt khai giảng: chỉ đăng ký được qua đợt đang mở (người đã ghi danh thì giữ nguyên)
+        var intakes = await db.Set<CourseIntake>().AsNoTracking().Where(i => i.CourseId == courseId).ToListAsync(ct);
+        CourseIntake? intake = null;
+        if (intakes.Count > 0 && !await db.Set<Enrollment>().AnyAsync(e => e.CourseId == courseId && e.UserId == userId, ct))
+        {
+            var ids = intakes.Select(i => i.Id).ToList();
+            var counts = await db.Set<Enrollment>().Where(e => e.IntakeId != null && ids.Contains(e.IntakeId.Value)).GroupBy(e => e.IntakeId!.Value).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+            var now = clock.UtcNow;
+            var open = intakes.Where(i => IntakeRules.State(now, i.OpenAt, i.CloseAt, i.Capacity, counts.GetValueOrDefault(i.Id)) == IntakeState.Open).ToList();
+            if (intakeId is { } want) intake = open.FirstOrDefault(i => i.Id == want) ?? throw new ValidationException("Đợt khai giảng này không còn nhận đăng ký.");
+            else if (open.Count == 1) intake = open[0];
+            else if (open.Count == 0) throw new ValidationException("Khoá học hiện chưa có đợt khai giảng nào đang nhận đăng ký.");
+            else throw new ValidationException("Vui lòng chọn một đợt khai giảng.");
+        }
+        var map = await EnrollManyAsync(courseId, [userId], EnrollmentSource.Self, intake?.EndAt, ct);
+        var enrollment = await db.Set<Enrollment>().FirstAsync(e => e.Id == map[userId], ct);
+        if (intake is not null) { enrollment.IntakeId = intake.Id; await db.SaveChangesAsync(ct); }
+        return enrollment;
     }
 
     /// <summary>Ghi danh nhiều người (bỏ qua người đã ghi danh, nhưng cập nhật hạn nếu được giao). Trả về userId → enrollmentId.</summary>

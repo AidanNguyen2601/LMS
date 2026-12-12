@@ -327,3 +327,15 @@ public class XapiRulesTests
         Assert.False(Lms.Modules.Learning.Packages.XapiRules.TryParseCursor(null, out _, out _));
     }
 }
+
+public class IntakeRulesTests
+{
+    private static readonly DateTime Now = new(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc);
+
+    [Fact] public void NoDates_IsOpen() => Assert.Equal(IntakeState.Open, IntakeRules.State(Now, null, null, null, 0));
+    [Fact] public void BeforeOpen_IsUpcoming() => Assert.Equal(IntakeState.Upcoming, IntakeRules.State(Now, Now.AddDays(1), null, null, 0));
+    [Fact] public void AfterClose_IsClosed() => Assert.Equal(IntakeState.Closed, IntakeRules.State(Now, null, Now.AddMinutes(-1), 10, 0));
+    [Fact] public void AtCapacity_IsFull() => Assert.Equal(IntakeState.Full, IntakeRules.State(Now, Now.AddDays(-1), Now.AddDays(1), 5, 5));
+    [Fact] public void ClosedWinsOverFull() => Assert.Equal(IntakeState.Closed, IntakeRules.State(Now, null, Now.AddDays(-1), 5, 5));
+    [Fact] public void BelowCapacity_IsOpen() => Assert.Equal(IntakeState.Open, IntakeRules.State(Now, Now.AddDays(-1), Now.AddDays(1), 5, 4));
+}
