@@ -15,7 +15,7 @@ namespace Lms.Infrastructure.Events;
 /// Phạm vi: bảo vệ trường hợp handler ném lỗi. Không bảo vệ trường hợp ứng dụng tắt đột ngột giữa lúc lưu nghiệp vụ và lúc phát sự kiện.
 /// Handler chạy lại có thể lặp một phần tác dụng nếu lần trước đã làm dở (VD đã gửi thông báo rồi mới lỗi).
 /// </summary>
-public sealed class EventRetryService(IServiceScopeFactory scopes, ILogger<EventRetryService> logger)
+public sealed class EventRetryService(IServiceScopeFactory scopes, Lms.SharedKernel.Abstractions.IDistributedLock locks, ILogger<EventRetryService> logger)
 {
     public static async Task RecordFailureAsync(IServiceScopeFactory scopes, IIntegrationEvent e, Type handler, Exception error, ILogger logger)
     {
@@ -39,6 +39,8 @@ public sealed class EventRetryService(IServiceScopeFactory scopes, ILogger<Event
     /// <summary>Chạy lại các sự kiện đến hạn của một doanh nghiệp. Trả về số sự kiện đã xử lý xong.</summary>
     public async Task<int> RunDueAsync(Guid tenantId, CancellationToken ct = default, DateTime? at = null)
     {
+        // Job nền và nút "Chạy lại" trên giao diện không được chạy trùng một sự kiện
+        await using var gate = await locks.AcquireAsync($"events:{tenantId}", ct);
         var now = at ?? DateTime.UtcNow;
         List<Guid> due;
         using (var scope = NewScope(tenantId))

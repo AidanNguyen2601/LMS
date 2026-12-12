@@ -68,6 +68,7 @@ public static class NavMenu
             new("Cấu hình", "/Admin/Settings", "gear", Permissions.SettingsManage),
             new("Mẫu email", "/Admin/EmailTemplates", "envelope-paper", Permissions.SettingsManage),
             new("Webhook", "/Admin/Webhooks", "broadcast", Permissions.SettingsManage),
+            new("Sự kiện lỗi", "/Admin/FailedEvents", "exclamation-triangle", Permissions.SettingsManage),
             new("Nhật ký thao tác", "/Admin/Audit", "journal-check", Permissions.AuditView),
             new("Doanh nghiệp (nền tảng)", "/Platform/Tenants", "buildings", null, true),
         ]),

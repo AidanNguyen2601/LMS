@@ -1,0 +1,19 @@
+@page
+@model FailedEventsModel
+@using Lms.Modules.Organization.Domain
+@inject TenantTime Time
+@{ ViewData["Title"] = "Sự kiện lỗi"; }
+<div class="lms-page-header"><h1>Sự kiện lỗi</h1></div>
+<p class="text-muted small">Bước xử lý tự động sau một sự kiện (cộng điểm, gửi thông báo, giao đào tạo...) bị lỗi sẽ nằm ở đây. Hệ thống tự chạy lại tối đa 6 lần; hết số lần thì cần chạy lại bằng tay. Chạy lại có thể lặp một phần tác dụng nếu lần trước đã làm dở.</p>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Sự kiện</th><th>Lỗi</th><th>Số lần</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    @if (Model.Rows.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">Không có sự kiện lỗi.</td></tr> }
+    @foreach (var f in Model.Rows)
+    {
+        <tr><td>@f.EventType<div class="small text-muted">@f.Handler.Split('.').Last() · @Time.Format(f.CreatedAt)</div></td>
+            <td class="small text-break" style="max-width:28rem">@f.LastError</td><td>@f.Attempts</td>
+            <td>@if (f.Status == FailedEventStatus.Dead) { <span class="badge text-bg-danger">Đã bỏ</span> } else { <span class="badge text-bg-warning">Chờ chạy lại</span> <div class="small text-muted">@Time.Format(f.NextAttemptAt)</div> }</td>
+            <td class="text-end text-nowrap">
+                <form method="post" asp-page-handler="Retry" asp-route-id="@f.Id" class="d-inline"><button class="btn btn-sm btn-outline-primary">Chạy lại</button></form>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@f.Id" class="d-inline" onsubmit="return confirm('Xoá sự kiện này? Tác dụng của nó sẽ không được thực hiện.')"><button class="btn btn-sm btn-outline-danger">Xoá</button></form></td></tr>
+    }</tbody></table></div></div>
