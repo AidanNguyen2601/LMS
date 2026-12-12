@@ -16,7 +16,7 @@ public sealed record ScimListResult(int Total, int StartIndex, IReadOnlyList<Dic
 /// SCIM 2.0 cho đồng bộ nhân sự từ IdP/HRM (Entra ID, Okta...): người dùng được tạo/sửa/ngưng hoạt động qua UserService
 /// nên mọi ràng buộc (giới hạn gói, trùng email, giao đào tạo cho nhân viên mới) vẫn đúng.
 /// Xác thực bằng token riêng của từng doanh nghiệp (chỉ lưu bản băm SHA-256). DELETE = ngưng hoạt động, không xoá dữ liệu (lịch sử đào tạo).
-/// Giới hạn: chỉ có Users (chưa có Groups); externalId không lưu; phòng ban/chức danh khớp theo tên hoặc mã có sẵn (không tự tạo).
+/// Giới hạn: chỉ có Users (chưa có Groups); phòng ban/chức danh khớp theo tên hoặc mã có sẵn (không tự tạo).
 /// </summary>
 public sealed class ScimService(DbContext db, UserService users, ITenantSettings settings, ITenantContext tenant, IAppUrls urls)
 {
@@ -59,7 +59,7 @@ public sealed class ScimService(DbContext db, UserService users, ITenantSettings
         if (ScimParser.ParseFilter(filter) is { } f)
         {
             if (f.Attr is "username" or "emails.value" or "emails") { var norm = TextUtil.NormalizeEmail(f.Value); query = query.Where(u => u.NormalizedEmail == norm); }
-            else if (f.Attr == "externalid") query = query.Where(_ => false);
+            else if (f.Attr == "externalid") { var ext = f.Value; query = query.Where(u => u.ScimExternalId == ext); }
             else throw new ScimException(400, "invalidFilter", $"Không lọc được theo '{f.Attr}'.");
         }
         var total = await query.CountAsync(ct);
@@ -81,6 +81,7 @@ public sealed class ScimService(DbContext db, UserService users, ITenantSettings
         var input = new UserInput { FullName = data.FullName ?? email.Split('@')[0], Email = email, Status = data.Active == false ? UserStatus.Inactive : UserStatus.Active, RoleIds = learner is null ? [] : [learner.Id] };
         await ApplyDataAsync(input, data, ct);
         var (user, _) = await Guard(() => users.CreateAsync(input, ct));
+        if (data.ExternalId is { Length: > 0 } ext) await SetExternalIdAsync(user.Id, ext, ct);
         return await GetAsync(user.Id, ct);
     }
 
@@ -124,6 +125,7 @@ public sealed class ScimService(DbContext db, UserService users, ITenantSettings
         await ApplyDataAsync(input, data, ct);
         if (input.ManagerId == id) throw new ScimException(400, "invalidValue", "Người dùng không thể là quản lý của chính mình.");
         await Guard(async () => { await users.UpdateAsync(id, input, ct); return 0; });
+        if (data.ExternalId is { } extId) await SetExternalIdAsync(id, extId, ct);
     }
 
     /// <summary>Phần chung tạo/sửa: mã nhân viên, điện thoại, phòng ban, chức danh, quản lý (khớp tên hoặc mã; không khớp thì bỏ qua).</summary>
@@ -168,6 +170,15 @@ public sealed class ScimService(DbContext db, UserService users, ITenantSettings
         await db.Set<JobTitle>().AsNoTracking().ToDictionaryAsync(j => j.Id, j => j.Name, ct),
         []);
 
+    private async Task SetExternalIdAsync(Guid id, string value, CancellationToken ct)
+    {
+        value = value.Trim();
+        if (value.Length > 200) throw new ScimException(400, "invalidValue", "externalId tối đa 200 ký tự.");
+        var u = await db.Set<User>().FirstAsync(x => x.Id == id, ct);
+        u.ScimExternalId = value.Length == 0 ? null : value;
+        await db.SaveChangesAsync(ct);
+    }
+
     private Dictionary<string, object?> ToResource(User u, Lookups l)
     {
         var enterprise = new Dictionary<string, object?>();
@@ -189,6 +200,7 @@ public sealed class ScimService(DbContext db, UserService users, ITenantSettings
                 ["location"] = urls.Absolute($"/scim/v2/Users/{u.Id}"),
             },
         };
+        if (!string.IsNullOrEmpty(u.ScimExternalId)) r["externalId"] = u.ScimExternalId;
         if (u.JobTitleId is { } j && l.Titles.TryGetValue(j, out var jt)) r["title"] = jt;
         if (!string.IsNullOrEmpty(u.Phone)) r["phoneNumbers"] = new[] { new Dictionary<string, object?> { ["value"] = u.Phone, ["type"] = "work" } };
         if (enterprise.Count > 0) r[ScimParser.EnterpriseSchema] = enterprise;

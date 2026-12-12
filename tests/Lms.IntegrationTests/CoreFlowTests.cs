@@ -892,7 +892,7 @@ public class ScimTests(LmsFixture f)
             var scim = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimService>();
             var email = $"scim.{Guid.NewGuid():N}@demo.vn"[..22] + "@demo.vn";
             var created = await scim.CreateAsync(J("""
-                {"userName":"EMAIL","displayName":"Nhân viên SCIM","active":true,"title":"Chuyên viên",
+                {"userName":"EMAIL","externalId":"idp-ext-001","displayName":"Nhân viên SCIM","active":true,"title":"Chuyên viên",
                  "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User":{"employeeNumber":"SC001","department":"Phòng Nhân sự"}}
                 """.Replace("EMAIL", email)));
             id = Id(created);
@@ -902,6 +902,7 @@ public class ScimTests(LmsFixture f)
             Assert.Equal("SC001", ent["employeeNumber"]);
             Assert.Equal("Phòng Nhân sự", ent["department"]);
             Assert.Equal("Chuyên viên", created["title"]);
+            Assert.Equal("idp-ext-001", created["externalId"]);
 
             var dup = await Assert.ThrowsAsync<Lms.Modules.Organization.Application.Scim.ScimException>(() => scim.CreateAsync(J("{\"userName\":\"" + email.ToUpperInvariant() + "\"}")));
             Assert.Equal(409, dup.Status);
@@ -910,6 +911,8 @@ public class ScimTests(LmsFixture f)
             var found = await scim.ListAsync($"userName eq \"{email}\"", 1, 10);
             Assert.Equal(1, found.Total);
             Assert.Empty((await scim.ListAsync("userName eq \"khong.ton.tai@x.vn\"", 1, 10)).Resources);
+            Assert.Equal(1, (await scim.ListAsync("externalId eq \"idp-ext-001\"", 1, 10)).Total);        // IdP tìm lại theo externalId
+            Assert.Equal(0, (await scim.ListAsync("externalId eq \"khong-co\"", 1, 10)).Total);
             Assert.True((await scim.ListAsync(null, 1, 5)).Resources.Count <= 5);
 
             // Entra tắt tài khoản bằng PATCH active="False" (chuỗi)
@@ -921,6 +924,8 @@ public class ScimTests(LmsFixture f)
             var replaced = await scim.ReplaceAsync(Guid.Parse(id), J($$"""{"userName":"{{email}}","displayName":"Tên PUT","active":true}"""));
             Assert.Equal("Tên PUT", replaced["displayName"]);
             Assert.Equal("Chuyên viên", replaced["title"]);          // PUT lenient: không xoá thuộc tính vắng mặt
+            Assert.Equal("idp-ext-001", replaced["externalId"]);     // vắng mặt = giữ nguyên
+            Assert.Equal("idp-ext-002", (await scim.PatchAsync(Guid.Parse(id), J("""{"Operations":[{"op":"Replace","path":"externalId","value":"idp-ext-002"}]}"""))) ["externalId"]);
 
             await scim.DeactivateAsync(Guid.Parse(id));                      // DELETE = ngưng hoạt động
             Assert.False((bool)(await scim.GetAsync(Guid.Parse(id)))["active"]!);

@@ -15,6 +15,8 @@ public sealed class ScimException(int status, string scimType, string detail) : 
 public sealed class ScimUserData
 {
     public string? UserName { get; set; }
+    /// <summary>null = không gửi/không đổi; chuỗi rỗng = xoá.</summary>
+    public string? ExternalId { get; set; }
     public string? GivenName { get; set; }
     public string? FamilyName { get; set; }
     public string? DisplayName { get; set; }
@@ -58,6 +60,7 @@ public static partial class ScimParser
         switch (name.ToLowerInvariant())
         {
             case "username": d.UserName = Str(v); break;
+            case "externalid": d.ExternalId = Str(v) ?? ""; break;
             case "displayname": d.DisplayName = Str(v); break;
             case "title": d.Title = Str(v); break;
             case "active": d.Active = Bool(v); break;
@@ -122,6 +125,7 @@ public static partial class ScimParser
         switch (attr)
         {
             case "username": d.UserName = Str(v); break;
+            case "externalid": d.ExternalId = Str(v) ?? ""; break;
             case "displayname": d.DisplayName = Str(v); break;
             case "title": d.Title = Str(v); break;
             case "active": d.Active = Bool(v); break;
@@ -134,7 +138,7 @@ public static partial class ScimParser
             case "employeenumber": d.EmployeeNumber = Str(v); break;
             case "department": d.Department = Str(v); break;
             case "manager": d.ManagerId = v.ValueKind == JsonValueKind.Object && v.TryGetProperty("value", out var m) ? Str(m) : Str(v); break;
-            // thuộc tính khác (externalId, groups, roles...): bỏ qua
+            // thuộc tính khác (groups, roles...): bỏ qua
         }
     }
 
@@ -143,6 +147,7 @@ public static partial class ScimParser
         switch (attr)
         {
             case "title": d.Title = null; break;
+            case "externalid": d.ExternalId = ""; break;
             case "department": d.Department = null; break;
             case "employeenumber": d.EmployeeNumber = null; break;
             case "manager": d.ManagerId = ""; break;           // rỗng = bỏ quản lý

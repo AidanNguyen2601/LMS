@@ -36,12 +36,14 @@ internal sealed class UserConfig : IEntityTypeConfiguration<User>
         b.Property(x => x.PasswordHash).HasMaxLength(500);
         b.Property(x => x.ExternalProvider).HasMaxLength(50);
         b.Property(x => x.ExternalSubject).HasMaxLength(200);
+        b.Property(x => x.ScimExternalId).HasMaxLength(200);
         b.Property(x => x.SecurityStamp).HasMaxLength(64);
         b.Property(x => x.TwoFactorSecret).HasMaxLength(1000);
         b.Property(x => x.TwoFactorRecoveryCodes).HasMaxLength(1000);
         b.HasIndex(x => new { x.TenantId, x.NormalizedEmail }).IsUnique();
         b.HasIndex(x => new { x.TenantId, x.EmployeeCode });
         b.HasIndex(x => new { x.ExternalProvider, x.ExternalSubject });
+        b.HasIndex(x => new { x.TenantId, x.ScimExternalId });
         b.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.JobTitle).WithMany().HasForeignKey(x => x.JobTitleId).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(x => x.Roles).WithOne().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);

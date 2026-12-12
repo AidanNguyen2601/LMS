@@ -2136,6 +2136,10 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("ScimExternalId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("SecurityStamp")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -2181,6 +2185,8 @@ namespace Lms.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "NormalizedEmail")
                         .IsUnique();
+
+                    b.HasIndex("TenantId", "ScimExternalId");
 
                     b.ToTable("users", "org");
                 });

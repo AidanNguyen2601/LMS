@@ -322,7 +322,7 @@ public class ScimParserTests
               {"op":"add","path":"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager","value":{"value":"11111111-1111-1111-1111-111111111111"}},
               {"op":"Replace","value":{"displayName":"Tên Mới","title":"Trưởng nhóm"}},
               {"op":"Remove","path":"phoneNumbers"},
-              {"op":"Replace","path":"externalId","value":"bỏ qua"}]}
+              {"op":"Replace","path":"externalId","value":"ext-42"}]}
             """), d);
         Assert.False(d.Active);
         Assert.Equal("moi@x.vn", d.Email);
@@ -331,6 +331,7 @@ public class ScimParserTests
         Assert.Equal("Tên Mới", d.DisplayName);
         Assert.Equal("Trưởng nhóm", d.Title);
         Assert.Equal("", d.Phone);   // Remove → rỗng (xoá)
+        Assert.Equal("ext-42", d.ExternalId);
     }
 
     [Theory]

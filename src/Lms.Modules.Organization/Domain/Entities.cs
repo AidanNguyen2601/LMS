@@ -51,6 +51,8 @@ public sealed class User : TenantEntity
     public DateTime? LockoutEnd { get; set; }
     public string? ExternalProvider { get; set; }
     public string? ExternalSubject { get; set; }
+    /// <summary>externalId do IdP gửi qua SCIM (khoá của IdP để đối chiếu); không dùng đăng nhập.</summary>
+    public string? ScimExternalId { get; set; }
     /// <summary>Xác thực 2 lớp (TOTP) đã bật.</summary>
     public bool TwoFactorEnabled { get; set; }
     /// <summary>Khoá TOTP (Base32) đã mã hoá bằng ISecretProtector. Có giá trị khi đang cài đặt hoặc đã bật.</summary>
