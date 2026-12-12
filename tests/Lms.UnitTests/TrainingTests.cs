@@ -577,3 +577,49 @@ public class WebhookRulesTests
         Assert.Equal("exam.passed", Lms.Modules.Organization.Application.WebhookRules.NormalizeEvents(["exam.passed", "bogus", "exam.passed"]));
     }
 }
+
+public class SessionRulesTests
+{
+    [Theory]
+    [InlineData(null, 100, false, AttendeeStatus.Confirmed)]
+    [InlineData(10, 9, false, AttendeeStatus.Confirmed)]
+    [InlineData(10, 10, false, AttendeeStatus.Waitlist)]
+    [InlineData(10, 3, true, AttendeeStatus.PendingApproval)]
+    [InlineData(10, 10, true, AttendeeStatus.PendingApproval)]
+    public void OnRegister(int? cap, int confirmed, bool approval, AttendeeStatus expected) =>
+        Assert.Equal(expected, SessionRules.OnRegister(cap, confirmed, approval));
+
+    [Fact]
+    public void OnApproved_And_FreeSeats()
+    {
+        Assert.Equal(AttendeeStatus.Confirmed, SessionRules.OnApproved(5, 4));
+        Assert.Equal(AttendeeStatus.Waitlist, SessionRules.OnApproved(5, 5));
+        Assert.Equal(0, SessionRules.FreeSeats(5, 7));
+        Assert.Equal(2, SessionRules.FreeSeats(5, 3));
+    }
+
+    [Fact]
+    public void CheckInCode_ChangesEveryMinute_AcceptsPreviousSlotOnly()
+    {
+        var t = new DateTime(2026, 12, 12, 8, 0, 30, DateTimeKind.Utc);
+        var code = SessionRules.CheckInCode("secret", t);
+        Assert.Matches("^[0-9]{6}$", code);
+        Assert.Equal(code, SessionRules.CheckInCode("secret", t.AddSeconds(10)));              // cùng khoảng 60 giây
+        Assert.NotEqual(code, SessionRules.CheckInCode("khac", t));
+        Assert.True(SessionRules.IsValidCode("secret", code, t));
+        Assert.True(SessionRules.IsValidCode("secret", code, t.AddSeconds(60)));                // khoảng kế tiếp vẫn chấp nhận mã cũ
+        Assert.False(SessionRules.IsValidCode("secret", code, t.AddSeconds(150)));              // quá 2 khoảng thì hết hạn
+        Assert.False(SessionRules.IsValidCode("secret", "", t));
+        Assert.False(SessionRules.IsValidCode("secret", null, t));
+    }
+
+    [Fact]
+    public void CheckInWindow_30MinBefore_To60MinAfterEnd()
+    {
+        var start = new DateTime(2026, 12, 12, 8, 0, 0, DateTimeKind.Utc);
+        Assert.False(SessionRules.InCheckInWindow(start, 60, start.AddMinutes(-31)));
+        Assert.True(SessionRules.InCheckInWindow(start, 60, start.AddMinutes(-30)));
+        Assert.True(SessionRules.InCheckInWindow(start, 60, start.AddMinutes(120)));
+        Assert.False(SessionRules.InCheckInWindow(start, 60, start.AddMinutes(121)));
+    }
+}

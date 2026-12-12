@@ -23,6 +23,8 @@
                 @foreach (var c in Model.Courses) { <option value="@c.Id" selected="@(c.Id == Model.Input.CourseId)">@c.Name</option> }</select></div>
             <div class="col-md-6"><label class="form-label">Giảng viên</label><select class="form-select" name="Input.InstructorId"><option value="">(Chọn)</option>
                 @foreach (var u in Model.Users) { <option value="@u.Id" selected="@(u.Id == Model.Input.InstructorId)">@u.Name</option> }</select></div>
+            <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="selfreg" name="Input.SelfRegistration" value="true" checked="@Model.Input.SelfRegistration" /><input type="hidden" name="Input.SelfRegistration" value="false" /><label class="form-check-label" for="selfreg">Cho học viên tự đăng ký (hiện ở "Lớp mở đăng ký"; hết chỗ thì vào danh sách chờ)</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="reqappr" name="Input.RequireApproval" value="true" checked="@Model.Input.RequireApproval" /><input type="hidden" name="Input.RequireApproval" value="false" /><label class="form-check-label" for="reqappr">Đăng ký cần quản lý trực tiếp duyệt</label></div></div>
             <div class="col-12"><button class="btn btn-primary">Lưu lớp học</button></div>
         </form>
         @if (s?.JoinUrl is { } url) { <hr /><div class="small">Link tham gia: <a href="@url" target="_blank" rel="noopener">@url</a></div> }
@@ -32,6 +34,11 @@
     {
         <div class="col-xl-7"><div class="card"><div class="card-header d-flex justify-content-between"><span>Học viên & điểm danh (@Model.Attendees.Count)</span>
             @if (s.CourseId is not null) { <form method="post" asp-page-handler="InviteCourse" asp-route-id="@s.Id"><button class="btn btn-sm btn-outline-primary">Mời học viên của khoá</button></form> }</div>
+            <div class="card-body border-bottom bg-light d-flex flex-wrap gap-3 align-items-center">
+                <a class="btn btn-sm btn-outline-primary" asp-page="CheckIn" asp-route-id="@s.Id" target="_blank"><i class="bi bi-qr-code me-1"></i>Màn hình điểm danh QR</a>
+                @if (Model.Feedback is { Responses: > 0 } fb) { <span class="small">Đánh giá: <strong>@fb.AvgRating</strong>/5 (@fb.Responses lượt)@(fb.AvgInstructorRating is { } ai ? " · giảng viên " + ai + "/5" : "")</span> }
+                else { <span class="small text-muted">Chưa có đánh giá.</span> }
+            </div>
             @if (s.Provider != SessionProvider.Manual && s.ExternalId is not null)
             {
                 <div class="card-body border-bottom bg-light">
@@ -63,8 +70,9 @@
                     @foreach (var a in Model.Attendees)
                     {
                         <label class="list-group-item d-flex gap-3 align-items-center">
-                            <input class="form-check-input" type="checkbox" name="present" value="@a.UserId" checked="@a.Attended" />
-                            <span class="flex-grow-1">@a.FullName <span class="small text-muted">@a.Department</span>@if (a.AttendedSeconds is { } secs) { <span class="small text-muted ms-2">· có mặt @(secs / 60) phút (@Math.Min(100, secs * 100 / Math.Max(1, s.DurationMinutes * 60))%)</span> }</span>
+                            <input class="form-check-input" type="checkbox" name="present" value="@a.UserId" checked="@a.Attended" disabled="@(a.Status != AttendeeStatus.Confirmed)" />
+                            <span class="flex-grow-1">@a.FullName <span class="small text-muted">@a.Department</span>@if (a.Status == AttendeeStatus.PendingApproval) { <span class="badge text-bg-warning ms-2">Chờ duyệt</span> } else if (a.Status == AttendeeStatus.Waitlist) { <span class="badge text-bg-info ms-2">Danh sách chờ</span> }@if (a.Rating is { } rt) { <span class="small text-muted ms-2">· đánh giá @rt/5@(a.InstructorRating is { } ir ? ", GV " + ir + "/5" : "")</span> }@if (a.AttendedSeconds is { } secs) { <span class="small text-muted ms-2">· có mặt @(secs / 60) phút (@Math.Min(100, secs * 100 / Math.Max(1, s.DurationMinutes * 60))%)</span> }</span>
+                            @if (a.Status == AttendeeStatus.PendingApproval) { <button class="btn btn-sm btn-success" formaction="?handler=Decide&id=@s.Id&userId=@a.UserId&approve=true">Duyệt</button> }
                             <button class="btn btn-sm btn-light text-danger" formaction="?handler=RemoveAttendee&id=@s.Id&userId=@a.UserId" title="Bỏ khỏi lớp"><i class="bi bi-x-lg"></i></button>
                         </label>
                     }

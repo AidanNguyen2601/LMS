@@ -46,6 +46,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | SCIM 2.0 đồng bộ nhân sự (Users: tạo, sửa, PATCH, ngưng hoạt động, lọc) | ✅ | Đã thử qua HTTP; chưa thử với Entra/Okta thật; Groups ⬜ (trả 501) ; externalId lưu và lọc được (`externalId eq`) |
 | SCORM 1.2 / 2004 runtime | 🟡 | Đủ completion/score/suspend_data; sequencing SCORM 2004 ⬜ |
 | xAPI | 🟡 | LRS: statements + **State / Activity Profile / Agent Profile API** (ETag, If-Match, gộp JSON; đã thử qua HTTP); truy vấn statements (lọc activity/verb/registration/since/until, ascending, limit, phân trang `more`), vô hiệu hoá (voided / voidedStatementId), 409 khi gửi lại cùng id khác nội dung — đã thử qua HTTP; chưa lọc theo agent/related_activities/format; cmi5 ⬜ |
+| Lớp học tập trung (ILT): học viên tự đăng ký, sức chứa, danh sách chờ tự lấp chỗ, quản lý duyệt đăng ký, điểm danh QR đổi mỗi phút, đánh giá lớp và giảng viên | ✅ | Tab *Lớp mở đăng ký* ở *Lớp học*; màn hình QR ở trang sửa lớp; API `/api/v1/me/sessions/...` |
 | Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ✅ (code theo tài liệu API + test với JSON mẫu; chưa thử tài khoản thật) |
 | Gamification: điểm, huy hiệu, bảng xếp hạng | ✅ | |
 | Webhook gửi sự kiện ra ngoài (người dùng mới, hoàn thành khoá/lộ trình, đạt thi, cấp chứng chỉ; ký HMAC-SHA256, thử lại 6 lần lùi dần, tự tắt khi lỗi liên tiếp) | ✅ | *Webhook* trong menu Hệ thống; đã gửi thật qua HTTP tới chính ứng dụng; chưa thử với ERP thật |

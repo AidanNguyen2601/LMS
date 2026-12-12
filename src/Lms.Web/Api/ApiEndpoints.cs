@@ -29,6 +29,8 @@ public sealed record TimeRequest(int Seconds);
 public sealed record AnswerRequest(List<Guid>? Selected, string? Text);
 public sealed record ReadRequest(Guid? Id);
 public sealed record PushPrefRequest(List<string>? EnabledKinds);
+public sealed record SessionCheckInRequest(string? Code);
+public sealed record SessionRatingRequest(int Rating, int? InstructorRating, string? Feedback);
 public sealed record TrainingDecisionRequest(bool Approve, string? Note, Guid? PlanId, decimal? ApprovedCost);
 
 /// <summary>
@@ -184,6 +186,17 @@ public static class ApiEndpoints
             (await s.PendingForAsync(u.RequireUserId(), u.HasPermission(Permissions.TrainingManage), ct)).Select(x => new { x.Request.Id, x.Request.Title, employee = x.UserName, x.CourseTitle, x.Request.EstimatedCost, x.Request.Reason, x.Request.CreatedAt }));
         me.MapPost("/me/training-requests/{id:guid}/decision", async (Guid id, TrainingDecisionRequest r, ICurrentUser u, TrainingRequestService s, CancellationToken ct) =>
         { await s.DecideAsync(u.RequireUserId(), u.HasPermission(Permissions.TrainingManage), id, r.Approve, r.Note, r.PlanId, r.ApprovedCost, ct); return Results.NoContent(); });
+        // Lớp học tập trung: đăng ký, danh sách chờ, điểm danh QR, đánh giá
+        me.MapGet("/me/sessions/open", async (ICurrentUser u, SessionService s, CancellationToken ct) =>
+            (await s.OpenSessionsAsync(u.RequireUserId(), ct)).Select(o => new { o.Session.Id, o.Session.Title, o.Session.StartAt, o.Session.DurationMinutes, o.Session.Location, o.Session.Capacity, freeSeats = o.Free, requireApproval = o.Session.RequireApproval, myStatus = o.MyStatus?.ToString(), waitlistPosition = o.WaitlistPosition }));
+        me.MapPost("/me/sessions/{id:guid}/register", async (Guid id, ICurrentUser u, SessionService s, CancellationToken ct) =>
+            Results.Ok(new { status = (await s.RegisterAsync(u.RequireUserId(), id, ct)).ToString() }));
+        me.MapDelete("/me/sessions/{id:guid}/register", async (Guid id, ICurrentUser u, SessionService s, CancellationToken ct) =>
+        { await s.UnregisterAsync(u.RequireUserId(), id, ct); return Results.NoContent(); });
+        me.MapPost("/me/sessions/{id:guid}/checkin", async (Guid id, SessionCheckInRequest r, ICurrentUser u, SessionService s, CancellationToken ct) =>
+        { await s.CheckInAsync(u.RequireUserId(), id, r.Code, ct); return Results.NoContent(); });
+        me.MapPost("/me/sessions/{id:guid}/rating", async (Guid id, SessionRatingRequest r, ICurrentUser u, SessionService s, CancellationToken ct) =>
+        { await s.RateAsync(u.RequireUserId(), id, r.Rating, r.InstructorRating, r.Feedback, ct); return Results.NoContent(); });
         me.MapGet("/notifications", async (ICurrentUser u, NotificationService s, CancellationToken ct) =>
             (await s.RecentAsync(u.RequireUserId(), 50, ct)).Select(n => new { n.Id, n.Title, n.Message, n.Link, n.IsRead, n.CreatedAt }));
         me.MapPost("/notifications/read", async (ReadRequest r, ICurrentUser u, NotificationService s, CancellationToken ct) =>

@@ -54,6 +54,7 @@ internal sealed class SessionConfig : IEntityTypeConfiguration<VirtualSession>
         b.Property(x => x.HostUrl).HasMaxLength(2000);
         b.Property(x => x.ExternalId).HasMaxLength(200);
         b.Property(x => x.Location).HasMaxLength(300);
+        b.Property(x => x.CheckInSecret).HasMaxLength(64);
         b.HasIndex(x => new { x.TenantId, x.StartAt });
         b.HasMany(x => x.Attendees).WithOne().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
     }
@@ -64,6 +65,7 @@ internal sealed class AttendeeConfig : IEntityTypeConfiguration<SessionAttendee>
     public void Configure(EntityTypeBuilder<SessionAttendee> b)
     {
         b.ToTable("session_attendees", Schema.Name);
+        b.Property(x => x.Feedback).HasMaxLength(1000);
         b.HasIndex(x => new { x.SessionId, x.UserId }).IsUnique();
     }
 }

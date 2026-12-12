@@ -73,6 +73,9 @@ public sealed class ReminderLog : TenantEntity
 public enum SessionProvider { Manual = 1, Zoom = 2, Teams = 3 }
 public enum SessionStatus { Scheduled = 1, Completed = 2, Cancelled = 3 }
 
+/// <summary>Trạng thái chỗ của người đăng ký: đã có chỗ, chờ duyệt, hoặc ở danh sách chờ khi lớp đầy.</summary>
+public enum AttendeeStatus { Confirmed = 0, PendingApproval = 1, Waitlist = 2 }
+
 /// <summary>Lớp học trực tuyến/tập trung (ILT/VILT).</summary>
 public sealed class VirtualSession : TenantEntity
 {
@@ -88,6 +91,12 @@ public sealed class VirtualSession : TenantEntity
     public string? Location { get; set; }
     public Guid? InstructorId { get; set; }
     public int? Capacity { get; set; }
+    /// <summary>Cho học viên tự đăng ký (lớp xuất hiện ở "Lớp mở đăng ký").</summary>
+    public bool SelfRegistration { get; set; }
+    /// <summary>Đăng ký phải được quản lý trực tiếp (hoặc bộ phận đào tạo) duyệt.</summary>
+    public bool RequireApproval { get; set; }
+    /// <summary>Khoá bí mật sinh mã điểm danh QR đổi theo phút.</summary>
+    public string CheckInSecret { get; set; } = "";
     public SessionStatus Status { get; set; } = SessionStatus.Scheduled;
     /// <summary>Lần nhập điểm danh từ báo cáo Zoom/Teams thành công gần nhất.</summary>
     public DateTime? AttendanceImportedAt { get; set; }
@@ -105,6 +114,11 @@ public sealed class SessionAttendee : TenantEntity
     public DateTime? CheckedInAt { get; set; }
     /// <summary>Số giây có mặt theo báo cáo Zoom/Teams (null = điểm danh tay).</summary>
     public int? AttendedSeconds { get; set; }
+    public AttendeeStatus Status { get; set; } = AttendeeStatus.Confirmed;
+    /// <summary>Đánh giá sau lớp: nội dung/tổ chức và giảng viên (1–5), nhận xét.</summary>
+    public int? Rating { get; set; }
+    public int? InstructorRating { get; set; }
+    public string? Feedback { get; set; }
 }
 
 public enum PlanStatus { Draft = 0, Submitted = 1, Approved = 2, Rejected = 3, Closed = 4 }

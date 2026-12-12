@@ -1514,3 +1514,60 @@ public class WebhookTests(LmsFixture f)
         finally { await wh.DeleteAsync(ep.Id); await wh.DeleteAsync(other.Id); }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class ClassroomSessionTests(LmsFixture f)
+{
+    [Fact]
+    public async Task SelfRegister_Waitlist_Promote_Approval_QrCheckIn_Rating()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var binh = await f.DemoUserAsync("binh@demo.vn");
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        var boss = await f.DemoUserAsync("truongphong.it@demo.vn");
+        await using var s = f.Scope();
+        var svc = s.ServiceProvider.GetRequiredService<SessionService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var cRow = await db.Set<Lms.Modules.Organization.Domain.User>().SingleAsync(u => u.Id == cuong.Id);
+        var oldMgr = cRow.ManagerId;
+        VirtualSession? session = null;
+        try
+        {
+            session = await svc.SaveAsync(null, new SessionInput { Title = "Lớp tập trung kiểm thử", StartAtUtc = DateTime.UtcNow.AddMinutes(10), DurationMinutes = 90, Capacity = 1, SelfRegistration = true, Location = "Phòng A" });
+            Assert.False(string.IsNullOrEmpty(session.CheckInSecret));
+
+            Assert.Equal(AttendeeStatus.Confirmed, await svc.RegisterAsync(an.Id, session.Id));
+            Assert.Equal(AttendeeStatus.Waitlist, await svc.RegisterAsync(binh.Id, session.Id));      // lớp đầy → danh sách chờ
+            await Assert.ThrowsAsync<ValidationException>(() => svc.RegisterAsync(an.Id, session.Id));  // không đăng ký hai lần
+            var open = (await svc.OpenSessionsAsync(binh.Id)).Single(o => o.Session.Id == session.Id);
+            Assert.Equal(0, open.Free); Assert.Equal(1, open.WaitlistPosition);
+
+            await svc.UnregisterAsync(an.Id, session.Id);                                              // nhả chỗ → Bình được xác nhận
+            Assert.Equal(AttendeeStatus.Confirmed, (await svc.AttendeesAsync(session.Id)).Single(a => a.UserId == binh.Id).Status);
+
+            // QR: chưa quét được khi sai mã; đúng mã và đã xác nhận chỗ thì điểm danh
+            await Assert.ThrowsAsync<ValidationException>(() => svc.CheckInAsync(binh.Id, session.Id, "000000"));
+            var code = await svc.CurrentCheckInCodeAsync(session.Id);
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.CheckInAsync(an.Id, session.Id, code));   // An đã huỷ, không có trong lớp
+            await svc.CheckInAsync(binh.Id, session.Id, code);
+            Assert.True((await svc.AttendeesAsync(session.Id)).Single(a => a.UserId == binh.Id).Attended);
+
+            // Đánh giá: chỉ người đã điểm danh
+            await Assert.ThrowsAsync<ValidationException>(() => svc.RateAsync(binh.Id, session.Id, 9, null, null));
+            await svc.RateAsync(binh.Id, session.Id, 5, 4, "Rất tốt");
+            var fb = await svc.FeedbackAsync(session.Id);
+            Assert.Equal(1, fb.Responses); Assert.Equal(5, fb.AvgRating); Assert.Equal(4, fb.AvgInstructorRating);
+
+            // Lớp cần duyệt: đăng ký → chờ duyệt, chỉ quản lý duyệt được
+            cRow.ManagerId = boss.Id; await db.SaveChangesAsync();
+            var s2 = await svc.SaveAsync(null, new SessionInput { Title = "Lớp cần duyệt", StartAtUtc = DateTime.UtcNow.AddDays(3), Capacity = 5, SelfRegistration = true, RequireApproval = true });
+            Assert.Equal(AttendeeStatus.PendingApproval, await svc.RegisterAsync(cuong.Id, s2.Id));
+            Assert.Contains(await svc.PendingApprovalsAsync(boss.Id, false), p => p.Row.UserId == cuong.Id);
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.DecideRegistrationAsync(an.Id, false, s2.Id, cuong.Id, true));
+            await svc.DecideRegistrationAsync(boss.Id, false, s2.Id, cuong.Id, true);
+            Assert.Equal(AttendeeStatus.Confirmed, (await svc.AttendeesAsync(s2.Id)).Single().Status);
+            await svc.CancelAsync(s2.Id);
+        }
+        finally { cRow.ManagerId = oldMgr; await db.SaveChangesAsync(); if (session is not null) await svc.CancelAsync(session.Id); }
+    }
+}

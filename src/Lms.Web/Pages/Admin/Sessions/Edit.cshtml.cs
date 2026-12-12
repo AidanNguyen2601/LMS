@@ -13,6 +13,7 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
 {
     public VirtualSession? Session { get; private set; }
     public List<AttendeeRow> Attendees { get; private set; } = [];
+    public SessionFeedback? Feedback { get; private set; }
     public List<LookupItem> Courses { get; private set; } = [];
     public List<LookupItem> Users { get; private set; } = [];
     public IReadOnlyList<SessionProvider> Providers => sessions.AvailableProviders;
@@ -29,7 +30,7 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
             Input = new SessionInput
             {
                 Title = s.Title, Description = s.Description, CourseId = s.CourseId, Provider = s.Provider, StartAtUtc = s.StartAt, DurationMinutes = s.DurationMinutes,
-                JoinUrl = s.JoinUrl, Location = s.Location, InstructorId = s.InstructorId, Capacity = s.Capacity,
+                JoinUrl = s.JoinUrl, Location = s.Location, InstructorId = s.InstructorId, Capacity = s.Capacity, SelfRegistration = s.SelfRegistration, RequireApproval = s.RequireApproval,
             };
     }
 
@@ -71,6 +72,9 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
         return RedirectToPage(new { id });
     }
 
+    public Task<IActionResult> OnPostDecideAsync(Guid id, Guid userId, bool approve) =>
+        RunAndRedirectAsync(() => sessions.DecideRegistrationAsync(UserId, true, id, userId, approve, Ct), approve ? "Đã duyệt đăng ký." : "Đã từ chối đăng ký.", () => RedirectToPage(new { id }));
+
     public Task<IActionResult> OnPostAttendanceAsync(Guid id, List<Guid> present) =>
         RunAndRedirectAsync(() => sessions.MarkAttendanceAsync(id, present, Ct), "Đã lưu điểm danh.", () => RedirectToPage(new { id }));
 
@@ -82,6 +86,7 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
         {
             Session = await sessions.GetAsync(sid, Ct);
             Attendees = await sessions.AttendeesAsync(sid, Ct);
+            Feedback = await sessions.FeedbackAsync(sid, Ct);
         }
     }
 }

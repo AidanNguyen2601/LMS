@@ -158,7 +158,7 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
         try { tz = TimeZoneInfo.FindSystemTimeZoneById(tenant?.TimeZoneId ?? "Asia/Ho_Chi_Minh"); } catch { tz = TimeZoneInfo.Utc; }
         foreach (var s in sessions)
         {
-            foreach (var a in s.Attendees)
+            foreach (var a in s.Attendees.Where(x => x.Status == AttendeeStatus.Confirmed))
             {
                 var key = $"session:{s.Id:N}:{a.UserId:N}:24h";
                 if (await db.Set<ReminderLog>().AnyAsync(l => l.DedupKey == key, ct)) continue;

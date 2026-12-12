@@ -134,6 +134,7 @@ POST /api/v1/admin/users/import         (text/csv, quyền users.manage)
 GET  /api/v1/admin/reports/compliance?format=csv|xlsx   (quyền reports.view)
 GET  /api/v1/admin/certificates?employeeCode=&email=&expiringInDays=60&includeRevoked=false   (quyền reports.view; chứng chỉ theo nhân viên hoặc sắp/đã hết hạn, cho HRM)
 GET/POST /api/v1/me/training-requests   DELETE /me/training-requests/{id}   GET /me/training-requests/pending   POST /me/training-requests/{id}/decision {"approve","note","planId","approvedCost"}
+GET /api/v1/me/sessions/open   POST|DELETE /me/sessions/{id}/register   POST /me/sessions/{id}/checkin {"code"}   POST /me/sessions/{id}/rating {"rating","instructorRating","feedback"}
 ```
 Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `docs/ARCHITECTURE.md`.
 

@@ -1,0 +1,10 @@
+@page
+@model CheckInModel
+@{ ViewData["Title"] = "Điểm danh"; }
+<div class="text-center py-5">
+    <i class="bi bi-qr-code-scan display-3 text-primary"></i>
+    <h1 class="h4 mt-3">Điểm danh lớp học</h1>
+    <p class="text-muted">@Model.Title</p>
+    <form method="post"><input type="hidden" name="s" value="@Model.SessionId" /><input type="hidden" name="c" value="@Model.Code" />
+        <button class="btn btn-primary btn-lg">Xác nhận có mặt</button></form>
+</div>
