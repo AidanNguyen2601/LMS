@@ -9,7 +9,7 @@ namespace Lms.Web.Pages.Admin;
 
 /// <summary>Kế hoạch kế nhiệm: vị trí then chốt, ứng viên kế nhiệm, mức sẵn sàng và khoảng cách năng lực. Dữ liệu nhạy cảm — chỉ bộ phận đào tạo/nhân sự.</summary>
 [HasPermission(Permissions.TrainingManage)]
-public sealed class SuccessionModel(SuccessionService service, UserService users, UserDirectory directory) : LmsPageModel
+public sealed class SuccessionModel(SuccessionService service, UserService users, UserDirectory directory, DevelopmentPlanService development) : LmsPageModel
 {
     [BindProperty(SupportsGet = true)] public Guid? Id { get; set; }
     [BindProperty] public SuccessionInput Input { get; set; } = new();
@@ -40,6 +40,14 @@ public sealed class SuccessionModel(SuccessionService service, UserService users
 
     public Task<IActionResult> OnPostAddAsync(Guid userId, SuccessionReadiness readiness, string? note) =>
         RunAndRedirectAsync(() => service.AddCandidateAsync(Id!.Value, userId, readiness, note, Ct), "Đã cập nhật ứng viên kế nhiệm.", () => RedirectToPage(new { id = Id }));
+
+    public Task<IActionResult> OnPostPlanAsync(Guid userId) => RunAndRedirectAsync(async () =>
+    {
+        var detail = await service.DetailAsync(Id!.Value, Ct);
+        if (detail.Candidates.All(c => c.UserId != userId)) throw new Lms.SharedKernel.Errors.NotFoundException("ứng viên");
+        if (await development.AddGapsForTitleAsync(userId, Time.ToLocal(DateTime.UtcNow).Year, detail.Plan.JobTitleId, Ct) == 0)
+            throw new Lms.SharedKernel.Errors.ValidationException("Không có khoảng cách năng lực nào cần thêm (hoặc đã có mục tiêu).");
+    }, "Đã thêm mục tiêu vào kế hoạch phát triển của ứng viên.", () => RedirectToPage(new { id = Id }));
 
     public Task<IActionResult> OnPostRemoveAsync(Guid candidateId) =>
         RunAndRedirectAsync(() => service.RemoveCandidateAsync(Id!.Value, candidateId, Ct), "Đã bỏ ứng viên.", () => RedirectToPage(new { id = Id }));

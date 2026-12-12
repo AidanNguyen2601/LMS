@@ -50,7 +50,9 @@ else
         {
             <tr><td>@c.FullName<div class="small text-muted">@c.Department@(string.IsNullOrWhiteSpace(c.Note) ? "" : " · " + c.Note)</div></td><td>@SuccessionRules.ReadinessName(c.Readiness)</td>
                 <td class="text-end">@(c.MatchPercent is { } m ? m + "%" : "—")</td><td class="text-end">@(c.MatchPercent is null ? "—" : c.Gaps + " năng lực")</td>
-                <td class="text-end"><form method="post" asp-page-handler="Remove" asp-route-id="@d.Plan.Id" asp-route-candidateId="@c.Id"><button class="btn btn-sm btn-outline-danger">Bỏ</button></form></td></tr>
+                <td class="text-end text-nowrap">
+                    @if (c.Gaps > 0) { <form method="post" asp-page-handler="Plan" asp-route-id="@d.Plan.Id" asp-route-userId="@c.UserId" class="d-inline" onsubmit="return confirm('Nhân viên sẽ thấy các mục tiêu này trong Kế hoạch phát triển của họ (không nêu vị trí kế nhiệm). Tiếp tục?')"><button class="btn btn-sm btn-outline-primary">Lập mục tiêu</button></form> }
+                    <form method="post" asp-page-handler="Remove" asp-route-id="@d.Plan.Id" asp-route-candidateId="@c.Id" class="d-inline"><button class="btn btn-sm btn-outline-danger">Bỏ</button></form></td></tr>
         }</tbody></table></div></div>
     <div class="card mb-3"><div class="card-header">Thêm ứng viên</div><div class="card-body">
         <form method="post" asp-page-handler="Add" asp-route-id="@d.Plan.Id" class="row g-2">

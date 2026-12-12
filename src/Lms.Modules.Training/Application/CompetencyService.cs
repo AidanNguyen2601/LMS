@@ -126,11 +126,14 @@ public sealed class CompetencyService(DbContext db, IClock clock, UserDirectory 
     }
 
     // ---------- Hồ sơ năng lực và khoảng cách ----------
-    public async Task<CompetencyProfile> ProfileAsync(Guid userId, CancellationToken ct = default)
+    public async Task<CompetencyProfile> ProfileAsync(Guid userId, CancellationToken ct = default) => await ProfileAsync(userId, null, ct);
+
+    /// <summary>asJobTitleId: tính khoảng cách so với chức danh khác chức danh hiện tại (chức danh đích của kế nhiệm).</summary>
+    public async Task<CompetencyProfile> ProfileAsync(Guid userId, Guid? asJobTitleId, CancellationToken ct = default)
     {
         var user = await directory.GetAsync(userId, ct) ?? throw new NotFoundException("người dùng");
         var now = clock.UtcNow;
-        var required = user.JobTitleId is { } jt
+        var required = (asJobTitleId ?? user.JobTitleId) is { } jt
             ? await db.Set<JobTitleCompetency>().AsNoTracking().Where(r => r.JobTitleId == jt && r.RequiredLevel > 0).ToDictionaryAsync(r => r.CompetencyId, r => r.RequiredLevel, ct)
             : new Dictionary<Guid, int>();
         var assessed = await db.Set<UserCompetency>().AsNoTracking().Where(u => u.UserId == userId).ToDictionaryAsync(u => u.CompetencyId, ct);

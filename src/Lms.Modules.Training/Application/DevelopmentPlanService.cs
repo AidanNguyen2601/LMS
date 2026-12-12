@@ -87,7 +87,21 @@ public sealed class DevelopmentPlanService(DbContext db, IClock clock, UserDirec
     {
         var p = await OwnedAsync(userId, planId, ct);
         RequireEditable(p);
-        var profile = await competencies.ProfileAsync(userId, ct);
+        return await AddGapGoalsAsync(p, await competencies.ProfileAsync(userId, ct), ct);
+    }
+
+    /// <summary>Thêm mục tiêu theo khoảng cách so với một chức danh đích vào kế hoạch năm của người đó (dùng cho ứng viên kế nhiệm; không nêu vị trí).</summary>
+    public async Task<int> AddGapsForTitleAsync(Guid userId, int year, Guid jobTitleId, CancellationToken ct = default)
+    {
+        var p = await GetOrCreateAsync(userId, year, ct);
+        RequireEditable(p);
+        var added = await AddGapGoalsAsync(p, await competencies.ProfileAsync(userId, jobTitleId, ct), ct);
+        if (added > 0) await notifications.NotifyAsync(userId, "Có mục tiêu phát triển mới", $"Kế hoạch phát triển năm {year} của bạn có thêm {added} mục tiêu.", "/Learn/Development", ct: ct);
+        return added;
+    }
+
+    private async Task<int> AddGapGoalsAsync(DevelopmentPlan p, CompetencyProfile profile, CancellationToken ct)
+    {
         var added = 0;
         foreach (var i in profile.Items.Where(i => i.Gap > 0 && p.Goals.All(g => g.CompetencyId != i.Competency.Id)))
         {

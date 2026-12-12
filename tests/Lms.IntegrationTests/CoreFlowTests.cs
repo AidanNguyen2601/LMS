@@ -2103,6 +2103,15 @@ public class SuccessionTests(LmsFixture f)
             Assert.Equal(SuccessionReadiness.ThreeOrMoreYears, c2.Readiness);
             Assert.DoesNotContain(d.Suggestions, x => x.UserId == cuong.Id || x.UserId == binh.Id || x.UserId == dung.Id);
 
+            // Lập mục tiêu phát triển từ khoảng cách so với chức danh đích: chỉ thêm một lần, không nêu vị trí kế nhiệm
+            var idp = s.ServiceProvider.GetRequiredService<DevelopmentPlanService>();
+            Assert.Equal(1, await idp.AddGapsForTitleAsync(binh.Id, 2099, jt.Id));
+            Assert.Equal(0, await idp.AddGapsForTitleAsync(binh.Id, 2099, jt.Id));
+            var goals = await db.Set<DevelopmentPlan>().AsNoTracking().Include(p => p.Goals).SingleAsync(p => p.UserId == binh.Id && p.Year == 2099);
+            Assert.DoesNotContain("Trưởng nhóm kiểm thử", Assert.Single(goals.Goals).Title);   // không lộ tên vị trí
+            db.RemoveRange(await db.Set<DevelopmentPlan>().Where(p => p.UserId == binh.Id && p.Year == 2099).ToListAsync());
+            await db.SaveChangesAsync();
+
             // Đổi người đang giữ vị trí thành ứng viên → bị bỏ khỏi danh sách ứng viên
             await svc.SaveAsync(plan.Id, new SuccessionInput { Title = plan.Title, JobTitleId = jt.Id, IncumbentId = cuong.Id, Criticality = SuccessionCriticality.High });
             Assert.DoesNotContain((await svc.DetailAsync(plan.Id)).Candidates, c => c.UserId == cuong.Id);
