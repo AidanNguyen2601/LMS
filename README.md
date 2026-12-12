@@ -81,7 +81,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **Phân quyền** theo tính năng (16 quyền, gồm *Lập kế hoạch đào tạo* và *Duyệt kế hoạch*), 5 vai trò mẫu, vai trò tuỳ chỉnh
 - **SSO** Microsoft Entra ID (Azure AD) & Google (OpenID Connect), giới hạn theo tên miền email, tự tạo tài khoản
 - **SCIM 2.0** (*Cấu hình → Đồng bộ nhân sự SCIM*): Entra ID/Okta/HRM tự tạo, cập nhật, ngưng hoạt động nhân viên (khớp phòng ban/chức danh theo tên hoặc mã, quản lý, mã nhân viên). Token riêng từng doanh nghiệp (lưu băm, thu hồi được); ngưng hoạt động không xoá lịch sử
-- **SCORM 1.2/2004** runtime + **xAPI** (LRS tối giản)
+- **SCORM 1.2/2004** runtime + **xAPI** (LRS: statements, State, Activity Profile, Agent Profile — gói xAPI lưu được tiến độ/tuỳ chọn giữa các lần học)
 - **Zoom / Microsoft Teams**: tạo phòng họp tự động, mời học viên, **tự lấy điểm danh từ báo cáo tham dự** (khớp theo email, đủ % thời lượng — mặc định 50% — thì được tính hoàn thành bài; chạy tự động ~15 phút sau khi lớp kết thúc, hoặc bấm *Lấy điểm danh* ở trang lớp học), điểm danh tay vẫn dùng được
 - **Gamification**: điểm theo bài/khoá/thi/lộ trình (cấu hình được), huy hiệu, bảng xếp hạng
 - Thông báo trong ứng dụng + email; nhật ký thao tác (audit log); REST API `/api/v1` cho app mobile

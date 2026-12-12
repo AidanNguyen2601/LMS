@@ -182,3 +182,51 @@ public class PathBlockerTests
     [Fact]
     public void CourseNotInPath_NotBlocked() => Assert.Null(ProgressCalculator.PathBlocker(Items, new HashSet<Guid>(), Other));
 }
+
+public class XapiDocumentRulesTests
+{
+    private static byte[] B(string s) => System.Text.Encoding.UTF8.GetBytes(s);
+
+    [Fact]
+    public void ETag_IsSha1Hex() => Assert.Equal("a9993e364706816aba3e25717850c26c9cd0d89d", Lms.Modules.Learning.Packages.XapiDocumentRules.ComputeETag(B("abc")));
+
+    [Theory]
+    // existing, ifMatch, ifNoneMatch, requireConcurrency → mã lỗi (null = cho ghi)
+    [InlineData(null, null, null, true, null)]            // chưa có tài liệu: ghi được
+    [InlineData("e1", null, null, true, 409)]             // Activity Profile đã có, không gửi điều kiện → 409
+    [InlineData("e1", null, null, false, null)]           // State: không bắt buộc
+    [InlineData("e1", "\"e1\"", null, true, null)]        // If-Match đúng
+    [InlineData("e1", "\"khac\"", null, true, 412)]       // If-Match sai
+    [InlineData(null, "\"e1\"", null, true, 412)]         // If-Match nhưng chưa có tài liệu
+    [InlineData("e1", null, "*", true, 412)]              // If-None-Match: * mà đã có
+    [InlineData(null, null, "*", true, null)]             // tạo mới, chưa có → ok
+    [InlineData("e1", null, "\"e1\"", true, 412)]
+    [InlineData("e1", "*", null, true, null)]
+    public void CheckWrite_FollowsSpec(string? existing, string? ifMatch, string? ifNoneMatch, bool require, int? expected) =>
+        Assert.Equal(expected, Lms.Modules.Learning.Packages.XapiDocumentRules.CheckWrite(existing, ifMatch, ifNoneMatch, require));
+
+    [Fact]
+    public void MergeJson_TopLevelPropertiesOverwrite()
+    {
+        var merged = System.Text.Encoding.UTF8.GetString(Lms.Modules.Learning.Packages.XapiDocumentRules.MergeJson(
+            B("""{"a":1,"b":{"x":1},"c":"giữ"}"""), B("""{"b":{"y":2},"d":true}""")));
+        using var doc = System.Text.Json.JsonDocument.Parse(merged);
+        var r = doc.RootElement;
+        Assert.Equal(1, r.GetProperty("a").GetInt32());
+        Assert.False(r.GetProperty("b").TryGetProperty("x", out _));   // thuộc tính cấp cao nhất bị thay nguyên
+        Assert.Equal(2, r.GetProperty("b").GetProperty("y").GetInt32());
+        Assert.Equal("giữ", r.GetProperty("c").GetString());
+        Assert.True(r.GetProperty("d").GetBoolean());
+    }
+
+    [Fact]
+    public void MergeJson_RejectsNonObject() =>
+        Assert.Equal(400, Assert.Throws<Lms.Modules.Learning.Packages.XapiException>(() => Lms.Modules.Learning.Packages.XapiDocumentRules.MergeJson(B("[1]"), B("{}"))).Status);
+
+    [Theory]
+    [InlineData("application/json", true)]
+    [InlineData("application/json; charset=utf-8", true)]
+    [InlineData("text/plain", false)]
+    [InlineData(null, false)]
+    public void IsJson(string? ct, bool expected) => Assert.Equal(expected, Lms.Modules.Learning.Packages.XapiDocumentRules.IsJson(ct));
+}

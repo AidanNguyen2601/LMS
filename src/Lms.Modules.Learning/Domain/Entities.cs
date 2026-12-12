@@ -221,3 +221,22 @@ public sealed class XapiStatement : TenantEntity
     public string Raw { get; set; } = "{}";
     public DateTime Timestamp { get; set; }
 }
+
+public enum XapiDocumentKind { State = 1, ActivityProfile = 2, AgentProfile = 3 }
+
+/// <summary>
+/// Tài liệu của xAPI Document API (State / Activity Profile / Agent Profile). Khoá duy nhất dùng giá trị rỗng thay cho null
+/// (UserId = Guid.Empty cho Activity Profile; ActivityId/DocId rỗng khi không áp dụng; Registration = Guid.Empty khi không có).
+/// </summary>
+[NotAudited]
+public sealed class XapiDocument : TenantEntity
+{
+    public XapiDocumentKind Kind { get; set; }
+    public Guid UserId { get; set; }
+    public string ActivityId { get; set; } = "";
+    public Guid Registration { get; set; }
+    public string DocId { get; set; } = "";
+    public string ContentType { get; set; } = "application/octet-stream";
+    public byte[] Content { get; set; } = [];
+    public string ETag { get; set; } = "";
+}

@@ -43,7 +43,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | SSO Microsoft Entra ID / Google (OIDC) | 🟡 | Cần đăng ký app và thử thật; SAML ⬜ |
 | SCIM 2.0 đồng bộ nhân sự (Users: tạo, sửa, PATCH, ngưng hoạt động, lọc) | ✅ | Đã thử qua HTTP; chưa thử với Entra/Okta thật; Groups ⬜ (trả 501); externalId không lưu |
 | SCORM 1.2 / 2004 runtime | 🟡 | Đủ completion/score/suspend_data; sequencing SCORM 2004 ⬜ |
-| xAPI | 🟡 | LRS tối giản (statements); State/Profile API ⬜, cmi5 ⬜ |
+| xAPI | 🟡 | LRS: statements + **State / Activity Profile / Agent Profile API** (ETag, If-Match, gộp JSON; đã thử qua HTTP); chưa có truy vấn statements nâng cao, voiding; cmi5 ⬜ |
 | Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ✅ (code theo tài liệu API + test với JSON mẫu; chưa thử tài khoản thật) |
 | Gamification: điểm, huy hiệu, bảng xếp hạng | ✅ | |
 | REST API v1 cho mobile | ✅ | Push notification (FCM/APNs) ⬜ |

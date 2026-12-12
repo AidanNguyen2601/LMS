@@ -167,3 +167,16 @@ internal sealed class XapiConfig : IEntityTypeConfiguration<XapiStatement>
         b.HasIndex(x => new { x.TenantId, x.UserId, x.ActivityId });
     }
 }
+
+internal sealed class XapiDocumentConfig : IEntityTypeConfiguration<XapiDocument>
+{
+    public void Configure(EntityTypeBuilder<XapiDocument> b)
+    {
+        b.ToTable("xapi_documents", Schema.Name);
+        b.Property(x => x.ActivityId).HasMaxLength(1000);
+        b.Property(x => x.DocId).HasMaxLength(500);
+        b.Property(x => x.ContentType).HasMaxLength(200);
+        b.Property(x => x.ETag).HasMaxLength(64);
+        b.HasIndex(x => new { x.TenantId, x.Kind, x.UserId, x.ActivityId, x.Registration, x.DocId }).IsUnique();
+    }
+}

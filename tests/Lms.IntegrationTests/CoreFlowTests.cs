@@ -921,3 +921,60 @@ public class ScimTests(LmsFixture f)
             Assert.Null(await s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimService>().AuthenticateAsync(token)); // thu hồi → hết hiệu lực
     }
 }
+
+[Collection(DbCollection.Name)]
+public class XapiDocumentTests(LmsFixture f)
+{
+    private static byte[] B(string s) => System.Text.Encoding.UTF8.GetBytes(s);
+
+    [Fact]
+    public async Task State_Profile_Isolation_Merge_Delete()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var binh = await f.DemoUserAsync("binh@demo.vn");
+        const string activity = "https://demo.vn/xapi/bai-1";
+        await using var s = f.Scope();
+        var svc = s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Packages.XapiDocumentService>();
+        var anKey = new Lms.Modules.Learning.Packages.XapiDocKey(XapiDocumentKind.State, an.Id, activity, Guid.Empty);
+        var binhKey = anKey with { UserId = binh.Id };
+
+        var saved = await svc.WriteAsync(anKey, "progress", B("""{"slide":3,"score":10}"""), "application/json", false, null, null);
+        Assert.Equal(Lms.Modules.Learning.Packages.XapiDocumentRules.ComputeETag(B("""{"slide":3,"score":10}""")), saved.ETag);
+        await svc.WriteAsync(anKey, "progress", B("""{"slide":4}"""), "application/json", merge: true, null, null);   // POST gộp
+        var doc = (await svc.GetAsync(anKey, "progress"))!;
+        using (var j = System.Text.Json.JsonDocument.Parse(doc.Content))
+        {
+            Assert.Equal(4, j.RootElement.GetProperty("slide").GetInt32());
+            Assert.Equal(10, j.RootElement.GetProperty("score").GetInt32());                                         // giữ thuộc tính cũ
+        }
+        Assert.Null(await svc.GetAsync(binhKey, "progress"));                                                         // người khác không thấy
+        Assert.Empty(await svc.ListIdsAsync(binhKey, null));
+        Assert.Equal(["progress"], await svc.ListIdsAsync(anKey, null));
+        await svc.WriteAsync(anKey, "khac", B("x"), "text/plain", false, null, null);
+        await Assert.ThrowsAsync<Lms.Modules.Learning.Packages.XapiException>(() => svc.WriteAsync(anKey, "khac", B("""{"a":1}"""), "application/json", true, null, null)); // trộn text với JSON
+        // Đăng ký (registration) tách biệt
+        var regKey = anKey with { Registration = Guid.NewGuid() };
+        Assert.Empty(await svc.ListIdsAsync(regKey, null));
+
+        // Activity Profile: dùng chung, bắt buộc điều kiện khi ghi đè
+        var prof = new Lms.Modules.Learning.Packages.XapiDocKey(XapiDocumentKind.ActivityProfile, Guid.Empty, activity, Guid.Empty);
+        var p1 = await svc.WriteAsync(prof, "meta", B("v1"), "text/plain", false, null, null);
+        var ex = await Assert.ThrowsAsync<Lms.Modules.Learning.Packages.XapiException>(() => svc.WriteAsync(prof, "meta", B("v2"), "text/plain", false, null, null));
+        Assert.Equal(409, ex.Status);
+        ex = await Assert.ThrowsAsync<Lms.Modules.Learning.Packages.XapiException>(() => svc.WriteAsync(prof, "meta", B("v2"), "text/plain", false, "\"sai\"", null));
+        Assert.Equal(412, ex.Status);
+        await svc.WriteAsync(prof, "meta", B("v2"), "text/plain", false, $"\"{p1.ETag}\"", null);
+        Assert.Equal("v2", System.Text.Encoding.UTF8.GetString((await svc.GetAsync(prof, "meta"))!.Content));
+
+        // Quá 5 MB
+        Assert.Equal(413, (await Assert.ThrowsAsync<Lms.Modules.Learning.Packages.XapiException>(() =>
+            svc.WriteAsync(anKey, "lon", new byte[Lms.Modules.Learning.Packages.XapiDocumentRules.MaxBytes + 1], "application/octet-stream", false, null, null))).Status);
+
+        // Xoá một / xoá tất cả State của hoạt động
+        Assert.True(await svc.DeleteAsync(anKey, "khac", null));
+        Assert.False(await svc.DeleteAsync(anKey, "khac", null));
+        Assert.True(await svc.DeleteAsync(anKey, null, null));
+        Assert.Empty(await svc.ListIdsAsync(anKey, null));
+        Assert.NotNull(await svc.GetAsync(prof, "meta"));                                                             // Activity Profile không bị xoá theo
+    }
+}

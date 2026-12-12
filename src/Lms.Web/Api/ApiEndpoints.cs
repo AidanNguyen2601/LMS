@@ -263,6 +263,7 @@ public static class ApiEndpoints
         // xAPI LRS tối giản (gói xAPI chạy trong iframe cùng origin, xác thực bằng cookie phiên học)
         var x = app.MapGroup("/xapi").RequireAuthorization().WithTags("xAPI");
         x.MapGet("/about", () => Results.Ok(new { version = new[] { "1.0.3" } })).AllowAnonymous();
+        x.MapDocuments(); // State, Activity Profile, Agent Profile
         x.MapPost("/statements", async (HttpContext http, ICurrentUser u, XapiService s, CancellationToken ct) =>
         {
             var body = await JsonSerializer.DeserializeAsync<JsonElement>(http.Request.Body, cancellationToken: ct);
@@ -283,8 +284,6 @@ public static class ApiEndpoints
             var list = await s.RecentAsync(u.UserId, activity, limit ?? 50, ct);
             return Results.Text("{\"statements\":[" + string.Join(",", list.Select(l => l.Raw)) + "],\"more\":\"\"}", "application/json");
         });
-        // State API tối giản: chấp nhận và bỏ qua để gói xAPI không báo lỗi (xem ROADMAP)
-        x.MapMethods("/activities/state", ["GET", "PUT", "POST", "DELETE"], () => Results.NoContent());
     }
 }
 
