@@ -1370,3 +1370,38 @@ public class PushPreferenceTests(LmsFixture f)
         Assert.Empty(await prefs.OptedOutAsync(cuong.Id));
     }
 }
+
+[Collection(DbCollection.Name)]
+public class CertificateExpiryTests(LmsFixture f)
+{
+    [Fact]
+    public async Task NotifyExpiring_SendsEachLevelOnce_SkipsRenewedAndRevoked()
+    {
+        var user = await f.DemoUserAsync("dung@demo.vn");
+        await using var s = f.Scope();
+        var certs = s.ServiceProvider.GetRequiredService<CertificateService>();
+        var n = s.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.NotificationService>();
+        var now = DateTime.UtcNow;
+        var src = Guid.NewGuid();
+        var soon = await certs.IssueAsync(user.Id, CertificateSource.Course, src, Guid.NewGuid(), "CC-sap-het-han", 90, now.AddDays(20));
+        var far = await certs.IssueAsync(user.Id, CertificateSource.Course, Guid.NewGuid(), Guid.NewGuid(), "CC-con-lau", 90, now.AddDays(200));
+        var revoked = await certs.IssueAsync(user.Id, CertificateSource.Course, Guid.NewGuid(), Guid.NewGuid(), "CC-thu-hoi", 90, now.AddDays(5));
+        await certs.RevokeAsync(revoked.Id, "kiểm thử");
+        async Task<int> Count(string title) => (await n.RecentAsync(user.Id, 200)).Count(x => x.Title == title && x.Message.Contains("\"CC-sap-het-han\""));
+
+        await certs.NotifyExpiringAsync();
+        Assert.Equal(1, await Count("Chứng chỉ sắp hết hạn"));
+        await certs.NotifyExpiringAsync();                                  // chạy lại: không gửi trùng
+        Assert.Equal(1, await Count("Chứng chỉ sắp hết hạn"));
+        Assert.DoesNotContain(await n.RecentAsync(user.Id, 200), x => (x.Title == "Chứng chỉ sắp hết hạn" || x.Title == "Chứng chỉ đã hết hạn") && (x.Message.Contains("CC-con-lau") || x.Message.Contains("CC-thu-hoi")));
+
+        // đã có chứng chỉ mới hơn cùng nguồn (đào tạo lại) → qua mức tiếp theo không nhắc nữa
+        var db = s.ServiceProvider.GetRequiredService<DbContext>();
+        var row = await db.Set<Certificate>().FirstAsync(c => c.Id == soon.Id);
+        row.ExpiresAt = now.AddDays(3); await db.SaveChangesAsync();
+        await certs.IssueAsync(user.Id, CertificateSource.Course, src, Guid.NewGuid(), "CC-sap-het-han", 95, now.AddDays(400));
+        await certs.NotifyExpiringAsync();
+        Assert.Equal(1, await Count("Chứng chỉ sắp hết hạn"));
+        Assert.Equal(2, (await db.Set<Certificate>().FirstAsync(c => c.Id == soon.Id)).ExpiryNoticeLevel);   // mức đã ghi nhận, không nhắc lại
+    }
+}

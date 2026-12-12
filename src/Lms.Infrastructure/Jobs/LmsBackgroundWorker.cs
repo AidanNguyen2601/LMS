@@ -50,6 +50,7 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IConfigurat
                 using var scope = scopes.CreateScope();
                 scope.ServiceProvider.GetRequiredService<RequestContext>().SetTenant(tenantId);
                 var submitted = await scope.ServiceProvider.GetRequiredService<AttemptService>().AutoSubmitExpiredAsync(ct);
+                await scope.ServiceProvider.GetRequiredService<CertificateService>().NotifyExpiringAsync(ct);
                 // Bảo vệ dữ liệu cá nhân: xoá ảnh camera giám sát thi quá thời hạn lưu (mặc định 90 ngày)
                 var retention = int.TryParse(config["Exams:ProctorRetentionDays"], out var days) ? days : 90;
                 await scope.ServiceProvider.GetRequiredService<ProctoringService>().PurgeOldSnapshotsAsync(retention, ct);

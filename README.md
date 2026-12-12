@@ -131,6 +131,7 @@ GET  /api/v1/notifications     POST /api/v1/notifications/read     GET /api/v1/l
 POST /api/v1/me/devices {"token","platform","name"}   DELETE /api/v1/me/devices?token=   POST /api/v1/me/devices/test   (push FCM)
 POST /api/v1/admin/users/import         (text/csv, quyền users.manage)
 GET  /api/v1/admin/reports/compliance?format=csv|xlsx   (quyền reports.view)
+GET  /api/v1/admin/certificates?employeeCode=&email=&expiringInDays=60&includeRevoked=false   (quyền reports.view; chứng chỉ theo nhân viên hoặc sắp/đã hết hạn, cho HRM)
 ```
 Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `docs/ARCHITECTURE.md`.
 

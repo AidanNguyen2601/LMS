@@ -145,6 +145,8 @@ public sealed class Certificate : TenantEntity
     public decimal? Score { get; set; }
     public bool Revoked { get; set; }
     public string? RevokedReason { get; set; }
+    /// <summary>Mức nhắc hết hạn đã gửi: 0 chưa, 1 = trước 30 ngày, 2 = trước 7 ngày, 3 = đã hết hạn (xem CertificateExpiryRules).</summary>
+    public int ExpiryNoticeLevel { get; set; }
     /// <summary>Phân biệt chứng chỉ của các lần đào tạo lại (Completion/PathEnrollment).</summary>
     public Guid ReferenceId { get; set; }
 }

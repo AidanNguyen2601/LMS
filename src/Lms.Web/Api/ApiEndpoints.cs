@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace Lms.Web.Api;
@@ -276,6 +277,22 @@ public static class ApiEndpoints
             var csv = await reader.ReadToEndAsync(ct);
             return Results.Ok(await users.ImportAsync(csv, defaultRoleId, ct));
         }).RequirePermission(Permissions.UsersManage).Accepts<string>("text/csv");
+        // Chứng chỉ cho hệ thống HRM: lọc theo mã nhân viên hoặc email, hoặc chỉ lấy chứng chỉ sắp/đã hết hạn trong N ngày tới
+        admin.MapGet("/certificates", async (string? employeeCode, string? email, int? expiringInDays, bool? includeRevoked, Lms.Modules.Organization.Application.UserDirectory dir,
+            DbContext db, IClock clock, CancellationToken ct) =>
+        {
+            var q = db.Set<Lms.Modules.Assessment.Domain.Certificate>().AsNoTracking().AsQueryable();
+            if (includeRevoked != true) q = q.Where(c => !c.Revoked);
+            if (expiringInDays is { } d) { var lim = clock.UtcNow.AddDays(Math.Clamp(d, 0, 3650)); q = q.Where(c => c.ExpiresAt != null && c.ExpiresAt <= lim); }
+            if (!string.IsNullOrWhiteSpace(employeeCode) || !string.IsNullOrWhiteSpace(email))
+            {
+                var ids = await db.Set<Lms.Modules.Organization.Domain.User>().Where(u => (employeeCode != null && u.EmployeeCode == employeeCode) || (email != null && u.Email == email.ToLower())).Select(u => u.Id).ToListAsync(ct);
+                q = q.Where(c => ids.Contains(c.UserId));
+            }
+            var rows = await q.OrderBy(c => c.ExpiresAt).ThenBy(c => c.IssuedAt).Take(1000).ToListAsync(ct);
+            var users = await db.Set<Lms.Modules.Organization.Domain.User>().Where(u => rows.Select(r => r.UserId).Contains(u.Id)).Select(u => new { u.Id, u.EmployeeCode, u.Email }).ToListAsync(ct);
+            return rows.Select(c => new { c.Code, c.Title, c.RecipientName, EmployeeCode = users.FirstOrDefault(u => u.Id == c.UserId)?.EmployeeCode, Email = users.FirstOrDefault(u => u.Id == c.UserId)?.Email, c.IssuedAt, c.ExpiresAt, c.Revoked });
+        }).RequirePermission(Permissions.ReportsView);
         admin.MapGet("/reports/compliance", async (ComplianceReportService reports, ReportExports exports, Guid? assignmentId, Guid? departmentId, string? format, CancellationToken ct) =>
         {
             var r = await reports.BuildAsync(new ComplianceFilter(assignmentId, departmentId), ct);

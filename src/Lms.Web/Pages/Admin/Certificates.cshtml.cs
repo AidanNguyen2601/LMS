@@ -17,7 +17,7 @@ public sealed class CertificatesModel(CertificateService certificates) : LmsPage
     public PagedResult<Lms.Modules.Assessment.Domain.Certificate> Result { get; private set; } = null!;
 
     public async Task OnGetAsync() =>
-        Result = await certificates.SearchAsync(Q, State switch { "valid" => false, "revoked" => true, _ => null }, PageNo, Ct);
+        Result = await certificates.SearchAsync(Q, State switch { "valid" => false, "revoked" => true, _ => null }, PageNo, Ct, State == "expiring" ? 60 : null);
 
     public Task<IActionResult> OnPostRevokeAsync(Guid id, string? reason) =>
         RunAndRedirectAsync(() => certificates.RevokeAsync(id, reason ?? "", Ct), "Đã thu hồi chứng chỉ và thông báo cho người nhận.", Back);

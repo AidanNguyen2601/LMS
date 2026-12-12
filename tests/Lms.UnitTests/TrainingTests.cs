@@ -508,3 +508,21 @@ public class RoiCalculatorTests
         Assert.Null(RoiCalculator.Compute([new(10, 2, 4, 1)], 0).RoiPercent);   // chưa có chi phí
     }
 }
+
+public class CertificateExpiryRulesTests
+{
+    private static readonly DateTime Now = new(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc);
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(90, 0)]
+    [InlineData(31, 0)]
+    [InlineData(30, 1)]
+    [InlineData(8, 1)]
+    [InlineData(7, 2)]
+    [InlineData(1, 2)]
+    [InlineData(0, 3)]
+    [InlineData(-5, 3)]
+    public void LevelDue_TheoSoNgayConLai(int? daysLeft, int expected) =>
+        Assert.Equal(expected, Lms.Modules.Assessment.Application.CertificateExpiryRules.LevelDue(daysLeft is { } d ? Now.AddDays(d) : null, Now));
+}

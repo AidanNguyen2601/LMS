@@ -18,6 +18,8 @@ public static class EmailKinds
     public const string SessionUpcoming = "session.upcoming";
     public const string CertificateIssued = "certificate.issued";
     public const string CertificateRevoked = "certificate.revoked";
+    public const string CertificateExpiring = "certificate.expiring";
+    public const string CertificateManagerExpiring = "certificate.manager_expiring";
     public const string ExamGraded = "exam.graded";
     public const string PasswordReset = "account.password_reset";
 
@@ -46,6 +48,8 @@ public static class EmailKinds
         new(SessionUpcoming, "Đào tạo", "Lớp trực tuyến sắp diễn ra", [("LopHoc", "Tên lớp"), ("ThoiGian", "Giờ bắt đầu (HH:mm dd/MM/yyyy)")]),
         new(CertificateIssued, "Chứng chỉ & thi", "Nhận chứng chỉ mới", [("ChungChi", "Tên chứng chỉ"), ("MaChungChi", "Mã chứng chỉ")]),
         new(CertificateRevoked, "Chứng chỉ & thi", "Chứng chỉ bị thu hồi", [("ChungChi", "Tên chứng chỉ"), ("MaChungChi", "Mã chứng chỉ"), ("LyDo", "Lý do thu hồi")]),
+        new(CertificateExpiring, "Chứng chỉ & thi", "Chứng chỉ sắp hết hạn / đã hết hạn", [("ChungChi", "Tên chứng chỉ"), ("MaChungChi", "Mã chứng chỉ"), ("Han", "Ngày hết hạn (dd/MM/yyyy)")]),
+        new(CertificateManagerExpiring, "Chứng chỉ & thi", "Báo quản lý: chứng chỉ của nhân viên sắp hết hạn", [("NhanVien", "Họ tên nhân viên"), ("ChungChi", "Tên chứng chỉ"), ("Han", "Ngày hết hạn (dd/MM/yyyy)")]),
         new(ExamGraded, "Chứng chỉ & thi", "Bài thi tự luận đã chấm", [("BaiThi", "Tên đề thi"), ("KetQua", "Điểm và Đạt/Chưa đạt (trống nếu đề thi ẩn kết quả)")]),
         new(PasswordReset, "Tài khoản", "Đặt lại mật khẩu", [("Email", "Email đăng nhập"), ("ThoiHan", "Thời hạn của link (phút)")]),
     ];

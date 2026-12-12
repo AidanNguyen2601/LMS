@@ -8,6 +8,7 @@
     <div class="col-md-3"><select class="form-select" name="state">
         <option value="">Mọi trạng thái</option>
         <option value="valid" selected="@(Model.State == "valid")">Đang hiệu lực</option>
+        <option value="expiring" selected="@(Model.State == "expiring")">Hết hạn hoặc sắp hết hạn (60 ngày)</option>
         <option value="revoked" selected="@(Model.State == "revoked")">Đã thu hồi</option></select></div>
     <div class="col-md-3"><button class="btn btn-outline-primary w-100">Lọc</button></div>
 </form>
