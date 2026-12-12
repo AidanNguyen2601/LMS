@@ -61,6 +61,13 @@ public sealed class Exam : TenantEntity
     public DateTime? AvailableFrom { get; set; }
     public DateTime? AvailableTo { get; set; }
     public ExamStatus Status { get; set; } = ExamStatus.Draft;
+    /// <summary>Giám sát khi thi: ghi nhận rời tab/cửa sổ, thoát toàn màn hình, sao chép/dán; cảnh báo thí sinh. Học viên phải đồng ý trước khi thi.</summary>
+    public bool ProctorEnabled { get; set; }
+    public bool RequireFullscreen { get; set; }
+    /// <summary>Số lần vi phạm (rời tab/cửa sổ, thoát toàn màn hình) thì tự nộp bài. 0 = chỉ ghi nhận.</summary>
+    public int MaxViolations { get; set; }
+    /// <summary>Chụp ảnh camera định kỳ (cần học viên cấp quyền camera); ảnh lưu có thời hạn, chỉ giám khảo xem.</summary>
+    public bool CameraSnapshots { get; set; }
     public List<ExamQuestion> Questions { get; set; } = [];
     public List<ExamRandomRule> RandomRules { get; set; } = [];
 }
@@ -98,6 +105,10 @@ public sealed class ExamAttempt : TenantEntity
     public decimal MaxScore { get; set; }
     public decimal ScorePercent { get; set; }
     public bool Passed { get; set; }
+    /// <summary>Số lần vi phạm đã ghi nhận (rời tab/cửa sổ, thoát toàn màn hình).</summary>
+    public int ViolationCount { get; set; }
+    /// <summary>Lúc học viên đồng ý điều khoản giám sát.</summary>
+    public DateTime? ProctorConsentAt { get; set; }
     public List<AttemptQuestion> Questions { get; set; } = [];
 }
 
@@ -136,4 +147,27 @@ public sealed class Certificate : TenantEntity
     public string? RevokedReason { get; set; }
     /// <summary>Phân biệt chứng chỉ của các lần đào tạo lại (Completion/PathEnrollment).</summary>
     public Guid ReferenceId { get; set; }
+}
+
+public enum ProctorEventType { TabHidden = 1, WindowBlur = 2, FullscreenExit = 3, CopyPaste = 4, ContextMenu = 5, CameraDenied = 6 }
+
+/// <summary>Sự kiện giám sát của một lượt thi (ghi theo thời gian để giám khảo xem lại).</summary>
+[NotAudited]
+public sealed class AttemptEvent : TenantEntity
+{
+    public Guid AttemptId { get; set; }
+    public ProctorEventType Type { get; set; }
+    public DateTime At { get; set; }
+    /// <summary>Sự kiện này có được tính là vi phạm không.</summary>
+    public bool Counted { get; set; }
+}
+
+/// <summary>Ảnh chụp camera khi thi. Tự xoá sau thời hạn lưu (Exams:ProctorRetentionDays).</summary>
+[NotAudited]
+public sealed class AttemptSnapshot : TenantEntity
+{
+    public Guid AttemptId { get; set; }
+    public string FileKey { get; set; } = "";
+    public DateTime CapturedAt { get; set; }
+    public int SizeBytes { get; set; }
 }

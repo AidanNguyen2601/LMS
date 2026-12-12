@@ -177,3 +177,36 @@ public class PathCertificateReferenceTests
         Assert.NotEqual(PathCertificateHandler.CompletionReference(pe, t1), PathCertificateHandler.CompletionReference(Guid.NewGuid(), t1));
     }
 }
+
+public class ProctorRulesTests
+{
+    private static readonly DateTime T = new(2026, 12, 12, 8, 0, 0, DateTimeKind.Utc);
+
+    [Theory]
+    [InlineData(ProctorEventType.TabHidden, false, true)]
+    [InlineData(ProctorEventType.WindowBlur, false, true)]
+    [InlineData(ProctorEventType.FullscreenExit, false, false)]  // không yêu cầu toàn màn hình → chỉ ghi nhận
+    [InlineData(ProctorEventType.FullscreenExit, true, true)]
+    [InlineData(ProctorEventType.CopyPaste, true, false)]
+    [InlineData(ProctorEventType.ContextMenu, true, false)]
+    [InlineData(ProctorEventType.CameraDenied, true, false)]
+    public void IsViolationType_ByType(ProctorEventType type, bool requireFullscreen, bool expected) =>
+        Assert.Equal(expected, ProctorRules.IsViolationType(type, requireFullscreen));
+
+    [Fact]
+    public void Counts_DedupsLeaveEventsWithinWindow()
+    {
+        Assert.True(ProctorRules.Counts(ProctorEventType.TabHidden, false, T, null));
+        Assert.False(ProctorRules.Counts(ProctorEventType.WindowBlur, false, T.AddSeconds(1), T));   // cùng một lần chuyển tab
+        Assert.True(ProctorRules.Counts(ProctorEventType.TabHidden, false, T.AddSeconds(4), T));
+        Assert.True(ProctorRules.Counts(ProctorEventType.FullscreenExit, true, T.AddSeconds(1), T)); // thoát toàn màn hình không bị gộp
+    }
+
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(5, 0, false)]   // 0 = chỉ ghi nhận
+    [InlineData(2, 3, false)]
+    [InlineData(3, 3, true)]
+    [InlineData(4, 3, true)]
+    public void ShouldAutoSubmit(int violations, int max, bool expected) => Assert.Equal(expected, ProctorRules.ShouldAutoSubmit(violations, max));
+}

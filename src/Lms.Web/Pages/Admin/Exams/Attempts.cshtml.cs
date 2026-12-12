@@ -22,8 +22,8 @@ public sealed class AttemptsModel(ExamAdminService exams) : LmsPageModel
     public async Task<IActionResult> OnGetCsvAsync()
     {
         await OnGetAsync();
-        var bytes = Csv.Write(["Học viên", "Phòng ban", "Lần", "Bắt đầu", "Nộp", "Trạng thái", "Điểm %", "Đạt"],
-            Rows.Select(r => new object?[] { r.FullName, r.Department, r.AttemptNo, Time.ToLocal(r.StartedAt), Time.ToLocal(r.SubmittedAt), Labels.Of(r.Status), r.ScorePercent, r.Passed }));
+        var bytes = Csv.Write(["Học viên", "Phòng ban", "Lần", "Bắt đầu", "Nộp", "Trạng thái", "Điểm %", "Đạt", "Vi phạm giám sát"],
+            Rows.Select(r => new object?[] { r.FullName, r.Department, r.AttemptNo, Time.ToLocal(r.StartedAt), Time.ToLocal(r.SubmittedAt), Labels.Of(r.Status), r.ScorePercent, r.Passed, r.ViolationCount }));
         return File(bytes, "text/csv", $"ket-qua-thi-{DateTime.UtcNow:yyyyMMdd}.csv");
     }
 }

@@ -24,6 +24,7 @@ public sealed class EditModel(ExamAdminService exams, QuestionBankService banks)
                 Title = e.Title, Description = e.Description, TimeLimitMinutes = e.TimeLimitMinutes, PassScorePercent = e.PassScorePercent, MaxAttempts = e.MaxAttempts,
                 ShuffleQuestions = e.ShuffleQuestions, ShuffleOptions = e.ShuffleOptions, PartialCredit = e.PartialCredit, ResultVisibility = e.ResultVisibility,
                 ShowCorrectAnswers = e.ShowCorrectAnswers, AvailableFrom = e.AvailableFrom, AvailableTo = e.AvailableTo,
+                ProctorEnabled = e.ProctorEnabled, RequireFullscreen = e.RequireFullscreen, MaxViolations = e.MaxViolations, CameraSnapshots = e.CameraSnapshots,
             };
     }
 

@@ -50,4 +50,95 @@
             if (left === 0) { clearInterval(iv); submitting = true; form.submit(); }
         }, 500);
     }
+
+    // ---------- Giám sát khi thi (chỉ chạy khi đề bật giám sát) ----------
+    // Chỉ là biện pháp răn đe và ghi bằng chứng; máy chủ quyết định đếm vi phạm và tự nộp bài.
+    if (form.dataset.proctor === '1') {
+        const needFullscreen = form.dataset.fullscreen === '1';
+        const needCamera = form.dataset.camera === '1';
+        const maxViolations = parseInt(form.dataset.maxViolations || '0', 10);
+        let violations = parseInt(form.dataset.violations || '0', 10);
+        const gate = document.getElementById('proctorGate');
+        const gateBtn = document.getElementById('gateBtn');
+        const gateMsg = document.getElementById('gateMsg');
+        const warn = document.getElementById('proctorWarn');
+        const video = document.getElementById('camPreview');
+        let started = false, stream = null;
+
+        const report = async type => {
+            if (submitting) return;
+            try {
+                const r = await lms.api('POST', `/api/v1/attempts/${attemptId}/events`, { type });
+                if (r && typeof r.violations === 'number') { violations = r.violations; showViolations(); }
+                if (r && r.autoSubmitted) { submitting = true; location.href = `/Learn/ExamResult?id=${attemptId}`; }
+            } catch (e) { /* mất mạng tạm thời: bỏ qua, không làm gián đoạn bài thi */ }
+        };
+        function showViolations() {
+            if (violations <= 0) return;
+            warn.hidden = false;
+            warn.textContent = maxViolations > 0
+                ? `Cảnh báo: bạn đã rời khỏi bài thi ${violations}/${maxViolations} lần. Đủ ${maxViolations} lần bài thi sẽ tự nộp.`
+                : `Cảnh báo: hệ thống đã ghi nhận ${violations} lần bạn rời khỏi bài thi.`;
+        }
+        showViolations();
+
+        // Rời tab / cửa sổ (chuyển tab thường bắn cả hai sự kiện; máy chủ gộp trong 3 giây)
+        document.addEventListener('visibilitychange', () => { if (started && document.visibilityState === 'hidden') report(1); });
+        window.addEventListener('blur', () => { if (started && document.visibilityState === 'visible') report(2); });
+
+        // Sao chép / dán / chuột phải: chặn và ghi nhận (giới hạn tần suất)
+        let lastInfo = 0;
+        const info = type => { if (Date.now() - lastInfo > 5000) { lastInfo = Date.now(); report(type); } };
+        ['copy', 'cut', 'paste'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); info(4); }));
+        document.addEventListener('contextmenu', e => { e.preventDefault(); info(5); });
+
+        // Toàn màn hình
+        const inFullscreen = () => !!document.fullscreenElement;
+        if (needFullscreen) document.addEventListener('fullscreenchange', () => {
+            if (started && !inFullscreen()) { report(3); openGate('Bạn đã thoát chế độ toàn màn hình. Bấm nút để quay lại làm bài.'); }
+        });
+
+        // Camera + ảnh chụp định kỳ
+        const canvas = document.createElement('canvas');
+        canvas.width = 320; canvas.height = 240;
+        async function snapshot() {
+            if (!stream || submitting || video.readyState < 2) return;
+            canvas.getContext('2d').drawImage(video, 0, 0, 320, 240);
+            canvas.toBlob(async blob => {
+                if (!blob) return;
+                try {
+                    await fetch(`/api/v1/attempts/${attemptId}/snapshot`, { method: 'POST', credentials: 'same-origin',
+                        headers: { 'Content-Type': 'image/jpeg', 'X-CSRF-TOKEN': lms.csrf() }, body: blob });
+                } catch (e) { /* bỏ qua */ }
+            }, 'image/jpeg', 0.6);
+        }
+        async function startCamera() {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 }, audio: false });
+            video.srcObject = stream; video.hidden = false;
+            stream.getVideoTracks()[0].addEventListener('ended', () => { stream = null; report(6); openGate('Camera đã bị tắt. Bật lại camera để tiếp tục làm bài.'); });
+            setInterval(snapshot, parseInt(form.dataset.snapshotInterval || '60', 10) * 1000);
+            setTimeout(snapshot, 4000);
+        }
+
+        function openGate(message) { started = false; if (message) gateMsg.textContent = message; gate.hidden = false; document.body.classList.add('lms-proctor-locked'); }
+        function closeGate() { gate.hidden = true; document.body.classList.remove('lms-proctor-locked'); started = true; }
+
+        gateBtn.addEventListener('click', async () => {
+            try {
+                if (needFullscreen && !inFullscreen()) await document.documentElement.requestFullscreen();
+                if (needCamera && !stream) {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
+                    await startCamera();
+                }
+                closeGate();
+            } catch (e) {
+                if (needCamera && !stream) report(6);
+                gateMsg.textContent = needCamera && !stream
+                    ? 'Bài thi yêu cầu camera. Hãy cho phép trình duyệt dùng camera (biểu tượng ổ khoá cạnh thanh địa chỉ) rồi bấm lại.'
+                    : 'Không vào được chế độ toàn màn hình. Hãy thử lại.';
+            }
+        });
+        // Phải có thao tác bấm của người dùng mới vào được toàn màn hình/camera → luôn mở cổng khi tải trang
+        openGate();
+    }
 })();

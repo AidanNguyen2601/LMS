@@ -28,11 +28,11 @@ public sealed class ExamModel(AttemptService attempts) : LmsPageModel
         return Page();
     }
 
-    public async Task<IActionResult> OnPostStartAsync(Guid id)
+    public async Task<IActionResult> OnPostStartAsync(Guid id, bool consent)
     {
         try
         {
-            var a = await attempts.StartAsync(UserId, id, Ct);
+            var a = await attempts.StartAsync(UserId, id, consent, Ct);
             return RedirectToPage(new { attemptId = a.Id, courseId = CourseId });
         }
         catch (AppException ex)

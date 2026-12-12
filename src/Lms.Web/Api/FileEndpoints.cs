@@ -65,6 +65,16 @@ public static class FileEndpoints
             return file is null ? Results.NotFound() : Results.File(file, ContentType(file), enableRangeProcessing: true);
         });
 
+        // Ảnh camera khi thi: chỉ người quản lý đề thi/giám khảo xem, không cache
+        files.MapGet("/files/proctor/{snapshotId:guid}", async (Guid snapshotId, ICurrentUser user, ProctoringService proctoring, HttpContext http, CancellationToken ct) =>
+        {
+            if (!user.HasPermission(Permissions.AssessmentsManage)) return Results.Forbid();
+            var path = await proctoring.SnapshotPathAsync(snapshotId, ct);
+            if (path is null) return Results.NotFound();
+            http.Response.Headers.CacheControl = "private, no-store";
+            return Results.File(path, "image/jpeg");
+        });
+
         files.MapGet("/certificates/{id:guid}/pdf", async (Guid id, ICurrentUser user, CertificateService certs, CancellationToken ct) =>
         {
             var cert = await certs.GetAsync(id, user.RequireUserId(), user.HasPermission(Permissions.ReportsView) || user.HasPermission(Permissions.TrainingManage), ct);

@@ -5,7 +5,19 @@
 @if (Model.Take is { } t)
 {
     <form method="post" asp-page-handler="Submit" asp-route-attemptId="@t.Attempt.Id" asp-route-courseId="@Model.CourseId" id="examForm"
-          data-attempt="@t.Attempt.Id" data-remaining="@(t.RemainingSeconds?.ToString() ?? "")">
+          data-attempt="@t.Attempt.Id" data-remaining="@(t.RemainingSeconds?.ToString() ?? "")"
+          data-proctor="@(t.Proctor.Enabled ? "1" : "")" data-fullscreen="@(t.Proctor.RequireFullscreen ? "1" : "")" data-camera="@(t.Proctor.Camera ? "1" : "")"
+          data-max-violations="@t.Proctor.MaxViolations" data-violations="@t.Proctor.Violations" data-snapshot-interval="@Lms.Modules.Assessment.Application.ProctorRules.SnapshotIntervalSeconds">
+        @if (t.Proctor.Enabled)
+        {
+            <div id="proctorGate" class="lms-proctor-gate" hidden><div class="card shadow"><div class="card-body text-center p-4">
+                <i class="bi bi-shield-lock fs-1 text-primary"></i><h2 class="h5 mt-2">Bài thi có giám sát</h2>
+                <p class="small text-muted mb-3" id="gateMsg">Bấm nút bên dưới để bắt đầu@(t.Proctor.RequireFullscreen ? " (chế độ toàn màn hình)" : "")@(t.Proctor.Camera ? " và cấp quyền camera" : "").</p>
+                <button type="button" class="btn btn-primary" id="gateBtn">Vào làm bài</button>
+            </div></div></div>
+            <div id="proctorWarn" class="alert alert-warning lms-proctor-warn" role="alert" hidden></div>
+            <video id="camPreview" class="lms-cam-preview" autoplay muted playsinline hidden></video>
+        }
         <div class="lms-exam-bar">
             <div class="fw-semibold text-truncate">@t.ExamTitle</div>
             <div class="ms-auto d-flex align-items-center gap-3">
@@ -67,6 +79,20 @@ else if (Model.Info is { } i)
             @if (i.CanStart)
             {
                 <form method="post" asp-page-handler="Start" asp-route-id="@i.Exam.Id" asp-route-courseId="@Model.CourseId">
+                    @if (i.Exam.ProctorEnabled && i.InProgressAttemptId is null)
+                    {
+                        <div class="alert alert-warning small">
+                            <div class="fw-semibold mb-1"><i class="bi bi-shield-lock me-1"></i>Bài thi có giám sát</div>
+                            <ul class="mb-2 ps-3">
+                                <li>Hệ thống ghi nhận khi bạn chuyển tab, rời cửa sổ@(i.Exam.RequireFullscreen ? ", thoát toàn màn hình" : ""), sao chép/dán; các thao tác sao chép, dán, chuột phải bị chặn.</li>
+                                @if (i.Exam.RequireFullscreen) { <li>Bài thi chạy ở chế độ toàn màn hình.</li> }
+                                @if (i.Exam.MaxViolations > 0) { <li>Vi phạm <strong>@i.Exam.MaxViolations</strong> lần, bài thi sẽ tự nộp.</li> }
+                                @if (i.Exam.CameraSnapshots) { <li>Camera chụp ảnh khoảng mỗi phút để giám khảo kiểm tra; ảnh chỉ giám khảo xem và tự xoá sau 90 ngày. Bạn cần cấp quyền camera.</li> }
+                                <li>Làm bài trên máy tính (trình duyệt web), không làm qua ứng dụng di động.</li>
+                            </ul>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" name="consent" value="true" id="consent" required /><label class="form-check-label" for="consent">Tôi đã đọc và đồng ý với các điều khoản giám sát trên.</label></div>
+                        </div>
+                    }
                     <button class="btn btn-primary btn-lg w-100">@(i.InProgressAttemptId is null ? "Bắt đầu làm bài" : "Tiếp tục bài đang làm")</button>
                 </form>
                 @if (i.Exam.TimeLimitMinutes is not null) { <p class="small text-muted mt-2 mb-0">Đồng hồ bắt đầu chạy khi bấm nút. Hết giờ hệ thống tự nộp bài.</p> }

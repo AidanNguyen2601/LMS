@@ -477,3 +477,77 @@ public class EvaluationTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class ProctoringTests(LmsFixture f)
+{
+    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0];
+
+    [Fact]
+    public async Task Proctoring_Consent_Events_AutoSubmit_Snapshots_Purge()
+    {
+        var user = await f.DemoUserAsync("dung@demo.vn");
+        Guid examId, attemptId;
+        await using (var s = f.Scope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            var exam = await db.Set<Exam>().FirstAsync(e => e.Title == "Kiểm tra An toàn thông tin");
+            exam.ProctorEnabled = true; exam.RequireFullscreen = true; exam.MaxViolations = 2; exam.CameraSnapshots = true; exam.MaxAttempts = 0;
+            await db.SaveChangesAsync();
+            examId = exam.Id;
+            var attempts = s.ServiceProvider.GetRequiredService<AttemptService>();
+            await Assert.ThrowsAsync<ValidationException>(() => attempts.StartAsync(user.Id, examId, proctorConsent: false)); // chưa đồng ý
+            attemptId = (await attempts.StartAsync(user.Id, examId, proctorConsent: true)).Id;
+            Assert.NotNull((await db.Set<ExamAttempt>().AsNoTracking().SingleAsync(a => a.Id == attemptId)).ProctorConsentAt);
+        }
+
+        await using (var s = f.Scope())
+        {
+            var p = s.ServiceProvider.GetRequiredService<ProctoringService>();
+            Assert.Equal(1, (await p.RecordEventAsync(user.Id, attemptId, ProctorEventType.TabHidden)).Violations);
+            Assert.Equal(1, (await p.RecordEventAsync(user.Id, attemptId, ProctorEventType.WindowBlur)).Violations);   // gộp với lần chuyển tab ngay trước
+            Assert.Equal(1, (await p.RecordEventAsync(user.Id, attemptId, ProctorEventType.CopyPaste)).Violations);     // chỉ ghi nhận
+            await Assert.ThrowsAsync<ForbiddenException>(() => p.RecordEventAsync(Guid.NewGuid(), attemptId, ProctorEventType.TabHidden));
+
+            await Assert.ThrowsAsync<ValidationException>(() => p.AddSnapshotAsync(user.Id, attemptId, new MemoryStream("<svg/>"u8.ToArray()), 6)); // không phải JPEG
+            Assert.True(await p.AddSnapshotAsync(user.Id, attemptId, new MemoryStream(Jpeg), Jpeg.Length));
+            Assert.False(await p.AddSnapshotAsync(user.Id, attemptId, new MemoryStream(Jpeg), Jpeg.Length));            // gửi quá dày
+
+            var last = await p.RecordEventAsync(user.Id, attemptId, ProctorEventType.FullscreenExit);                   // vi phạm thứ 2 → tự nộp
+            Assert.Equal(2, last.Violations);
+            Assert.True(last.AutoSubmitted);
+        }
+
+        await using (var s = f.Scope())
+        {
+            var p = s.ServiceProvider.GetRequiredService<ProctoringService>();
+            var report = await p.ReportAsync(attemptId);
+            Assert.NotEqual(AttemptStatus.InProgress, report.Attempt.Status);
+            Assert.Equal(2, report.Attempt.ViolationCount);
+            Assert.Equal(4, report.Events.Count);
+            Assert.Equal(2, report.Events.Count(e => e.Counted));
+            var snap = Assert.Single(report.Snapshots);
+            Assert.NotNull(await p.SnapshotPathAsync(snap.Id));
+
+            // Sau khi nộp: sự kiện muộn không đổi số vi phạm; ảnh bị từ chối
+            Assert.Equal(2, (await p.RecordEventAsync(user.Id, attemptId, ProctorEventType.TabHidden)).Violations);
+            await Assert.ThrowsAsync<ValidationException>(() => p.AddSnapshotAsync(user.Id, attemptId, new MemoryStream(Jpeg), Jpeg.Length));
+
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            (await db.Set<AttemptSnapshot>().SingleAsync(x => x.Id == snap.Id)).CapturedAt = DateTime.UtcNow.AddDays(-91);
+            await db.SaveChangesAsync();
+            Assert.Equal(1, await p.PurgeOldSnapshotsAsync(90));
+            Assert.Null(await p.SnapshotPathAsync(snap.Id));
+            Assert.Equal(0, await p.PurgeOldSnapshotsAsync(90));
+        }
+
+        await using (var s = f.Scope())
+        {
+            // Trả đề thi về như cũ cho các test khác
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            var exam = await db.Set<Exam>().FirstAsync(e => e.Id == examId);
+            exam.ProctorEnabled = false; exam.RequireFullscreen = false; exam.MaxViolations = 0; exam.CameraSnapshots = false; exam.MaxAttempts = 3;
+            await db.SaveChangesAsync();
+        }
+    }
+}

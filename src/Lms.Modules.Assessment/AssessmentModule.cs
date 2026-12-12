@@ -13,6 +13,7 @@ public static class AssessmentModule
         services.AddScoped<QuestionBankService>();
         services.AddScoped<ExamAdminService>();
         services.AddScoped<AttemptService>();
+        services.AddScoped<ProctoringService>();
         services.AddScoped<KnowledgeStatsService>();
         services.AddScoped<CertificateService>();
         services.AddScoped<IEventHandler<CourseCompleted>, CourseCertificateHandler>();

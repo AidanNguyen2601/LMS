@@ -1,0 +1,41 @@
+@page "{id:guid}"
+@model ProctoringModel
+@inject TenantTime Time
+@using Lms.Modules.Assessment.Application
+@{
+    var r = Model.R; var a = r.Attempt; var e = r.Exam;
+    ViewData["Title"] = "Giám sát: " + r.UserName;
+    var counted = r.Events.Count(x => x.Counted);
+}
+<div class="small text-muted mb-1"><a asp-page="Index">Đề thi</a> / <a asp-page="Attempts" asp-route-id="@e.Id">@e.Title</a></div>
+<div class="lms-page-header"><div><h1>Giám sát lượt thi</h1><p class="text-muted mb-0">@r.UserName · lần @a.AttemptNo · bắt đầu @Time.Format(a.StartedAt) @(a.SubmittedAt is { } s ? "· nộp " + Time.Format(s) : "· đang làm")</p></div></div>
+@if (!e.ProctorEnabled) { <div class="alert alert-info small">Đề thi này không bật giám sát.</div> }
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="lms-stat @(a.ViolationCount > 0 ? "danger" : "success")"><i class="bi bi-exclamation-triangle"></i><div><div class="lms-stat-value">@a.ViolationCount@(e.MaxViolations > 0 ? " / " + e.MaxViolations : "")</div><div class="lms-stat-label">Lần vi phạm</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat"><i class="bi bi-activity"></i><div><div class="lms-stat-value">@r.Events.Count</div><div class="lms-stat-label">Sự kiện ghi nhận</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat"><i class="bi bi-camera"></i><div><div class="lms-stat-value">@r.Snapshots.Count</div><div class="lms-stat-label">Ảnh camera</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat"><i class="bi bi-patch-check"></i><div><div class="lms-stat-value fs-6">@(a.ProctorConsentAt is { } c ? Time.Format(c) : "—")</div><div class="lms-stat-label">Học viên đồng ý giám sát</div></div></div></div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-5"><div class="card"><div class="card-header">Dòng thời gian sự kiện</div>
+        <ul class="list-group list-group-flush">
+        @foreach (var ev in r.Events)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span><span class="text-muted small me-2">@Time.ToLocal(ev.At).ToString("HH:mm:ss")</span>@ProctorRules.Label(ev.Type)</span>
+                @if (ev.Counted) { <span class="badge text-bg-danger">vi phạm</span> } else { <span class="badge text-bg-light border">ghi nhận</span> }
+            </li>
+        }
+        @if (r.Events.Count == 0) { <li class="list-group-item text-muted small">Không có sự kiện nào.</li> }
+        </ul></div></div>
+    <div class="col-lg-7"><div class="card"><div class="card-header">Ảnh camera (@r.Snapshots.Count)</div><div class="card-body">
+        @if (r.Snapshots.Count == 0) { <p class="text-muted small mb-0">Không có ảnh (đề thi không bật camera, hoặc ảnh đã quá thời hạn lưu).</p> }
+        <div class="row g-2">
+        @foreach (var sn in r.Snapshots)
+        {
+            <div class="col-4 col-md-3"><a href="/files/proctor/@sn.Id" target="_blank"><img class="img-fluid rounded border" loading="lazy" src="/files/proctor/@sn.Id" alt="Ảnh lúc @Time.ToLocal(sn.CapturedAt).ToString("HH:mm:ss")" /></a>
+                <div class="small text-muted text-center">@Time.ToLocal(sn.CapturedAt).ToString("HH:mm:ss")</div></div>
+        }
+        </div>
+    </div></div></div>
+</div>

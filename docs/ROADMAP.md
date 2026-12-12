@@ -21,7 +21,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Đề cố định + ngẫu nhiên, đảo câu/đáp án, thời gian, lượt, khung giờ | ✅ | |
 | Tự lưu, tự nộp hết giờ (client + server), chấm tự động, chấm tự luận | ✅ | Thông báo + email khi chấm xong tự luận |
 | Chứng chỉ PDF tiếng Việt, tra cứu công khai, thu hồi/khôi phục, mã QR | ✅ | Màn hình *Chứng chỉ đã cấp*; PDF chứng chỉ thu hồi có dấu "ĐÃ THU HỒI" |
-| Chống gian lận nâng cao (khoá tab, camera) | ⬜ | |
+| Chống gian lận khi thi: ghi nhận rời tab/cửa sổ, thoát toàn màn hình, sao chép/dán; tự nộp khi vượt số lần vi phạm; ảnh camera định kỳ; nhật ký cho giám khảo | ✅ | Chỉ răn đe + bằng chứng (không ngăn tuyệt đối); chưa thử trên trình duyệt thật cho toàn màn hình/camera; nhận diện khuôn mặt ⬜ |
 
 ## Quản lý đào tạo doanh nghiệp
 | Tính năng | Trạng thái | Ghi chú |

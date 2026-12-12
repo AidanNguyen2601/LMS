@@ -17,6 +17,7 @@ using Microsoft.Extensions.Options;
 namespace Lms.Web.Api;
 
 /// <summary>Code: mã 6 số (hoặc mã dự phòng) khi tài khoản bật xác thực 2 lớp; không bật thì bỏ trống.</summary>
+public sealed record ProctorEventRequest(int Type);
 public sealed record TokenRequest(string Tenant, string Email, string Password, string? Code = null);
 public sealed record RefreshRequest(string RefreshToken);
 public sealed record VideoProgressRequest(int Position, int Duration, int Watched);
@@ -162,7 +163,8 @@ public static class ApiEndpoints
         });
         me.MapPost("/exams/{id:guid}/attempts", async (Guid id, ICurrentUser u, AttemptService s, CancellationToken ct) =>
         {
-            var a = await s.StartAsync(u.RequireUserId(), id, ct);
+            // Đề có giám sát chỉ làm được trên web (cần theo dõi tab/camera): API không truyền proctorConsent
+            var a = await s.StartAsync(u.RequireUserId(), id, proctorConsent: false, ct: ct);
             return Results.Ok(new { a.Id, a.DeadlineAt });
         });
         me.MapGet("/attempts/{id:guid}", async (Guid id, ICurrentUser u, AttemptService s, CancellationToken ct) =>
@@ -175,6 +177,15 @@ public static class ApiEndpoints
             await s.SaveAnswerAsync(u.RequireUserId(), id, questionId, r.Selected ?? [], r.Text, ct);
             return Results.NoContent();
         });
+        // Giám sát khi thi: ghi nhận sự kiện (máy chủ đếm vi phạm, tự nộp khi vượt giới hạn) và nhận ảnh camera JPEG
+        me.MapPost("/attempts/{id:guid}/events", async (Guid id, ProctorEventRequest r, ICurrentUser u, ProctoringService s, CancellationToken ct) =>
+        {
+            if (!Enum.IsDefined(typeof(Lms.Modules.Assessment.Domain.ProctorEventType), r.Type)) return Results.BadRequest();
+            var st = await s.RecordEventAsync(u.RequireUserId(), id, (Lms.Modules.Assessment.Domain.ProctorEventType)r.Type, ct);
+            return Results.Ok(new { violations = st.Violations, max = st.MaxViolations, autoSubmitted = st.AutoSubmitted });
+        });
+        me.MapPost("/attempts/{id:guid}/snapshot", async (Guid id, HttpRequest req, ICurrentUser u, ProctoringService s, CancellationToken ct) =>
+            Results.Ok(new { saved = await s.AddSnapshotAsync(u.RequireUserId(), id, req.Body, req.ContentLength ?? 0, ct) }));
         me.MapPost("/attempts/{id:guid}/submit", async (Guid id, ICurrentUser u, AttemptService s, CancellationToken ct) =>
         {
             var a = await s.SubmitAsync(u.RequireUserId(), id, ct);

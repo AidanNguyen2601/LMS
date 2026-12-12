@@ -34,6 +34,14 @@
                 <div class="form-check"><input class="form-check-input" asp-for="Input.PartialCredit" /><label class="form-check-label" asp-for="Input.PartialCredit">Cho điểm từng phần câu nhiều đáp án</label></div>
                 <div class="form-check"><input class="form-check-input" asp-for="Input.ShowCorrectAnswers" /><label class="form-check-label" asp-for="Input.ShowCorrectAnswers">Cho xem đáp án đúng sau khi thi</label></div>
             </div>
+            <div class="col-12"><div class="card bg-light border"><div class="card-body">
+                <div class="form-check form-switch mb-2"><input class="form-check-input" asp-for="Input.ProctorEnabled" id="proctor" /><label class="form-check-label fw-semibold" asp-for="Input.ProctorEnabled">Giám sát khi thi (chống gian lận)</label></div>
+                <div id="proctorOpts" class="ps-4 vstack gap-2">
+                    <div class="form-check"><input class="form-check-input" asp-for="Input.RequireFullscreen" /><label class="form-check-label" asp-for="Input.RequireFullscreen">Bắt buộc toàn màn hình (thoát ra tính là vi phạm)</label></div>
+                    <div class="form-check"><input class="form-check-input" asp-for="Input.CameraSnapshots" /><label class="form-check-label" asp-for="Input.CameraSnapshots">Chụp ảnh camera mỗi 60 giây (học viên phải cấp quyền camera; ảnh tự xoá sau 90 ngày, chỉ giám khảo xem)</label></div>
+                    <div class="d-flex align-items-center gap-2"><label class="form-label mb-0" asp-for="Input.MaxViolations">Tự nộp bài sau</label><input class="form-control form-control-sm" style="width:80px" type="number" min="0" max="50" asp-for="Input.MaxViolations" /><span class="small text-muted">lần vi phạm (0 = chỉ ghi nhận, không tự nộp)</span></div>
+                    <div class="form-text">Ghi nhận: chuyển tab/rời cửa sổ, thoát toàn màn hình, sao chép/dán, chuột phải; chặn sao chép/dán/chuột phải trong bài. Học viên phải đồng ý điều khoản trước khi thi và chỉ làm được trên trình duyệt web (không làm qua app mobile). Đây là biện pháp răn đe và làm bằng chứng, không ngăn tuyệt đối được gian lận.</div>
+                </div></div></div></div>
             <div class="col-12"><button class="btn btn-primary">Lưu cấu hình</button></div>
         </form>
     </div></div></div>

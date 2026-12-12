@@ -58,6 +58,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - Ngân hàng câu hỏi: một đáp án, nhiều đáp án, đúng/sai, điền khuyết, tự luận; độ khó; nhập từ CSV
 - Đề thi: câu cố định + **lấy ngẫu nhiên** theo ngân hàng/độ khó, đảo câu/đáp án, giới hạn thời gian & số lượt, khung giờ mở/đóng, điểm đạt, điểm từng phần
 - Làm bài: tự lưu từng câu, đồng hồ, **tự nộp khi hết giờ** (cả phía server), chấm tự động, **chấm tự luận** bởi giảng viên
+- **Giám sát khi thi** (bật theo từng đề): ghi nhận chuyển tab/rời cửa sổ, thoát toàn màn hình, sao chép/dán; chặn sao chép/dán/chuột phải; **tự nộp** khi vượt số lần vi phạm; **chụp ảnh camera** mỗi 60 giây. Học viên phải đồng ý trước khi thi; ảnh tự xoá sau 90 ngày (`PROCTOR_RETENTION_DAYS`); giám khảo xem nhật ký + ảnh ở *Đề thi → Kết quả thi → biểu tượng khiên*. Đề giám sát chỉ làm được trên trình duyệt web
 - **Chứng chỉ PDF** tiếng Việt (có hạn hiệu lực), **mã QR** + mã tra cứu công khai tại `/Verify`; màn hình *Chứng chỉ đã cấp* để **thu hồi/khôi phục** (có lý do, báo người nhận)
 - Học viên nhận thông báo + email khi bài tự luận được chấm xong
 
@@ -134,6 +135,7 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 11. `admin@demo.vn` → *Cấu hình* (tải logo) · *Mẫu email* (sửa + gửi thử) · *Chứng chỉ đã cấp* (thu hồi → mở `/Verify`) · *Tuân thủ theo kỳ* → Xuất Excel/PDF.
 12. `hr@demo.vn` → *Kế hoạch & ngân sách* → lập kế hoạch, thêm hạng mục (gắn đợt giao), *Gửi duyệt* → `admin@demo.vn` duyệt → `hr` ghi chi phí → xem biểu đồ theo quý, xuất PDF.
 13. `admin@demo.vn` → *Đánh giá sau đào tạo* → *Tạo mẫu phiếu chuẩn* → mở một khoá học → chọn phiếu cấp 1/cấp 3 → học viên hoàn thành khoá sẽ thấy *Đánh giá khoá học* (trang khoá học, *Phiếu đánh giá*) → xem báo cáo 4 cấp.
+14. `admin@demo.vn` → *Đề thi* → sửa đề → bật *Giám sát khi thi* (toàn màn hình, camera, tự nộp sau 2 lần) → học viên vào thi: tick đồng ý, bấm *Vào làm bài* (cấp quyền camera) → thử chuyển tab → xem *Kết quả thi → biểu tượng khiên*.
 
 ## 7. Đưa lên Internet (HTTPS)
 

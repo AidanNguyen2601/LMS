@@ -22,10 +22,14 @@ public sealed class ExamInput
     public bool ShowCorrectAnswers { get; set; } = true;
     public DateTime? AvailableFrom { get; set; }
     public DateTime? AvailableTo { get; set; }
+    public bool ProctorEnabled { get; set; }
+    public bool RequireFullscreen { get; set; }
+    public int MaxViolations { get; set; }
+    public bool CameraSnapshots { get; set; }
 }
 
 public sealed record AttemptRow(Guid Id, Guid UserId, string FullName, string? Department, int AttemptNo, DateTime StartedAt, DateTime? SubmittedAt,
-    AttemptStatus Status, decimal ScorePercent, bool Passed);
+    AttemptStatus Status, decimal ScorePercent, bool Passed, int ViolationCount = 0);
 
 public sealed class ExamAdminService(DbContext db, UserDirectory directory)
 {
@@ -53,6 +57,7 @@ public sealed class ExamAdminService(DbContext db, UserDirectory directory)
             .Require(input.PassScorePercent is >= 0 and <= 100, nameof(input.PassScorePercent), "Điểm đạt từ 0 đến 100%.")
             .Require(input.TimeLimitMinutes is null or > 0, nameof(input.TimeLimitMinutes), "Thời gian làm bài phải > 0 phút.")
             .Require(input.MaxAttempts >= 0, nameof(input.MaxAttempts), "Số lượt thi không hợp lệ.")
+            .Require(input.MaxViolations is >= 0 and <= 50, nameof(input.MaxViolations), "Số lần vi phạm tối đa từ 0 đến 50.")
             .Require(input.AvailableFrom is null || input.AvailableTo is null || input.AvailableFrom < input.AvailableTo, nameof(input.AvailableTo), "Thời gian đóng phải sau thời gian mở.")
             .ThrowIfInvalid();
         var exam = id is { } e ? await GetAsync(e, ct) : new Exam();
@@ -60,6 +65,8 @@ public sealed class ExamAdminService(DbContext db, UserDirectory directory)
         exam.PassScorePercent = input.PassScorePercent; exam.MaxAttempts = input.MaxAttempts; exam.ShuffleQuestions = input.ShuffleQuestions;
         exam.ShuffleOptions = input.ShuffleOptions; exam.PartialCredit = input.PartialCredit; exam.ResultVisibility = input.ResultVisibility;
         exam.ShowCorrectAnswers = input.ShowCorrectAnswers; exam.AvailableFrom = input.AvailableFrom; exam.AvailableTo = input.AvailableTo;
+        exam.ProctorEnabled = input.ProctorEnabled; exam.RequireFullscreen = input.ProctorEnabled && input.RequireFullscreen;
+        exam.MaxViolations = input.ProctorEnabled ? input.MaxViolations : 0; exam.CameraSnapshots = input.ProctorEnabled && input.CameraSnapshots;
         if (id is null) db.Add(exam);
         await db.SaveChangesAsync(ct);
         return exam;
@@ -114,6 +121,6 @@ public sealed class ExamAdminService(DbContext db, UserDirectory directory)
         var attempts = await db.Set<ExamAttempt>().AsNoTracking().Where(a => a.ExamId == examId).OrderByDescending(a => a.StartedAt).Take(1000).ToListAsync(ct);
         var users = (await directory.GetManyAsync(attempts.Select(a => a.UserId), ct)).ToDictionary(u => u.Id);
         return attempts.Select(a => new AttemptRow(a.Id, a.UserId, users.GetValueOrDefault(a.UserId)?.FullName ?? "?", users.GetValueOrDefault(a.UserId)?.DepartmentName,
-            a.AttemptNo, a.StartedAt, a.SubmittedAt, a.Status, a.ScorePercent, a.Passed)).ToList();
+            a.AttemptNo, a.StartedAt, a.SubmittedAt, a.Status, a.ScorePercent, a.Passed, a.ViolationCount)).ToList();
     }
 }

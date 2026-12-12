@@ -12,7 +12,9 @@ public sealed record ExamInfo(Exam Exam, int QuestionCount, int AttemptsUsed, de
 public sealed record TakeOption(Guid Id, string Text);
 public sealed record TakeQuestion(Guid AttemptQuestionId, int Number, QuestionType Type, string Text, decimal Points, IReadOnlyList<TakeOption> Options,
     IReadOnlySet<Guid> Selected, string? TextAnswer);
-public sealed record TakeView(ExamAttempt Attempt, string ExamTitle, int? RemainingSeconds, IReadOnlyList<TakeQuestion> Questions);
+/// <summary>Cấu hình giám sát gửi cho trình làm bài (JS đọc từ data-attribute).</summary>
+public sealed record TakeProctor(bool Enabled, bool RequireFullscreen, bool Camera, int MaxViolations, int Violations);
+public sealed record TakeView(ExamAttempt Attempt, string ExamTitle, int? RemainingSeconds, IReadOnlyList<TakeQuestion> Questions, TakeProctor Proctor);
 public sealed record ResultQuestion(int Number, string Text, QuestionType Type, decimal Points, decimal? Awarded, bool? IsCorrect,
     IReadOnlyList<(string Text, bool Selected, bool Correct)> Options, string? TextAnswer, string? Explanation, string? GraderComment);
 public sealed record ResultView(ExamAttempt Attempt, Exam Exam, bool ShowScore, bool ShowDetails, IReadOnlyList<ResultQuestion> Questions);
@@ -44,7 +46,8 @@ public sealed class AttemptService(DbContext db, IClock clock, IEventBus events,
             reason, inProgress?.Id, attempts);
     }
 
-    public async Task<ExamAttempt> StartAsync(Guid userId, Guid examId, CancellationToken ct = default)
+    /// <summary>proctorConsent: học viên đã đồng ý điều khoản giám sát — bắt buộc khi đề thi bật giám sát (làm bài qua trình duyệt web).</summary>
+    public async Task<ExamAttempt> StartAsync(Guid userId, Guid examId, bool proctorConsent = false, CancellationToken ct = default)
     {
         var info = await GetInfoAsync(userId, examId, ct);
         if (info.InProgressAttemptId is { } existing)
@@ -58,6 +61,8 @@ public sealed class AttemptService(DbContext db, IClock clock, IEventBus events,
 
         var exam = await db.Set<Exam>().Include(e => e.Questions).ThenInclude(q => q.Question).ThenInclude(q => q!.Options).Include(e => e.RandomRules)
             .FirstAsync(e => e.Id == examId, ct);
+        if (exam.ProctorEnabled && !proctorConsent)
+            throw new ValidationException("Bài thi có giám sát: bạn cần đồng ý điều khoản giám sát và làm bài trên trình duyệt web.");
         var rng = new Random();
         var fixedQ = exam.Questions.Where(q => q.Question is { IsActive: true }).OrderBy(q => q.SortOrder)
             .Select(q => new PickedQuestion(q.QuestionId, q.PointsOverride ?? q.Question!.Points)).ToList();
@@ -77,6 +82,7 @@ public sealed class AttemptService(DbContext db, IClock clock, IEventBus events,
         var attempt = new ExamAttempt
         {
             ExamId = examId, UserId = userId, AttemptNo = info.MyAttempts.Count + 1, StartedAt = now, Status = AttemptStatus.InProgress,
+            ProctorConsentAt = exam.ProctorEnabled ? now : null,
             DeadlineAt = exam.TimeLimitMinutes is { } m ? now.AddMinutes(m) : null,
         };
         if (exam.AvailableTo is { } close && (attempt.DeadlineAt is null || attempt.DeadlineAt > close)) attempt.DeadlineAt = close;
@@ -113,7 +119,8 @@ public sealed class AttemptService(DbContext db, IClock clock, IEventBus events,
             return new TakeQuestion(aq.Id, aq.SortOrder, q.Type, q.Text, aq.Points, opts, ParseIds(aq.SelectedOptionIds).ToHashSet(), aq.TextAnswer);
         }).ToList();
         var remaining = attempt.DeadlineAt is { } d ? (int?)Math.Max(0, (int)(d - clock.UtcNow).TotalSeconds) : null;
-        return new TakeView(attempt, exam.Title, remaining, view);
+        return new TakeView(attempt, exam.Title, remaining, view,
+            new TakeProctor(exam.ProctorEnabled, exam.ProctorEnabled && exam.RequireFullscreen, exam.ProctorEnabled && exam.CameraSnapshots, exam.MaxViolations, attempt.ViolationCount));
     }
 
     public async Task SaveAnswerAsync(Guid userId, Guid attemptId, Guid attemptQuestionId, IReadOnlyCollection<Guid> selected, string? text, CancellationToken ct = default)

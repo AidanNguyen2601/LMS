@@ -65,6 +65,7 @@ services:
       Teams__ClientSecret: ${TEAMS_CLIENT_SECRET:-}
       Teams__OrganizerUserId: ${TEAMS_ORGANIZER_USER_ID:-}
       Jobs__IntervalSeconds: ${JOBS_INTERVAL_SECONDS:-120}
+      Exams__ProctorRetentionDays: ${PROCTOR_RETENTION_DAYS:-90}
     volumes:
       - files:/data/files   # video, tài liệu, gói SCORM
       - keys:/data/keys     # khoá mã hoá cookie (build lại không bị đăng xuất)

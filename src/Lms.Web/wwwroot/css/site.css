@@ -129,3 +129,12 @@ body { background: var(--lms-bg); font-size: .925rem; }
 .lms-editor-toolbar { display: flex; flex-wrap: wrap; gap: .15rem; padding: .3rem; border-bottom: 1px solid #dee2e6; background: #f8f9fa; border-radius: .375rem .375rem 0 0; }
 .lms-editor-sep { width: 1px; background: #dee2e6; margin: .15rem .3rem; }
 .lms-editor-area { padding: .75rem 1rem; outline: none; max-height: 60vh; overflow-y: auto; }
+
+/* Giám sát khi thi */
+.lms-proctor-gate { position: fixed; inset: 0; z-index: 2000; background: rgba(15, 23, 42, .92); display: grid; place-items: center; padding: 1rem; }
+.lms-proctor-gate[hidden] { display: none; }
+.lms-proctor-gate .card { max-width: 440px; }
+.lms-proctor-locked { overflow: hidden; }
+.lms-proctor-warn { position: sticky; top: .5rem; z-index: 50; }
+.lms-cam-preview { position: fixed; right: 1rem; bottom: 1rem; width: 140px; height: 105px; object-fit: cover; border-radius: .5rem; border: 2px solid var(--lms-accent); background: #000; z-index: 60; }
+.lms-cam-preview[hidden] { display: none; }

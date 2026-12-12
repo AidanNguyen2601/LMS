@@ -203,7 +203,8 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
         h["X-Content-Type-Options"] = "nosniff";
         h["X-Frame-Options"] = "SAMEORIGIN";
         h["Referrer-Policy"] = "strict-origin-when-cross-origin";
-        h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+        // Camera chỉ mở cho trang làm bài thi (đề có chụp ảnh giám sát); mọi trang khác chặn
+        h["Permissions-Policy"] = ctx.Request.Path.StartsWithSegments("/Learn/Exam") ? "camera=(self), microphone=(), geolocation=()" : "camera=(), microphone=(), geolocation=()";
         if (!ctx.Request.Path.StartsWithSegments("/content"))
             h["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; " +
                                            "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'self'; form-action 'self' https:";

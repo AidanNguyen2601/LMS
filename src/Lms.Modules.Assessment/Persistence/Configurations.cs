@@ -107,3 +107,25 @@ internal sealed class CertificateConfig : IEntityTypeConfiguration<Certificate>
         b.HasIndex(x => new { x.TenantId, x.ReferenceId }).IsUnique();
     }
 }
+
+internal sealed class AttemptEventConfig : IEntityTypeConfiguration<AttemptEvent>
+{
+    public void Configure(EntityTypeBuilder<AttemptEvent> b)
+    {
+        b.ToTable("attempt_events", Schema.Name);
+        b.HasIndex(x => new { x.AttemptId, x.At });
+        b.HasOne<ExamAttempt>().WithMany().HasForeignKey(x => x.AttemptId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class AttemptSnapshotConfig : IEntityTypeConfiguration<AttemptSnapshot>
+{
+    public void Configure(EntityTypeBuilder<AttemptSnapshot> b)
+    {
+        b.ToTable("attempt_snapshots", Schema.Name);
+        b.Property(x => x.FileKey).HasMaxLength(500);
+        b.HasIndex(x => new { x.AttemptId, x.CapturedAt });
+        b.HasIndex(x => x.CapturedAt);
+        b.HasOne<ExamAttempt>().WithMany().HasForeignKey(x => x.AttemptId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

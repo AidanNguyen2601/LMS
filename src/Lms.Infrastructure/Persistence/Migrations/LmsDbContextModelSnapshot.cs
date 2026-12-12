@@ -66,6 +66,47 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_logs", "audit");
                 });
 
+            modelBuilder.Entity("Lms.Modules.Assessment.Domain.AttemptEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Counted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("AttemptId", "At");
+
+                    b.ToTable("attempt_events", "assessment");
+                });
+
             modelBuilder.Entity("Lms.Modules.Assessment.Domain.AttemptQuestion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -133,6 +174,51 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("attempt_questions", "assessment");
+                });
+
+            modelBuilder.Entity("Lms.Modules.Assessment.Domain.AttemptSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CapturedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CapturedAt");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("AttemptId", "CapturedAt");
+
+                    b.ToTable("attempt_snapshots", "assessment");
                 });
 
             modelBuilder.Entity("Lms.Modules.Assessment.Domain.Certificate", b =>
@@ -224,6 +310,9 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("AvailableTo")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("CameraSnapshots")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -236,12 +325,21 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.Property<int>("MaxAttempts")
                         .HasColumnType("integer");
 
+                    b.Property<int>("MaxViolations")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("PartialCredit")
                         .HasColumnType("boolean");
 
                     b.Property<decimal>("PassScorePercent")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
+
+                    b.Property<bool>("ProctorEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("RequireFullscreen")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("ResultVisibility")
                         .HasColumnType("integer");
@@ -309,6 +407,9 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Passed")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("ProctorConsentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<decimal>("Score")
                         .HasPrecision(9, 2)
                         .HasColumnType("numeric(9,2)");
@@ -337,6 +438,9 @@ namespace Lms.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("ViolationCount")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -2811,6 +2915,15 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.ToTable("virtual_sessions", "training");
                 });
 
+            modelBuilder.Entity("Lms.Modules.Assessment.Domain.AttemptEvent", b =>
+                {
+                    b.HasOne("Lms.Modules.Assessment.Domain.ExamAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("AttemptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Lms.Modules.Assessment.Domain.AttemptQuestion", b =>
                 {
                     b.HasOne("Lms.Modules.Assessment.Domain.ExamAttempt", null)
@@ -2823,6 +2936,15 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Lms.Modules.Assessment.Domain.AttemptSnapshot", b =>
+                {
+                    b.HasOne("Lms.Modules.Assessment.Domain.ExamAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("AttemptId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
