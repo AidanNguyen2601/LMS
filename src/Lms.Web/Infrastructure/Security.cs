@@ -91,6 +91,9 @@ public sealed class UserContextCache(IMemoryCache cache, IServiceScopeFactory sc
 /// <summary>Sau khi xác thực: nạp quyền vào RequestContext; đăng xuất nếu tài khoản bị khoá/đổi mật khẩu/đổi quyền (SecurityStamp).</summary>
 public sealed class UserContextMiddleware(RequestDelegate next)
 {
+
+    private static readonly string[] ExemptPrefixes = ["/Account", "/language", "/Error", "/health", "/files/logo", "/api/v1/auth", "/lib", "/css", "/js"];
+    private static bool TwoFactorExempt(PathString path) => ExemptPrefixes.Any(p => path.StartsWithSegments(p));
     public async Task InvokeAsync(HttpContext http, RequestContext ctx, UserContextCache cache)
     {
         if (http.User.Identity?.IsAuthenticated == true && http.User.GetUserId() is { } userId)
@@ -106,6 +109,18 @@ public sealed class UserContextMiddleware(RequestDelegate next)
             {
                 await http.SignOutAsync(AuthSchemes.Cookie);
                 http.User = new ClaimsPrincipal(new ClaimsIdentity());
+            }
+            else if (sec.TwoFactorRequired && !TwoFactorExempt(http.Request.Path))
+            {
+                // Doanh nghiệp bắt buộc 2FA nhưng người dùng chưa bật: chỉ cho vào trang cài đặt 2FA
+                ctx.SetUser(sec);
+                if (WebSetup.IsApi(http.Request))
+                {
+                    http.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await http.Response.WriteAsJsonAsync(new { title = "Cần bật xác thực 2 lớp", detail = "Doanh nghiệp yêu cầu bật xác thực 2 lớp. Hãy đăng nhập trên web và bật tại Tài khoản → Bảo mật." });
+                }
+                else http.Response.Redirect("/Account/Security?required=1");
+                return;
             }
             else ctx.SetUser(sec);
         }

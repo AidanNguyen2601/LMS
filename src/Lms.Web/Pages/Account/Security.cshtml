@@ -3,6 +3,10 @@
 @{ ViewData["Title"] = "Xác thực 2 lớp"; }
 <div class="small text-muted mb-1"><a asp-page="/Account/Me">Tài khoản của tôi</a></div>
 <partial name="_PageHeader" model="@(("Xác thực 2 lớp", (string?)"Bảo vệ tài khoản bằng mã 6 số trên điện thoại, ngoài mật khẩu"))" />
+@if (Model.Request.Query.ContainsKey("required") && !Model.Enabled)
+{
+    <div class="alert alert-warning small"><i class="bi bi-shield-exclamation me-1"></i>Doanh nghiệp yêu cầu bật xác thực 2 lớp cho tài khoản của bạn. Hãy hoàn tất cài đặt bên dưới để tiếp tục sử dụng hệ thống.</div>
+}
 <div asp-validation-summary="All" class="alert alert-danger small"></div>
 @if (Model.NewCodes is { } codes)
 {

@@ -1,3 +1,4 @@
+using Lms.SharedKernel.Security;
 using Lms.Infrastructure.Persistence;
 using Lms.Modules.Assessment.Application;
 using Lms.Modules.Assessment.Domain;
@@ -1146,5 +1147,41 @@ public class SamlSettingsTests(LmsFixture f)
         await saml.ClearAsync();
         Assert.Null(await saml.GetAsync());
         Assert.Null(await saml.FindByEntityIdAsync(entity));
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class TwoFactorPolicyTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Policy_All_Roles_Off_DecidesRequirement()
+    {
+        await using var s = f.Scope(f.DemoTenantId);
+        var db = s.ServiceProvider.GetRequiredService<DbContext>();
+        var auth = s.ServiceProvider.GetRequiredService<AuthService>();
+        var settings = s.ServiceProvider.GetRequiredService<ITenantSettings>();
+        var an = await db.Set<User>().FirstAsync(u => u.Email == "an@demo.vn");
+        var learnerRole = await db.Set<Role>().FirstAsync(r => r.Name == DefaultRoles.Learner);
+        var adminRole = await db.Set<Role>().FirstAsync(r => r.Name != DefaultRoles.Learner);
+        try
+        {
+            Assert.False((await auth.GetSecurityContextAsync(an.Id))!.TwoFactorRequired);
+            await settings.SetAsync(SettingKeys.Require2fa, "all");
+            Assert.True((await auth.GetSecurityContextAsync(an.Id))!.TwoFactorRequired);
+            await settings.SetAsync(SettingKeys.Require2fa, "roles");
+            await settings.SetAsync(SettingKeys.Require2faRoles, adminRole.Id.ToString());
+            Assert.False((await auth.GetSecurityContextAsync(an.Id))!.TwoFactorRequired);   // an chỉ là học viên
+            await settings.SetAsync(SettingKeys.Require2faRoles, learnerRole.Id.ToString());
+            Assert.True((await auth.GetSecurityContextAsync(an.Id))!.TwoFactorRequired);
+            // Đã bật 2FA thì không bị bắt buộc nữa
+            an.TwoFactorEnabled = true; await db.SaveChangesAsync();
+            Assert.False((await auth.GetSecurityContextAsync(an.Id))!.TwoFactorRequired);
+        }
+        finally
+        {
+            an.TwoFactorEnabled = false; await db.SaveChangesAsync();
+            await settings.SetAsync(SettingKeys.Require2fa, "off");
+            await settings.SetAsync(SettingKeys.Require2faRoles, "");
+        }
     }
 }

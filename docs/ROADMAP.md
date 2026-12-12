@@ -39,7 +39,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 |---|---|---|
 | Multi-tenant (dữ liệu tách biệt, thương hiệu, logo, tên miền, giới hạn user) | ✅ | |
 | Phân quyền theo tính năng, vai trò tuỳ chỉnh, audit log | ✅ | |
-| Đăng nhập mật khẩu, khoá tài khoản, rate limit, đổi/đặt lại mật khẩu, quên mật khẩu qua email, 2FA (TOTP + mã dự phòng) | ✅ | Bắt buộc 2FA theo vai trò/doanh nghiệp ⬜ |
+| Đăng nhập mật khẩu, khoá tài khoản, rate limit, đổi/đặt lại mật khẩu, quên mật khẩu qua email, 2FA (TOTP + mã dự phòng) | ✅ | Bắt buộc 2FA theo doanh nghiệp/vai trò (*Cấu hình → Bắt buộc 2FA*; không áp cho SSO) ✅ |
 | SSO Microsoft Entra ID / Google (OIDC) | 🟡 | Luồng authorization code đã thử đầu cuối với máy chủ OIDC giả chuẩn (đăng nhập, liên kết theo `oid`, tự tạo tài khoản, tên miền, tài khoản khoá); **chưa thử với Microsoft/Google thật** |
 | SSO SAML 2.0 (Okta, ADFS, Keycloak...) | 🟡 | Mỗi doanh nghiệp khai IdP ở *Cấu hình → SAML* (Entity ID, SSO URL, chứng chỉ); đã thử đầu cuối với IdP SimpleSAMLphp (đăng nhập, tự tạo tài khoản, từ chối phản hồi bị sửa). Mặc định từ chối chữ ký SHA-1; chưa thử với Okta/ADFS thật; chưa hỗ trợ đăng xuất đơn (SLO) và AuthnRequest ký |
 | SCIM 2.0 đồng bộ nhân sự (Users: tạo, sửa, PATCH, ngưng hoạt động, lọc) | ✅ | Đã thử qua HTTP; chưa thử với Entra/Okta thật; Groups ⬜ (trả 501); externalId không lưu |

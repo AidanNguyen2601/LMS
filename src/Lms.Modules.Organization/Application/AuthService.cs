@@ -124,8 +124,22 @@ public sealed class AuthService(DbContext db, IPasswordHasher hasher, IClock clo
         var tenantActive = await db.Set<Tenant>().AnyAsync(t => t.Id == user.TenantId && t.IsActive, ct);
         var roleIds = await db.Set<UserRole>().Where(r => r.UserId == userId).Select(r => r.RoleId).ToListAsync(ct);
         var perms = await db.Set<RolePermission>().Where(p => roleIds.Contains(p.RoleId)).Select(p => p.Permission).Distinct().ToListAsync(ct);
+        // Chính sách bắt buộc 2FA của doanh nghiệp: áp cho người đăng nhập bằng mật khẩu chưa bật 2FA (SSO do IdP lo MFA)
+        var twoFactorRequired = false;
+        if (!user.TwoFactorEnabled && user.PasswordHash is not null)
+        {
+            var pol = await db.Set<TenantSetting>().IgnoreQueryFilters().AsNoTracking()
+                .Where(s => s.TenantId == user.TenantId && (s.Key == SettingKeys.Require2fa || s.Key == SettingKeys.Require2faRoles)).ToListAsync(ct);
+            var mode = pol.FirstOrDefault(s => s.Key == SettingKeys.Require2fa)?.Value;
+            if (mode == "all") twoFactorRequired = true;
+            else if (mode == "roles")
+            {
+                var chosen = (pol.FirstOrDefault(s => s.Key == SettingKeys.Require2faRoles)?.Value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                twoFactorRequired = roleIds.Any(r => chosen.Contains(r.ToString()));
+            }
+        }
         return new UserSecurityContext(user.Id, user.TenantId, user.Email, user.FullName, user.Status == UserStatus.Active,
-            user.IsPlatformAdmin, user.SecurityStamp, perms.ToHashSet(), tenantActive);
+            user.IsPlatformAdmin, user.SecurityStamp, perms.ToHashSet(), tenantActive, twoFactorRequired);
     }
 
     /// <summary>

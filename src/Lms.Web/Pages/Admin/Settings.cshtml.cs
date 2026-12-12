@@ -10,7 +10,7 @@ namespace Lms.Web.Pages.Admin;
 
 [HasPermission(Permissions.SettingsManage)]
 public sealed class SettingsModel(TenantService tenants, AuthService auth, ITenantSettings settings, IAuthenticationSchemeProvider schemes,
-    Lms.Modules.Organization.Application.Scim.ScimService scim, SamlSettingsService saml, IAppUrls urls) : LmsPageModel
+    Lms.Modules.Organization.Application.Scim.ScimService scim, SamlSettingsService saml, RoleService roles, IAppUrls urls) : LmsPageModel
 {
     private static readonly string[] EditableKeys =
     [
@@ -24,6 +24,9 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
     public bool ScimEnabled { get; private set; }
     public string ScimUrl => urls.Absolute("/scim/v2");
     public SamlIdp? Saml { get; private set; }
+    public string TwoFactorMode { get; private set; } = "off";
+    public HashSet<string> TwoFactorRoleIds { get; private set; } = [];
+    public List<RoleView> AllRoles { get; private set; } = [];
     public string SamlEntityId => urls.Absolute("/Saml2");
     public string SamlAcsUrl => urls.Absolute("/Saml2/Acs");
     public string SamlMetadataUrl => urls.Absolute("/Saml2");
@@ -36,6 +39,17 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
         RunAsync(() => tenants.UpdateProfileAsync(CurrentUser.TenantId!.Value, name, primaryColor, timeZoneId, allowPasswordLogin, ssoAutoProvision, ssoEmailDomains, Ct),
             () => RedirectToPage(), "Đã lưu cấu hình.", LoadAsync);
 
+
+
+    public Task<IActionResult> OnPostTwoFactorPolicyAsync(string mode, string[]? roleIds) =>
+        RunAndRedirectAsync(async () =>
+        {
+            if (mode is not ("off" or "all" or "roles")) throw new Lms.SharedKernel.Errors.ValidationException("Chế độ không hợp lệ.");
+            var chosen = (roleIds ?? []).Where(r => Guid.TryParse(r, out _)).Distinct().ToArray();
+            if (mode == "roles" && chosen.Length == 0) throw new Lms.SharedKernel.Errors.ValidationException("Chọn ít nhất một vai trò cần bắt buộc 2FA.");
+            await settings.SetAsync(SettingKeys.Require2fa, mode, Ct);
+            await settings.SetAsync(SettingKeys.Require2faRoles, string.Join(',', chosen), Ct);
+        }, "Đã lưu chính sách xác thực 2 lớp. Người dùng chưa bật sẽ được yêu cầu cài đặt ở lần truy cập tiếp theo (trong vài phút).", () => RedirectToPage());
 
     public Task<IActionResult> OnPostSamlSaveAsync(string entityId, string ssoUrl, string certificate) =>
         RunAndRedirectAsync(() => saml.SaveAsync(entityId, ssoUrl, certificate, allowHttp: false, Ct), "Đã lưu cấu hình SAML.", () => RedirectToPage());
@@ -81,6 +95,9 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
         Tenant = await auth.GetTenantAsync(CurrentUser.TenantId!.Value, Ct);
         ScimEnabled = await scim.IsEnabledAsync(Ct);
         Saml = await saml.GetAsync(Ct);
+        TwoFactorMode = await settings.GetAsync(SettingKeys.Require2fa, Ct) is { Length: > 0 } m ? m : "off";
+        TwoFactorRoleIds = ((await settings.GetAsync(SettingKeys.Require2faRoles, Ct)) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        AllRoles = await roles.ListAsync(Ct);
         foreach (var key in EditableKeys) Values[key] = await settings.GetAsync(key, Ct);
         foreach (var n in new[] { AuthSchemes.Microsoft, AuthSchemes.Google })
             if (await schemes.GetSchemeAsync(n) is { } s) SsoProviders.Add(s.DisplayName ?? n);

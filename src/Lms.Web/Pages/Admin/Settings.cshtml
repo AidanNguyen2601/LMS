@@ -87,3 +87,18 @@
         <form method="post" asp-page-handler="SamlClear" class="mt-2" onsubmit="return confirm('Tắt đăng nhập SAML của doanh nghiệp?')"><button class="btn btn-outline-danger">Tắt SAML</button></form>
     }
 </div></div>
+<div class="card mt-4" id="twofactor"><div class="card-header">Bắt buộc xác thực 2 lớp (2FA)</div><div class="card-body">
+    <p class="text-muted small">Người dùng đăng nhập bằng mật khẩu mà chưa bật 2FA sẽ bị chuyển tới trang cài đặt 2FA cho tới khi hoàn tất. Tài khoản SSO không áp dụng (IdP tự lo xác thực nhiều lớp). Người mất điện thoại được quản trị viên đặt lại 2FA ở trang Người dùng.</p>
+    <form method="post" asp-page-handler="TwoFactorPolicy" class="vstack gap-2">
+        <label class="form-check"><input class="form-check-input" type="radio" name="mode" value="off" checked="@(Model.TwoFactorMode == "off")" /> <span class="form-check-label">Không bắt buộc</span></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="mode" value="all" checked="@(Model.TwoFactorMode == "all")" /> <span class="form-check-label">Bắt buộc với mọi người dùng</span></label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="mode" value="roles" checked="@(Model.TwoFactorMode == "roles")" /> <span class="form-check-label">Chỉ với các vai trò được chọn</span></label>
+        <div class="ms-4 d-flex flex-wrap gap-3">
+            @foreach (var r in Model.AllRoles)
+            {
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="roleIds" value="@r.Id" checked="@Model.TwoFactorRoleIds.Contains(r.Id.ToString())" /> <span class="form-check-label">@r.Name</span></label>
+            }
+        </div>
+        <div><button class="btn btn-primary">Lưu chính sách</button></div>
+    </form>
+</div></div>

@@ -30,6 +30,6 @@ public sealed record UserOrgInfo(Guid Id, string FullName, string Email, Guid? D
     DateOnly? HireDate, bool IsActive, string? DepartmentName, string? EmployeeCode);
 
 public sealed record UserSecurityContext(Guid UserId, Guid TenantId, string Email, string FullName, bool IsActive, bool IsPlatformAdmin,
-    string SecurityStamp, IReadOnlySet<string> Permissions, bool TenantActive);
+    string SecurityStamp, IReadOnlySet<string> Permissions, bool TenantActive, bool TwoFactorRequired = false);
 
 public sealed record DepartmentNode(Guid Id, string Code, string Name, Guid? ParentId, int Depth, int UserCount, bool IsActive, string? ManagerName);

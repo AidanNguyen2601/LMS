@@ -12,6 +12,10 @@ public static class SettingKeys
     public const string CertificateSignerName = "certificate.signer_name";
     public const string CertificateSignerTitle = "certificate.signer_title";
     public const string ReminderDaysBefore = "reminder.days_before";
+    /// <summary>Bắt buộc xác thực 2 lớp: off (mặc định) / all (mọi người dùng mật khẩu) / roles (chỉ vai trò chọn ở Require2faRoles).</summary>
+    public const string Require2fa = "security.require_2fa";
+    /// <summary>Danh sách Id vai trò (phân tách dấu phẩy) bị bắt buộc 2FA khi Require2fa = roles.</summary>
+    public const string Require2faRoles = "security.require_2fa_roles";
 
     public static readonly IReadOnlyDictionary<string, string> Defaults = new Dictionary<string, string>
     {
