@@ -2059,3 +2059,66 @@ public class CourseTemplateTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class SuccessionTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Plan_Candidates_Match_Coverage_AndSuggestions()
+    {
+        var boss = await f.DemoUserAsync("truongphong.it@demo.vn");
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        var binh = await f.DemoUserAsync("binh@demo.vn");
+        var dung = await f.DemoUserAsync("dung@demo.vn");
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var comps = s.ServiceProvider.GetRequiredService<CompetencyService>();
+        var svc = s.ServiceProvider.GetRequiredService<SuccessionService>();
+        var jt = new Lms.Modules.Organization.Domain.JobTitle { Code = "TEST-KN", Name = "Vị trí kiểm thử kế nhiệm" };
+        db.Add(jt); await db.SaveChangesAsync();
+        Competency? comp = null; Guid? planId = null;
+        try
+        {
+            comp = await comps.SaveAsync(null, new CompetencyInput { Code = "TEST-LEAD", Name = "Lãnh đạo (kiểm thử kế nhiệm)" });
+            await comps.SaveMatrixAsync(new Dictionary<(Guid, Guid), int> { [(jt.Id, comp.Id)] = 4 });
+            await comps.AssessAsync(boss.Id, true, cuong.Id, comp.Id, 4, null);     // đạt
+            await comps.AssessAsync(boss.Id, true, binh.Id, comp.Id, 1, null);      // thiếu
+
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SaveAsync(null, new SuccessionInput { Title = "", JobTitleId = jt.Id }));
+            var plan = await svc.SaveAsync(null, new SuccessionInput { Title = "Trưởng nhóm kiểm thử", JobTitleId = jt.Id, IncumbentId = dung.Id, Criticality = SuccessionCriticality.High });
+            planId = plan.Id;
+            Assert.Equal(SuccessionCoverage.NoSuccessor, (await svc.ListAsync()).Single(r => r.Id == plan.Id).Coverage);
+            await Assert.ThrowsAsync<ValidationException>(() => svc.AddCandidateAsync(plan.Id, dung.Id, SuccessionReadiness.ReadyNow, null));   // người đang giữ vị trí
+
+            await svc.AddCandidateAsync(plan.Id, cuong.Id, SuccessionReadiness.ReadyNow, "Tiềm năng");
+            Assert.Equal(SuccessionCoverage.NotReady, (await svc.ListAsync()).Single(r => r.Id == plan.Id).Coverage);                      // vị trí quan trọng cao cần ≥ 2 ứng viên
+            await svc.AddCandidateAsync(plan.Id, binh.Id, SuccessionReadiness.OneToTwoYears, null);
+            await svc.AddCandidateAsync(plan.Id, binh.Id, SuccessionReadiness.ThreeOrMoreYears, null);                                       // cập nhật, không nhân đôi
+            var d = await svc.DetailAsync(plan.Id);
+            Assert.Equal(SuccessionCoverage.Covered, d.Coverage);
+            Assert.Equal(2, d.Candidates.Count);
+            var c1 = d.Candidates.Single(c => c.UserId == cuong.Id); var c2 = d.Candidates.Single(c => c.UserId == binh.Id);
+            Assert.Equal((100, 0), (c1.MatchPercent, c1.Gaps));
+            Assert.Equal((0, 1), (c2.MatchPercent, c2.Gaps));
+            Assert.Equal(SuccessionReadiness.ThreeOrMoreYears, c2.Readiness);
+            Assert.DoesNotContain(d.Suggestions, x => x.UserId == cuong.Id || x.UserId == binh.Id || x.UserId == dung.Id);
+
+            // Đổi người đang giữ vị trí thành ứng viên → bị bỏ khỏi danh sách ứng viên
+            await svc.SaveAsync(plan.Id, new SuccessionInput { Title = plan.Title, JobTitleId = jt.Id, IncumbentId = cuong.Id, Criticality = SuccessionCriticality.High });
+            Assert.DoesNotContain((await svc.DetailAsync(plan.Id)).Candidates, c => c.UserId == cuong.Id);
+        }
+        finally
+        {
+            if (planId is { } pid) await svc.DeleteAsync(pid);
+            if (comp is not null)
+            {
+                db.RemoveRange(await db.Set<UserCompetency>().Where(u => u.CompetencyId == comp.Id).ToListAsync());
+                db.RemoveRange(await db.Set<JobTitleCompetency>().Where(j => j.CompetencyId == comp.Id).ToListAsync());
+                await db.SaveChangesAsync();
+                db.RemoveRange(await db.Set<Competency>().Where(c => c.Id == comp.Id).ToListAsync());
+            }
+            db.Remove(jt);
+            await db.SaveChangesAsync();
+        }
+    }
+}

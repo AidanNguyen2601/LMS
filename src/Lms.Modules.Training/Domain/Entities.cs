@@ -407,3 +407,28 @@ public sealed class ReportSubscription : TenantEntity
     public bool Active { get; set; } = true;
     public DateTime? LastSentAt { get; set; }
 }
+
+// ---------- Kế hoạch kế nhiệm ----------
+public enum SuccessionCriticality { Low = 0, Medium = 1, High = 2 }
+/// <summary>Mức sẵn sàng đảm nhận vị trí.</summary>
+public enum SuccessionReadiness { ReadyNow = 0, OneToTwoYears = 1, ThreeOrMoreYears = 2 }
+
+/// <summary>Vị trí then chốt cần có người kế nhiệm. Năng lực yêu cầu lấy từ ma trận của chức danh đích.</summary>
+public sealed class SuccessionPlan : TenantEntity
+{
+    public string Title { get; set; } = "";
+    /// <summary>Chức danh của vị trí (xác định năng lực yêu cầu để đo mức sẵn sàng).</summary>
+    public Guid JobTitleId { get; set; }
+    /// <summary>Người đang giữ vị trí (null = đang trống).</summary>
+    public Guid? IncumbentId { get; set; }
+    public SuccessionCriticality Criticality { get; set; } = SuccessionCriticality.Medium;
+    public string? Notes { get; set; }
+}
+
+public sealed class SuccessionCandidate : TenantEntity
+{
+    public Guid PlanId { get; set; }
+    public Guid UserId { get; set; }
+    public SuccessionReadiness Readiness { get; set; } = SuccessionReadiness.OneToTwoYears;
+    public string? Note { get; set; }
+}

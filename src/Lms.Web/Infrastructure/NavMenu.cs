@@ -41,6 +41,7 @@ public static class NavMenu
             new("Giao đào tạo", "/Admin/Assignments/Index", "send-check", Permissions.TrainingManage),
             new("Khung năng lực", "/Admin/Competencies", "bullseye", Permissions.TrainingManage),
             new("Ma trận năng lực", "/Admin/CompetencyMatrix", "grid-3x3", Permissions.TrainingManage),
+            new("Kế nhiệm", "/Admin/Succession", "diagram-3", Permissions.TrainingManage),
             new("Chứng chỉ đã cấp", "/Admin/Certificates", "patch-check", Permissions.TrainingManage),
             new("Đánh giá sau đào tạo", "/Admin/Evaluations/Index", "clipboard2-pulse", Permissions.TrainingManage),
             new("Khảo sát & gắn kết", "/Admin/Surveys", "chat-square-heart", Permissions.TrainingManage),

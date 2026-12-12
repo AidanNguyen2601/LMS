@@ -791,3 +791,21 @@ public class ReportScheduleRulesTests
     public void IsDue_Monthly_NextMonth() =>
         Assert.True(ReportScheduleRules.IsDue(ReportFrequency.Monthly, U(2026, 11, 30), U(2026, 12, 1, 1)));
 }
+
+public class SuccessionRulesTests
+{
+    private static readonly SuccessionReadiness R0 = SuccessionReadiness.ReadyNow, R1 = SuccessionReadiness.OneToTwoYears;
+
+    [Fact] public void NoCandidates_NoSuccessor() => Assert.Equal(SuccessionCoverage.NoSuccessor, SuccessionRules.Coverage(SuccessionCriticality.Low, []));
+    [Fact] public void NoneReady_NotReady() => Assert.Equal(SuccessionCoverage.NotReady, SuccessionRules.Coverage(SuccessionCriticality.Medium, [R1, R1]));
+    [Fact] public void OneReady_Medium_Covered() => Assert.Equal(SuccessionCoverage.Covered, SuccessionRules.Coverage(SuccessionCriticality.Medium, [R0]));
+    [Fact] public void OneReady_High_NeedsSecondCandidate() => Assert.Equal(SuccessionCoverage.NotReady, SuccessionRules.Coverage(SuccessionCriticality.High, [R0]));
+    [Fact] public void ReadyPlusBench_High_Covered() => Assert.Equal(SuccessionCoverage.Covered, SuccessionRules.Coverage(SuccessionCriticality.High, [R0, R1]));
+
+    [Theory]
+    [InlineData(0, 0, null)]
+    [InlineData(3, 4, 75)]
+    [InlineData(4, 4, 100)]
+    [InlineData(0, 5, 0)]
+    public void MatchPercent(int met, int total, int? expected) => Assert.Equal(expected, SuccessionRules.MatchPercent(met, total));
+}

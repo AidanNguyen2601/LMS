@@ -206,6 +206,28 @@ internal sealed class ReportSubscriptionConfig : IEntityTypeConfiguration<Report
     }
 }
 
+internal sealed class SuccessionPlanConfig : IEntityTypeConfiguration<SuccessionPlan>
+{
+    public void Configure(EntityTypeBuilder<SuccessionPlan> b)
+    {
+        b.ToTable("succession_plans", Schema.Name);
+        b.Property(x => x.Title).HasMaxLength(200);
+        b.Property(x => x.Notes).HasMaxLength(2000);
+        b.HasIndex(x => new { x.TenantId, x.Criticality });
+    }
+}
+
+internal sealed class SuccessionCandidateConfig : IEntityTypeConfiguration<SuccessionCandidate>
+{
+    public void Configure(EntityTypeBuilder<SuccessionCandidate> b)
+    {
+        b.ToTable("succession_candidates", Schema.Name);
+        b.Property(x => x.Note).HasMaxLength(1000);
+        b.HasIndex(x => new { x.TenantId, x.PlanId, x.UserId }).IsUnique();
+        b.HasOne<SuccessionPlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class TrainingRequestConfig : IEntityTypeConfiguration<TrainingRequest>
 {
     public void Configure(EntityTypeBuilder<TrainingRequest> b)

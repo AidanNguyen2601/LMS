@@ -1,0 +1,71 @@
+@page
+@using Lms.Modules.Training.Application
+@using Lms.Modules.Training.Domain
+@model SuccessionModel
+@{ ViewData["Title"] = "Kế hoạch kế nhiệm"; var d = Model.Detail; }
+@functions {
+    static string Cov(SuccessionCoverage c) => c switch { SuccessionCoverage.Covered => "<span class=\"badge text-bg-success\">Đã có người kế nhiệm</span>", SuccessionCoverage.NotReady => "<span class=\"badge text-bg-warning\">Chưa sẵn sàng</span>", _ => "<span class=\"badge text-bg-danger\">Chưa có người kế nhiệm</span>" };
+    static string Crit(SuccessionCriticality c) => c switch { SuccessionCriticality.High => "Cao", SuccessionCriticality.Medium => "Trung bình", _ => "Thấp" };
+}
+<div class="lms-page-header"><h1>Kế hoạch kế nhiệm</h1></div>
+<div class="alert alert-secondary small py-2"><i class="bi bi-shield-lock me-1"></i>Thông tin kế nhiệm là dữ liệu nhạy cảm, chỉ người có quyền quản lý đào tạo xem được. Mức sẵn sàng đo bằng khoảng cách năng lực so với chức danh của vị trí (xem <a asp-page="CompetencyMatrix">Ma trận năng lực</a>). Vị trí quan trọng cao cần ít nhất 2 ứng viên, trong đó có 1 người sẵn sàng ngay.</div>
+<div class="row g-4">
+<div class="col-lg-5">
+    <div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Vị trí</th><th>Quan trọng</th><th class="text-end">Ứng viên</th><th></th></tr></thead><tbody>
+        @if (Model.Rows.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-3">Chưa có vị trí nào.</td></tr> }
+        @foreach (var r in Model.Rows)
+        {
+            <tr class="@(Model.Id == r.Id ? "table-active" : "")"><td><a asp-page="Succession" asp-route-id="@r.Id" class="fw-semibold">@r.Title</a><div class="small text-muted">@r.JobTitle · @(r.Incumbent ?? "Đang trống")</div></td>
+                <td>@Crit(r.Criticality)</td><td class="text-end">@r.ReadyNow/@r.Candidates</td><td>@Html.Raw(Cov(r.Coverage))</td></tr>
+        }</tbody></table></div></div>
+    <div class="card"><div class="card-header">@(d is null ? "Thêm vị trí then chốt" : "Sửa vị trí")</div><div class="card-body">
+        <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="row g-2">
+            <div class="col-12"><input asp-for="Input.Title" class="form-control" required maxlength="200" placeholder="Tên vị trí, VD: Trưởng phòng Kinh doanh" value="@(d?.Plan.Title)" /></div>
+            <div class="col-md-6"><label class="form-label small mb-0">Chức danh của vị trí</label><select asp-for="Input.JobTitleId" class="form-select" required>
+                <option value="">— chọn —</option>@foreach (var j in Model.JobTitles) { <option value="@j.Id" selected="@(d?.Plan.JobTitleId == j.Id)">@j.Name</option> }</select></div>
+            <div class="col-md-6"><label class="form-label small mb-0">Người đang giữ vị trí</label><select asp-for="Input.IncumbentId" class="form-select">
+                <option value="">— đang trống —</option>@foreach (var u in Model.Users) { <option value="@u.Id" selected="@(d?.Plan.IncumbentId == u.Id)">@u.Name</option> }</select></div>
+            <div class="col-md-6"><label class="form-label small mb-0">Mức quan trọng</label><select asp-for="Input.Criticality" class="form-select">
+                @foreach (var c in Enum.GetValues<SuccessionCriticality>()) { <option value="@c" selected="@((d?.Plan.Criticality ?? SuccessionCriticality.Medium) == c)">@Crit(c)</option> }</select></div>
+            <div class="col-12"><textarea asp-for="Input.Notes" class="form-control" rows="2" maxlength="2000" placeholder="Ghi chú (rủi ro, thời điểm dự kiến nghỉ...)">@(d?.Plan.Notes)</textarea></div>
+            <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Lưu</button>
+                @if (d is not null) { <a class="btn btn-outline-secondary" asp-page="Succession">Thêm mới</a> }</div>
+        </form>
+        @if (d is not null) { <form method="post" asp-page-handler="Delete" asp-route-id="@d.Plan.Id" class="mt-2" onsubmit="return confirm('Xoá vị trí và danh sách ứng viên?')"><button class="btn btn-sm btn-outline-danger">Xoá vị trí</button></form> }
+    </div></div>
+</div>
+<div class="col-lg-7">
+@if (d is null) { <div class="text-muted">Chọn một vị trí để xem ứng viên kế nhiệm.</div> }
+else
+{
+    <div class="d-flex justify-content-between align-items-start mb-2"><div><h4 class="mb-0">@d.Plan.Title</h4><div class="small text-muted">@d.JobTitle · @(d.Incumbent ?? "Đang trống") · quan trọng @Crit(d.Plan.Criticality).ToLower()</div></div>@Html.Raw(Cov(d.Coverage))</div>
+    @if (!string.IsNullOrWhiteSpace(d.Plan.Notes)) { <p class="small">@d.Plan.Notes</p> }
+    @if (d.RequiredCompetencies == 0) { <div class="alert alert-warning small py-2">Chức danh này chưa có năng lực yêu cầu trong ma trận nên chưa tính được mức phù hợp.</div> }
+    <div class="card mb-3"><div class="card-header">Ứng viên kế nhiệm</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Ứng viên</th><th>Sẵn sàng</th><th class="text-end">Phù hợp</th><th class="text-end">Còn thiếu</th><th></th></tr></thead><tbody>
+        @if (d.Candidates.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-3">Chưa có ứng viên.</td></tr> }
+        @foreach (var c in d.Candidates)
+        {
+            <tr><td>@c.FullName<div class="small text-muted">@c.Department@(string.IsNullOrWhiteSpace(c.Note) ? "" : " · " + c.Note)</div></td><td>@SuccessionRules.ReadinessName(c.Readiness)</td>
+                <td class="text-end">@(c.MatchPercent is { } m ? m + "%" : "—")</td><td class="text-end">@(c.MatchPercent is null ? "—" : c.Gaps + " năng lực")</td>
+                <td class="text-end"><form method="post" asp-page-handler="Remove" asp-route-id="@d.Plan.Id" asp-route-candidateId="@c.Id"><button class="btn btn-sm btn-outline-danger">Bỏ</button></form></td></tr>
+        }</tbody></table></div></div>
+    <div class="card mb-3"><div class="card-header">Thêm ứng viên</div><div class="card-body">
+        <form method="post" asp-page-handler="Add" asp-route-id="@d.Plan.Id" class="row g-2">
+            <div class="col-md-5"><select name="userId" class="form-select" required><option value="">— chọn nhân viên —</option>@foreach (var u in Model.Users.Where(u => u.Id != d.Plan.IncumbentId)) { <option value="@u.Id">@u.Name</option> }</select></div>
+            <div class="col-md-3"><select name="readiness" class="form-select">@foreach (var r in Enum.GetValues<SuccessionReadiness>()) { <option value="@r">@SuccessionRules.ReadinessName(r)</option> }</select></div>
+            <div class="col-md-4"><input name="note" class="form-control" maxlength="1000" placeholder="Ghi chú" /></div>
+            <div class="col-12"><button class="btn btn-primary btn-sm">Thêm / cập nhật</button></div></form></div></div>
+    @if (d.Suggestions.Count > 0)
+    {
+        <div class="card"><div class="card-header">Gợi ý theo năng lực phù hợp nhất</div><ul class="list-group list-group-flush">
+        @foreach (var s in d.Suggestions)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center"><span>@s.FullName <span class="small text-muted">@s.Department</span></span>
+                <span class="d-flex gap-2 align-items-center"><span class="badge text-bg-light">@s.MatchPercent%</span>
+                <form method="post" asp-page-handler="Add" asp-route-id="@d.Plan.Id"><input type="hidden" name="userId" value="@s.UserId" /><input type="hidden" name="readiness" value="OneToTwoYears" /><button class="btn btn-sm btn-outline-primary">Thêm</button></form></span></li>
+        }</ul></div>
+    }
+}
+</div></div>
