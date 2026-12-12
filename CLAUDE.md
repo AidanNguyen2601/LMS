@@ -87,6 +87,7 @@ Mỗi module: `Domain/` (entity), `Application/` (service, logic thuần, handle
 - Truy vấn EF: tránh hàm C# không dịch được sang SQL; báo cáo phức tạp → lấy dữ liệu rồi tính trong bộ nhớ, hoặc viết view/SQL riêng.
 
 ### Razor Pages
+- Chuỗi giao diện tiếng Việt mới ở trang học viên/khung → thêm bản dịch vào `src/Lms.Web/Resources/SharedResource.en.resx` (khoá = câu tiếng Việt, xem README "Thêm/sửa bản dịch"). Câu có dữ liệu xen kẽ dùng mẫu `{0}` (số/ngày) hoặc `{s0}` (chữ).
 - PageModel kế thừa `LmsPageModel`; dùng `RunAsync` (lỗi hiện trên form) hoặc `RunAndRedirectAsync` (thông báo flash).
 - POST luôn có antiforgery (mặc định Razor Pages). JS gọi API dùng `lms.api(...)` (tự gửi header `X-CSRF-TOKEN`).
 - `<option selected="@(bool)">` hoạt động vì OptionTagHelper đã tắt trong `_ViewImports.cshtml`.
