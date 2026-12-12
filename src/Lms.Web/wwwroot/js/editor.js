@@ -7,17 +7,55 @@
         ['bold', 'type-bold', 'Đậm (Ctrl+B)'], ['italic', 'type-italic', 'Nghiêng (Ctrl+I)'], ['underline', 'type-underline', 'Gạch chân (Ctrl+U)'],
         ['|'], ['h2', 'type-h2', 'Tiêu đề lớn'], ['h3', 'type-h3', 'Tiêu đề nhỏ'], ['p', 'paragraph', 'Đoạn văn thường'],
         ['|'], ['insertUnorderedList', 'list-ul', 'Danh sách chấm'], ['insertOrderedList', 'list-ol', 'Danh sách số'], ['blockquote', 'quote', 'Trích dẫn'],
-        ['|'], ['link', 'link-45deg', 'Chèn liên kết'], ['unlink', 'link-break', 'Bỏ liên kết'], ['removeFormat', 'eraser', 'Xoá định dạng'],
+        ['|'], ['image', 'image', 'Chèn ảnh (PNG, JPG, GIF, WebP ≤ 5 MB)'], ['table', 'table', 'Chèn bảng'], ['|'], ['link', 'link-45deg', 'Chèn liên kết'], ['unlink', 'link-break', 'Bỏ liên kết'], ['removeFormat', 'eraser', 'Xoá định dạng'],
         ['|'], ['undo', 'arrow-counterclockwise', 'Hoàn tác (Ctrl+Z)'], ['redo', 'arrow-clockwise', 'Làm lại (Ctrl+Y)'],
     ];
-    const looksHtml = s => /<(p|br|div|h[1-6]|ul|ol|li|strong|b|em|i|u|a|blockquote)\b/i.test(s);
+    const looksHtml = s => /<(p|br|div|h[1-6]|ul|ol|li|strong|b|em|i|u|a|blockquote|img|table)\b/i.test(s);
     const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const plainToHtml = s => s.trim() === '' ? '' : s.replace(/\r/g, '').trim().split(/\n\s*\n/)
         .map(p => '<p>' + p.trim().split('\n').map(esc).join('<br>') + '</p>').join('');
 
+
+    // Chọn ảnh → tải lên máy chủ (lưu theo doanh nghiệp, kiểm tra nội dung file) → chèn vào vị trí con trỏ
+    function pickImage(area) {
+        const sel = window.getSelection();
+        const saved = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+        const input = document.createElement('input');
+        input.type = 'file'; input.accept = 'image/png,image/jpeg,image/gif,image/webp';
+        input.addEventListener('change', async () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) { alert('Ảnh tối đa 5 MB.'); return; }
+            try {
+                const res = await fetch('/api/v1/admin/editor-images', {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'X-CSRF-TOKEN': lms.csrf(), 'Content-Type': 'application/octet-stream' }, body: file,
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) { alert(data.detail || data.title || 'Không tải được ảnh.'); return; }
+                area.focus();
+                if (saved) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(saved); }
+                const alt = (prompt('Mô tả ảnh (cho người khiếm thị, có thể bỏ trống)', '') || '').replace(/[<>"&]/g, '');
+                document.execCommand('insertHTML', false, '<img src="' + data.url + '" alt="' + alt + '">');
+                area.dispatchEvent(new Event('input'));
+            } catch (e) { alert('Không tải được ảnh. Kiểm tra kết nối mạng.'); }
+        });
+        input.click();
+    }
+
     function exec(area, cmd) {
         area.focus();
         if (cmd === 'h2' || cmd === 'h3' || cmd === 'p' || cmd === 'blockquote') return document.execCommand('formatBlock', false, cmd.toUpperCase());
+        if (cmd === 'image') return pickImage(area);
+        if (cmd === 'table') {
+            const spec = prompt('Số hàng x số cột (ví dụ 3x3). Hàng đầu là tiêu đề.', '3x3');
+            const m = spec && /^\s*(\d{1,2})\s*[xX×*]\s*(\d{1,2})\s*$/.exec(spec);
+            if (!m) return;
+            const rows = Math.min(+m[1], 30), cols = Math.min(+m[2], 10);
+            let h = '<table><tbody>';
+            for (let r = 0; r < rows; r++) h += '<tr>' + Array.from({ length: cols }, () => (r === 0 ? '<th><br></th>' : '<td><br></td>')).join('') + '</tr>';
+            return document.execCommand('insertHTML', false, h + '</tbody></table><p><br></p>');
+        }
         if (cmd === 'link') {
             const url = prompt('Địa chỉ liên kết (https://...)', 'https://');
             if (!url || !/^(https?:\/\/|mailto:)/i.test(url.trim())) return;
@@ -62,6 +100,18 @@
             document.execCommand('insertHTML', false, plainToHtml(text).replace(/^<p>|<\/p>$/g, '').replace(/<\/p><p>/g, '<br><br>'));
         });
         const sync = () => { textarea.value = area.innerText.trim() === '' && !area.querySelector('img') ? '' : area.innerHTML; };
+        // Trong bảng: Tab sang ô kế tiếp (Shift+Tab: ô trước)
+        area.addEventListener('keydown', e => {
+            if (e.key !== 'Tab') return;
+            const s = window.getSelection();
+            const node = s && s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement);
+            const cell = node && node.closest && node.closest('td,th');
+            if (!cell || !area.contains(cell)) return;
+            e.preventDefault();
+            const cells = Array.from(cell.closest('table').querySelectorAll('td,th'));
+            const next = cells[cells.indexOf(cell) + (e.shiftKey ? -1 : 1)];
+            if (next) { const r = document.createRange(); r.selectNodeContents(next); r.collapse(false); s.removeAllRanges(); s.addRange(r); }
+        });
         area.addEventListener('input', sync);
         textarea.form && textarea.form.addEventListener('submit', sync);
 

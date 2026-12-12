@@ -29,6 +29,18 @@ public static class FileEndpoints
             return Results.File(path, ContentType(path));
         }).AllowAnonymous();
 
+        // Ảnh trong trình soạn thảo: người đăng nhập cùng doanh nghiệp xem được (nội dung bài giảng); tên file khớp mẫu cố định, không trỏ ra ngoài thư mục
+        files.MapGet("/files/editor/{tenantId:guid}/{name}", (Guid tenantId, string name, ICurrentUser user, IFileStorage storage, HttpContext http) =>
+        {
+            if (!user.IsPlatformAdmin && user.TenantId != tenantId) return Results.NotFound();
+            if (!Lms.Modules.Learning.Application.EditorImageService.IsValidName(name)) return Results.NotFound();
+            var path = storage.GetPhysicalPath($"{Lms.Modules.Learning.Application.EditorImageService.Folder(tenantId)}/{name}");
+            if (!File.Exists(path)) return Results.NotFound();
+            http.Response.Headers.CacheControl = "private, max-age=86400";
+            http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return Results.File(path, ContentType(path));
+        });
+
         files.MapGet("/files/lesson/{lessonId:guid}", async (Guid lessonId, ICurrentUser user, DbContext db, IFileStorage storage, bool? download, CancellationToken ct) =>
         {
             var lesson = await db.Set<Lesson>().AsNoTracking().FirstOrDefaultAsync(l => l.Id == lessonId, ct);

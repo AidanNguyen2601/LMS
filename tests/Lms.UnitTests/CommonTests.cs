@@ -191,6 +191,18 @@ public class RichTextTests
         Assert.Contains("<ul><li>1</li></ul>", html);
     }
 
+
+    [Fact]
+    public void Sanitizer_KeepsUploadedImageAndTable_DropsStyleAndScriptUrl()
+    {
+        var html = S.Sanitize("<table><thead><tr><th>A</th></tr></thead><tbody><tr><td colspan=\"2\" style=\"x:y\">1</td></tr></tbody></table><img src=\"/files/editor/abc/x_img.png\" alt=\"Sơ đồ\"><img src=\"javascript:alert(1)\">");
+        Assert.Contains("<th>A</th>", html);
+        Assert.Contains("colspan=\"2\"", html);
+        Assert.DoesNotContain("style", html);
+        Assert.Contains("src=\"/files/editor/abc/x_img.png\"", html);
+        Assert.Contains("alt=\"Sơ đồ\"", html);
+        Assert.DoesNotContain("javascript", html);
+    }
     [Fact]
     public void Clean_ConvertsLegacyPlainText_AndEncodes() =>
         Assert.Equal("<p>Nếu 1 &lt; 2 &amp; 3<br>Dòng 2</p><p>Đoạn 2</p>", Lms.SharedKernel.Text.RichText.Clean("Nếu 1 < 2 & 3\nDòng 2\n\nĐoạn 2", S));

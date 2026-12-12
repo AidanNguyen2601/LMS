@@ -230,3 +230,50 @@ public class XapiDocumentRulesTests
     [InlineData(null, false)]
     public void IsJson(string? ct, bool expected) => Assert.Equal(expected, Lms.Modules.Learning.Packages.XapiDocumentRules.IsJson(ct));
 }
+
+public class EditorImageTests
+{
+    private sealed class MemStorage : Lms.SharedKernel.Abstractions.IFileStorage
+    {
+        public readonly Dictionary<string, byte[]> Files = [];
+        public async Task<string> SaveAsync(Stream content, string folder, string fileName, CancellationToken ct = default)
+        {
+            var ms = new MemoryStream(); await content.CopyToAsync(ms, ct);
+            var key = $"{folder}/{Guid.NewGuid():N}_{Path.GetFileNameWithoutExtension(fileName)}{Path.GetExtension(fileName)}"; Files[key] = ms.ToArray(); return key;
+        }
+        public Task<Stream?> OpenReadAsync(string key, CancellationToken ct = default) => Task.FromResult<Stream?>(null);
+        public Task DeleteAsync(string key, CancellationToken ct = default) => Task.CompletedTask;
+        public Task DeleteFolderAsync(string folderKey, CancellationToken ct = default) => Task.CompletedTask;
+        public string GetPhysicalPath(string key) => key;
+    }
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+
+    [Fact]
+    public async Task Save_AcceptsRealImage_ReturnsTenantUrl()
+    {
+        var tenant = Guid.NewGuid(); var st = new MemStorage();
+        var url = await Lms.Modules.Learning.Application.EditorImageService.SaveAsync(new MemoryStream(Png), Png.Length, tenant, st);
+        Assert.StartsWith($"/files/editor/{tenant}/", url);
+        Assert.True(Lms.Modules.Learning.Application.EditorImageService.IsValidName(url.Split('/').Last()));
+        Assert.Single(st.Files);
+    }
+
+    [Fact]
+    public async Task Save_RejectsSvgFakeAndOversize()
+    {
+        var st = new MemStorage();
+        var svg = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>");
+        await Assert.ThrowsAsync<Lms.SharedKernel.Errors.ValidationException>(() => Lms.Modules.Learning.Application.EditorImageService.SaveAsync(new MemoryStream(svg), svg.Length, Guid.NewGuid(), st));
+        await Assert.ThrowsAsync<Lms.SharedKernel.Errors.ValidationException>(() => Lms.Modules.Learning.Application.EditorImageService.SaveAsync(new MemoryStream(Png), 6 * 1024 * 1024, Guid.NewGuid(), st));
+        await Assert.ThrowsAsync<Lms.SharedKernel.Errors.ValidationException>(() => Lms.Modules.Learning.Application.EditorImageService.SaveAsync(new MemoryStream(), 0, Guid.NewGuid(), st));
+        Assert.Empty(st.Files);
+    }
+
+    [Theory]
+    [InlineData("0123456789abcdef0123456789abcdef_img.png", true)]
+    [InlineData("../secret.png", false)]
+    [InlineData("0123456789abcdef0123456789abcdef_img.svg", false)]
+    [InlineData("0123456789abcdef_img.png", false)]
+    public void IsValidName(string name, bool ok) => Assert.Equal(ok, Lms.Modules.Learning.Application.EditorImageService.IsValidName(name));
+}

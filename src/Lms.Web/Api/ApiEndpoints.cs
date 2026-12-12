@@ -224,6 +224,12 @@ public static class ApiEndpoints
     private static void MapAdmin(RouteGroupBuilder me)
     {
         var admin = me.MapGroup("/admin");
+        // Ảnh chèn trong trình soạn thảo: gửi thẳng nội dung file (octet-stream), trả URL để chèn vào HTML
+        admin.MapPost("/editor-images", async (HttpRequest req, ICurrentUser user, IFileStorage storage, CancellationToken ct) =>
+        {
+            var url = await Lms.Modules.Learning.Application.EditorImageService.SaveAsync(req.Body, req.ContentLength ?? 0, user.TenantId!.Value, storage, ct);
+            return Results.Ok(new { url });
+        }).RequirePermission(Permissions.CoursesManage);
         // Tải file lớn theo từng phần (có thể nối tiếp khi mạng đứt): start → PUT từng phần đúng offset → complete gắn vào bài giảng
         var uploads = admin.MapGroup("/uploads").RequirePermission(Permissions.CoursesManage);
         uploads.MapPost("", async (UploadStartRequest r, ChunkedUploadService s, CancellationToken ct) =>
