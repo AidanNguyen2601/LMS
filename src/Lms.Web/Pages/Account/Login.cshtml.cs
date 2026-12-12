@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Lms.Web.Pages.Account;
 
 [EnableRateLimiting("login")]
-public sealed class LoginModel(AuthService auth, IAuthenticationSchemeProvider schemes) : PageModel
+public sealed class LoginModel(AuthService auth, SamlSettingsService saml, IAuthenticationSchemeProvider schemes, Microsoft.Extensions.Options.IOptionsMonitor<Sustainsys.Saml2.AspNetCore2.Saml2Options> samlOptions) : PageModel
 {
     private const string TenantCookie = "lms.tenant";
 
@@ -62,13 +62,22 @@ public sealed class LoginModel(AuthService auth, IAuthenticationSchemeProvider s
         };
         if (t is not null) props.Items["tenant"] = t.Id.ToString();
         props.Items["provider"] = provider;
+        if (provider == AuthSchemes.Saml)
+        {
+            // SAML: IdP của từng doanh nghiệp — cần biết doanh nghiệp để chọn đúng IdP
+            if (t is null) { ModelState.AddModelError("", "Nhập mã doanh nghiệp rồi chọn đăng nhập SAML."); return Page(); }
+            var idp = await saml.GetForTenantAsync(t.Id, HttpContext.RequestAborted);
+            if (idp is null) { ModelState.AddModelError("", "Doanh nghiệp chưa bật đăng nhập SAML."); return Page(); }
+            SamlBridge.Ensure(samlOptions.Get(AuthSchemes.Saml), idp);
+            props.Items["idp"] = idp.EntityId;
+        }
         return Challenge(props, provider);
     }
 
     private async Task LoadAsync()
     {
         HostTenant = await auth.FindTenantByHostAsync(Request.Host.Host, HttpContext.RequestAborted);
-        foreach (var name in new[] { AuthSchemes.Microsoft, AuthSchemes.Google })
+        foreach (var name in new[] { AuthSchemes.Microsoft, AuthSchemes.Google, AuthSchemes.Saml })
             if (await schemes.GetSchemeAsync(name) is { } s) Providers.Add(s);
     }
 

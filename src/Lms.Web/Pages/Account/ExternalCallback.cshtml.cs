@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Lms.Web.Pages.Account;
 
-public sealed class ExternalCallbackModel(AuthService auth) : PageModel
+public sealed class ExternalCallbackModel(AuthService auth, SamlSettingsService saml) : PageModel
 {
     public string? Error { get; private set; }
 
@@ -21,6 +21,18 @@ public sealed class ExternalCallbackModel(AuthService auth) : PageModel
         var email = p.FindFirst("email")?.Value ?? p.FindFirst("preferred_username")?.Value ?? p.FindFirst("upn")?.Value ?? "";
         var name = p.FindFirst("name")?.Value;
         Guid? tenantId = result.Properties?.Items.TryGetValue("tenant", out var t) == true && Guid.TryParse(t, out var g) ? g : null;
+        if (provider == AuthSchemes.Saml)
+        {
+            // Doanh nghiệp được xác định từ IdP đã ký phản hồi (không tin tham số do trình duyệt gửi)
+            var nameId = p.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+            var idp = nameId is null ? null : await saml.FindByEntityIdAsync(nameId.Issuer, HttpContext.RequestAborted);
+            if (idp is null) { Error = "Không nhận ra IdP SAML của doanh nghiệp."; return Page(); }
+            subject = nameId!.Value;
+            email = new[] { System.Security.Claims.ClaimTypes.Email, "email", "mail", "emailAddress", "urn:oid:0.9.2342.19200300.100.1.3" }
+                .Select(c => p.FindFirst(c)?.Value).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? (subject.Contains('@') ? subject : "");
+            name = new[] { System.Security.Claims.ClaimTypes.Name, "displayName", "cn", "name" }.Select(c => p.FindFirst(c)?.Value).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+            tenantId = idp.TenantId;
+        }
         var login = await auth.ExternalSignInAsync(tenantId, provider, subject, email, name, HttpContext.RequestAborted);
         if (!login.Success) { Error = login.Error; return Page(); }
         await HttpContext.SignInAsync(AuthSchemes.Cookie, LmsClaims.Build(login.User!, AuthSchemes.Cookie), new AuthenticationProperties { IsPersistent = true });

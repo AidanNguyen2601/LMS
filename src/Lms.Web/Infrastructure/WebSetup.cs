@@ -5,6 +5,10 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Sustainsys.Saml2;
+using Sustainsys.Saml2.AspNetCore2;
+using System.Security.Cryptography.X509Certificates;
+using Lms.Modules.Organization.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics;
@@ -22,6 +26,7 @@ public static class AuthSchemes
     public const string TwoFactor = "lms.2fa";    // cookie tạm giữa bước mật khẩu và bước nhập mã 2FA
     public const string Microsoft = "microsoft";
     public const string Google = "google";
+    public const string Saml = "saml2";
 }
 
 public static class WebSetup
@@ -113,6 +118,20 @@ public static class WebSetup
                 o.MapInboundClaims = false;
             });
 
+
+        // SSO SAML 2.0 (Okta, ADFS, Keycloak...): mỗi doanh nghiệp tự khai báo IdP trong Cài đặt; hệ thống nhận ra doanh nghiệp theo Entity ID của IdP
+        var appBase = (config["App:BaseUrl"] is { Length: > 0 } ab ? ab : "http://127.0.0.1:8090").TrimEnd('/');
+        auth.AddSaml2(AuthSchemes.Saml, "SSO doanh nghiệp (SAML)", o =>
+        {
+            o.SignInScheme = AuthSchemes.External;
+            o.SPOptions.EntityId = new Sustainsys.Saml2.Metadata.EntityId(appBase + "/Saml2");
+            o.SPOptions.ReturnUrl = new Uri(appBase + "/Account/ExternalCallback");
+            o.SPOptions.ValidateCertificates = false;   // chứng chỉ IdP thường tự ký; tin cậy theo chứng chỉ do admin dán vào, không theo chuỗi CA
+            if (config["Sso:Saml:MinSigningAlgorithm"] is { Length: > 0 } minAlg)   // mặc định thư viện từ chối chữ ký yếu hơn RSA-SHA256
+                o.SPOptions.MinIncomingSigningAlgorithm = minAlg.Equals("sha1", StringComparison.OrdinalIgnoreCase) ? "http://www.w3.org/2000/09/xmldsig#rsa-sha1" : minAlg;
+            o.Notifications.GetIdentityProvider = (entityId, _, opts) => SamlBridge.Resolve(entityId.Id, opts.SPOptions);
+        });
+
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
         services.AddAuthorization();
@@ -159,6 +178,7 @@ public static class WebSetup
 
     public static WebApplication UseLmsPipeline(this WebApplication app)
     {
+        SamlBridge.Services = app.Services;
         app.UseForwardedHeaders();
         app.UseExceptionHandler(errorApp => errorApp.Run(HandleErrorAsync));
         if (!app.Environment.IsDevelopment()) app.UseHsts();
@@ -222,4 +242,42 @@ public sealed class DatabaseHealthCheck(LmsDbContext db) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default) =>
         await db.Database.CanConnectAsync(ct) ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy("Không kết nối được PostgreSQL");
+}
+
+/// <summary>Cầu nối cho thư viện SAML (gọi đồng bộ) tra cứu IdP của doanh nghiệp trong database.</summary>
+public static class SamlBridge
+{
+    public static IServiceProvider? Services { get; set; }
+
+    private static IdentityProvider Build(SamlIdp idp, Sustainsys.Saml2.Configuration.SPOptions sp)
+    {
+        var p = new IdentityProvider(new Sustainsys.Saml2.Metadata.EntityId(idp.EntityId), sp)
+        {
+            SingleSignOnServiceUrl = new Uri(idp.SsoUrl),
+            Binding = Sustainsys.Saml2.WebSso.Saml2BindingType.HttpRedirect,
+            AllowUnsolicitedAuthnResponse = false,
+        };
+        p.SigningKeys.AddConfiguredKey(X509CertificateLoader.LoadCertificate(Convert.FromBase64String(idp.CertificateBase64)));
+        return p;
+    }
+
+    public static IdentityProvider? Resolve(string entityId, Sustainsys.Saml2.Configuration.SPOptions sp)
+    {
+        if (Services is null) return null;
+        using var scope = Services.CreateScope();
+        var idp = scope.ServiceProvider.GetRequiredService<SamlSettingsService>().FindByEntityIdAsync(entityId).GetAwaiter().GetResult();
+        if (idp is null) return null;
+        return Build(idp, sp);
+    }
+
+    /// <summary>Đăng ký IdP vào tuỳ chọn SAML trước khi chuyển hướng đăng nhập (thư viện chỉ tìm IdP trong danh sách này lúc gửi AuthnRequest). Thay thế bản cũ nếu cấu hình đã đổi.</summary>
+    public static void Ensure(Sustainsys.Saml2.AspNetCore2.Saml2Options options, SamlIdp idp)
+    {
+        var id = new Sustainsys.Saml2.Metadata.EntityId(idp.EntityId);
+        lock (options.IdentityProviders)
+        {
+            if (options.IdentityProviders.TryGetValue(id, out _)) options.IdentityProviders.Remove(id);
+            options.IdentityProviders.Add(Build(idp, options.SPOptions));
+        }
+    }
 }

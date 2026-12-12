@@ -1110,3 +1110,41 @@ public class SsoSignInTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class SamlSettingsTests(LmsFixture f)
+{
+    private static string NewCertPem()
+    {
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var req = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=test-idp", rsa, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        using var cert = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+        return "-----BEGIN CERTIFICATE-----\n" + Convert.ToBase64String(cert.RawData, Base64FormattingOptions.InsertLineBreaks) + "\n-----END CERTIFICATE-----";
+    }
+
+    [Fact]
+    public async Task Save_Validates_Find_ResolvesTenant_Clear_Disables()
+    {
+        var entity = "https://idp.test/" + Guid.NewGuid().ToString("N")[..8];
+        await using var s = f.Scope(f.DemoTenantId);
+        var saml = s.ServiceProvider.GetRequiredService<SamlSettingsService>();
+        await Assert.ThrowsAsync<ValidationException>(() => saml.SaveAsync(entity, "http://idp.test/sso", NewCertPem(), allowHttp: false));   // không https
+        await Assert.ThrowsAsync<ValidationException>(() => saml.SaveAsync(entity, "https://idp.test/sso", "không-phải-chứng-chỉ", allowHttp: false));
+        await Assert.ThrowsAsync<ValidationException>(() => saml.SaveAsync("", "https://idp.test/sso", NewCertPem(), allowHttp: false));
+
+        await saml.SaveAsync(entity, "https://idp.test/sso", NewCertPem(), allowHttp: false);
+        var own = await saml.GetAsync();
+        Assert.Equal(entity, own!.EntityId);
+        // Tra theo Entity ID (như khi nhận phản hồi từ IdP) ra đúng doanh nghiệp
+        await using (var anon = f.Scope(Guid.Empty))
+        {
+            var found = await anon.ServiceProvider.GetRequiredService<SamlSettingsService>().FindByEntityIdAsync(entity);
+            Assert.Equal(f.DemoTenantId, found!.TenantId);
+            Assert.Null(await anon.ServiceProvider.GetRequiredService<SamlSettingsService>().FindByEntityIdAsync("https://idp.test/khong-co"));
+        }
+
+        await saml.ClearAsync();
+        Assert.Null(await saml.GetAsync());
+        Assert.Null(await saml.FindByEntityIdAsync(entity));
+    }
+}

@@ -9,6 +9,8 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.15" />
+    <!-- SAML 2.0 Service Provider (MIT) -->
+    <PackageVersion Include="Sustainsys.Saml2.AspNetCore2" Version="2.11.3" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <!-- Mã QR (chứng chỉ, xác thực 2 lớp) — giấy phép MIT -->
     <PackageVersion Include="QRCoder" Version="1.6.0" />

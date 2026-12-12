@@ -68,3 +68,22 @@
         }
     </div>
 </div></div>
+<div class="card mt-4" id="saml"><div class="card-header">Đăng nhập một lần qua SAML 2.0 (Okta, ADFS, Keycloak…)</div><div class="card-body">
+    <p class="text-muted small">Khai báo các thông tin dưới đây vào IdP (ứng dụng SAML), rồi dán thông tin của IdP vào form bên dưới. Email của người dùng phải thuộc tên miền SSO đã khai ở phần cấu hình trên.</p>
+    <dl class="row">
+        <dt class="col-sm-3">Entity ID (SP)</dt><dd class="col-sm-9"><code class="user-select-all">@Model.SamlEntityId</code></dd>
+        <dt class="col-sm-3">ACS URL</dt><dd class="col-sm-9"><code class="user-select-all">@Model.SamlAcsUrl</code></dd>
+        <dt class="col-sm-3">Metadata SP</dt><dd class="col-sm-9"><a href="@Model.SamlMetadataUrl" target="_blank"><code>@Model.SamlMetadataUrl</code></a></dd>
+        <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">@(Model.Saml is null ? "Chưa bật" : "Đang bật")</dd>
+    </dl>
+    <form method="post" asp-page-handler="SamlSave" class="row g-2">
+        <div class="col-md-6"><label class="form-label">Entity ID của IdP</label><input class="form-control" name="entityId" value="@Model.Saml?.EntityId" required /></div>
+        <div class="col-md-6"><label class="form-label">SSO URL của IdP (https)</label><input class="form-control" name="ssoUrl" value="@Model.Saml?.SsoUrl" required /></div>
+        <div class="col-12"><label class="form-label">Chứng chỉ ký công khai của IdP (X.509, PEM hoặc Base64)</label><textarea class="form-control font-monospace" name="certificate" rows="4" placeholder="-----BEGIN CERTIFICATE-----" required>@(Model.Saml is null ? "" : Model.Saml.CertificateBase64)</textarea></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Lưu</button></div>
+    </form>
+    @if (Model.Saml is not null)
+    {
+        <form method="post" asp-page-handler="SamlClear" class="mt-2" onsubmit="return confirm('Tắt đăng nhập SAML của doanh nghiệp?')"><button class="btn btn-outline-danger">Tắt SAML</button></form>
+    }
+</div></div>

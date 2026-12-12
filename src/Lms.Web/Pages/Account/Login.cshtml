@@ -45,7 +45,7 @@
         @foreach (var p in Model.Providers)
         {
             <button class="btn btn-outline-secondary w-100" name="provider" value="@p.Name">
-                <i class="bi bi-@(p.Name == AuthSchemes.Microsoft ? "microsoft" : "google") me-2"></i>Đăng nhập bằng @p.DisplayName
+                <i class="bi bi-@(p.Name == AuthSchemes.Microsoft ? "microsoft" : p.Name == AuthSchemes.Saml ? "shield-lock" : "google") me-2"></i>Đăng nhập bằng @p.DisplayName
             </button>
         }
     </form>

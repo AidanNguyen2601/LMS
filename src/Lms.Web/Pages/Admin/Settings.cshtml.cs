@@ -10,7 +10,7 @@ namespace Lms.Web.Pages.Admin;
 
 [HasPermission(Permissions.SettingsManage)]
 public sealed class SettingsModel(TenantService tenants, AuthService auth, ITenantSettings settings, IAuthenticationSchemeProvider schemes,
-    Lms.Modules.Organization.Application.Scim.ScimService scim, IAppUrls urls) : LmsPageModel
+    Lms.Modules.Organization.Application.Scim.ScimService scim, SamlSettingsService saml, IAppUrls urls) : LmsPageModel
 {
     private static readonly string[] EditableKeys =
     [
@@ -23,6 +23,10 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
     public List<string> SsoProviders { get; } = [];
     public bool ScimEnabled { get; private set; }
     public string ScimUrl => urls.Absolute("/scim/v2");
+    public SamlIdp? Saml { get; private set; }
+    public string SamlEntityId => urls.Absolute("/Saml2");
+    public string SamlAcsUrl => urls.Absolute("/Saml2/Acs");
+    public string SamlMetadataUrl => urls.Absolute("/Saml2");
     /// <summary>Token SCIM vừa tạo — chỉ hiện một lần (TempData).</summary>
     [TempData] public string? NewScimToken { get; set; }
 
@@ -31,6 +35,13 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
     public Task<IActionResult> OnPostProfileAsync(string name, string primaryColor, string timeZoneId, bool allowPasswordLogin, bool ssoAutoProvision, string? ssoEmailDomains) =>
         RunAsync(() => tenants.UpdateProfileAsync(CurrentUser.TenantId!.Value, name, primaryColor, timeZoneId, allowPasswordLogin, ssoAutoProvision, ssoEmailDomains, Ct),
             () => RedirectToPage(), "Đã lưu cấu hình.", LoadAsync);
+
+
+    public Task<IActionResult> OnPostSamlSaveAsync(string entityId, string ssoUrl, string certificate) =>
+        RunAndRedirectAsync(() => saml.SaveAsync(entityId, ssoUrl, certificate, allowHttp: false, Ct), "Đã lưu cấu hình SAML.", () => RedirectToPage());
+
+    public Task<IActionResult> OnPostSamlClearAsync() =>
+        RunAndRedirectAsync(() => saml.ClearAsync(Ct), "Đã tắt SAML.", () => RedirectToPage());
 
     public async Task<IActionResult> OnPostScimGenerateAsync()
     {
@@ -69,6 +80,7 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
     {
         Tenant = await auth.GetTenantAsync(CurrentUser.TenantId!.Value, Ct);
         ScimEnabled = await scim.IsEnabledAsync(Ct);
+        Saml = await saml.GetAsync(Ct);
         foreach (var key in EditableKeys) Values[key] = await settings.GetAsync(key, Ct);
         foreach (var n in new[] { AuthSchemes.Microsoft, AuthSchemes.Google })
             if (await schemes.GetSchemeAsync(n) is { } s) SsoProviders.Add(s.DisplayName ?? n);
