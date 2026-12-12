@@ -9,7 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Lms.Web.Pages.Admin;
 
 [HasPermission(Permissions.SettingsManage)]
-public sealed class SettingsModel(TenantService tenants, AuthService auth, ITenantSettings settings, IAuthenticationSchemeProvider schemes) : LmsPageModel
+public sealed class SettingsModel(TenantService tenants, AuthService auth, ITenantSettings settings, IAuthenticationSchemeProvider schemes,
+    Lms.Modules.Organization.Application.Scim.ScimService scim, IAppUrls urls) : LmsPageModel
 {
     private static readonly string[] EditableKeys =
     [
@@ -20,12 +21,25 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
     public Tenant? Tenant { get; private set; }
     public Dictionary<string, string?> Values { get; } = [];
     public List<string> SsoProviders { get; } = [];
+    public bool ScimEnabled { get; private set; }
+    public string ScimUrl => urls.Absolute("/scim/v2");
+    /// <summary>Token SCIM vừa tạo — chỉ hiện một lần (TempData).</summary>
+    [TempData] public string? NewScimToken { get; set; }
 
     public async Task OnGetAsync() => await LoadAsync();
 
     public Task<IActionResult> OnPostProfileAsync(string name, string primaryColor, string timeZoneId, bool allowPasswordLogin, bool ssoAutoProvision, string? ssoEmailDomains) =>
         RunAsync(() => tenants.UpdateProfileAsync(CurrentUser.TenantId!.Value, name, primaryColor, timeZoneId, allowPasswordLogin, ssoAutoProvision, ssoEmailDomains, Ct),
             () => RedirectToPage(), "Đã lưu cấu hình.", LoadAsync);
+
+    public async Task<IActionResult> OnPostScimGenerateAsync()
+    {
+        NewScimToken = await scim.GenerateTokenAsync(Ct);
+        return RedirectToPage();
+    }
+
+    public Task<IActionResult> OnPostScimRevokeAsync() =>
+        RunAndRedirectAsync(() => scim.RevokeTokenAsync(Ct), "Đã thu hồi token SCIM. IdP không còn đồng bộ được.", () => RedirectToPage());
 
     public Task<IActionResult> OnPostLogoAsync(IFormFile? logo) =>
         RunAsync(async () =>
@@ -54,6 +68,7 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
     private async Task LoadAsync()
     {
         Tenant = await auth.GetTenantAsync(CurrentUser.TenantId!.Value, Ct);
+        ScimEnabled = await scim.IsEnabledAsync(Ct);
         foreach (var key in EditableKeys) Values[key] = await settings.GetAsync(key, Ct);
         foreach (var n in new[] { AuthSchemes.Microsoft, AuthSchemes.Google })
             if (await schemes.GetSchemeAsync(n) is { } s) SsoProviders.Add(s.DisplayName ?? n);

@@ -15,6 +15,7 @@ await DbInitializer.InitializeAsync(app.Services);
 app.UseLmsPipeline();
 app.MapRazorPages();
 app.MapLmsApi();
+app.MapScim();
 
 app.Run();
 

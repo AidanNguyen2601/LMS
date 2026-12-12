@@ -80,6 +80,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **Bảo mật tài khoản**: quên mật khẩu qua email (link 30 phút, dùng một lần), **xác thực 2 lớp** bằng Google/Microsoft Authenticator + 10 mã dự phòng (*Tài khoản → Xác thực 2 lớp*; quản trị tắt giúp khi nhân viên mất điện thoại)
 - **Phân quyền** theo tính năng (16 quyền, gồm *Lập kế hoạch đào tạo* và *Duyệt kế hoạch*), 5 vai trò mẫu, vai trò tuỳ chỉnh
 - **SSO** Microsoft Entra ID (Azure AD) & Google (OpenID Connect), giới hạn theo tên miền email, tự tạo tài khoản
+- **SCIM 2.0** (*Cấu hình → Đồng bộ nhân sự SCIM*): Entra ID/Okta/HRM tự tạo, cập nhật, ngưng hoạt động nhân viên (khớp phòng ban/chức danh theo tên hoặc mã, quản lý, mã nhân viên). Token riêng từng doanh nghiệp (lưu băm, thu hồi được); ngưng hoạt động không xoá lịch sử
 - **SCORM 1.2/2004** runtime + **xAPI** (LRS tối giản)
 - **Zoom / Microsoft Teams**: tạo phòng họp tự động, mời học viên, **tự lấy điểm danh từ báo cáo tham dự** (khớp theo email, đủ % thời lượng — mặc định 50% — thì được tính hoàn thành bài; chạy tự động ~15 phút sau khi lớp kết thúc, hoặc bấm *Lấy điểm danh* ở trang lớp học), điểm danh tay vẫn dùng được
 - **Gamification**: điểm theo bài/khoá/thi/lộ trình (cấu hình được), huy hiệu, bảng xếp hạng
@@ -96,6 +97,7 @@ Tất cả cấu hình qua file `.env` (Docker) hoặc `appsettings.json` / User
 **SSO Microsoft Entra ID:** Azure Portal → App registrations → New (Accounts in any organizational directory) → Redirect URI (Web) `{APP_BASE_URL}/signin-microsoft` → tạo Client secret → điền `SSO_MICROSOFT_CLIENT_ID/SECRET`. Trong LMS: *Cấu hình* → khai báo tên miền email (VD `congty.vn`), bật tự tạo tài khoản nếu muốn.
 
 **SSO Google:** Google Cloud Console → OAuth client ID (Web) → Redirect URI `{APP_BASE_URL}/signin-google` → điền `SSO_GOOGLE_CLIENT_ID/SECRET`.
+n**SCIM (Entra ID):** Enterprise applications → New application → Provisioning → Automatic: *Tenant URL* = `{APP_BASE_URL}/scim/v2`, *Secret Token* = token tạo ở *Cấu hình → Đồng bộ nhân sự SCIM*. Mapping thuộc tính: userPrincipalName → userName, mail → emails[type eq "work"].value, displayName, jobTitle → title, department/employeeId/manager (extension enterprise). **Tắt "Provision Microsoft Entra ID Groups"** (chưa hỗ trợ Groups). Chưa thử với Entra thật.
 
 > SSO yêu cầu `APP_BASE_URL` là địa chỉ thật người dùng truy cập (HTTPS khi đưa lên Internet).
 

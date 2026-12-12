@@ -264,3 +264,85 @@ public class TotpTests
         Assert.Contains("issuer=C%C3%B4ng%20ty%20A", uri);
     }
 }
+
+public class ScimParserTests
+{
+    private static System.Text.Json.JsonElement J(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement.Clone();
+
+    [Fact]
+    public void ParseUser_EntraStyle_WithEnterpriseExtension()
+    {
+        var d = Lms.Modules.Organization.Application.Scim.ScimParser.ParseUser(J("""
+            {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User","urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"],
+             "userName":"An.Nguyen@congty.vn","name":{"givenName":"An","familyName":"Nguyễn"},"displayName":"Nguyễn Văn An","active":true,
+             "emails":[{"value":"an.nguyen@congty.vn","type":"work","primary":true},{"value":"an@gmail.com","type":"home"}],
+             "title":"Kỹ sư","phoneNumbers":[{"value":"0901234567","type":"work"}],
+             "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User":{"employeeNumber":"NV001","department":"Phòng Công nghệ","manager":{"value":"3f0c2a7e-1b7d-4a53-9a5f-5d2f7f0a1111","displayName":"Sếp"}}}
+            """));
+        Assert.Equal("Nguyễn Văn An", d.FullName);
+        Assert.Equal("an.nguyen@congty.vn", d.LoginEmail);
+        Assert.True(d.Active);
+        Assert.Equal("Kỹ sư", d.Title);
+        Assert.Equal("0901234567", d.Phone);
+        Assert.Equal("NV001", d.EmployeeNumber);
+        Assert.Equal("Phòng Công nghệ", d.Department);
+        Assert.Equal("3f0c2a7e-1b7d-4a53-9a5f-5d2f7f0a1111", d.ManagerId);
+    }
+
+    [Fact]
+    public void ParseUser_FallsBackToNames_AndUserNameEmail()
+    {
+        var d = Lms.Modules.Organization.Application.Scim.ScimParser.ParseUser(J("""{"userName":"b@x.vn","name":{"givenName":"Bình","familyName":"Vũ"}}"""));
+        Assert.Equal("Bình Vũ", d.FullName);
+        Assert.Equal("b@x.vn", d.LoginEmail);
+        Assert.Null(Lms.Modules.Organization.Application.Scim.ScimParser.ParseUser(J("""{"userName":"khong-phai-email"}""")).LoginEmail);
+    }
+
+    [Fact]
+    public void Patch_EntraOperations_StringBoolean_PathsAndNoPath()
+    {
+        var d = new Lms.Modules.Organization.Application.Scim.ScimUserData();
+        Lms.Modules.Organization.Application.Scim.ScimParser.ApplyPatch(J("""
+            {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[
+              {"op":"Replace","path":"active","value":"False"},
+              {"op":"Replace","path":"emails[type eq \"work\"].value","value":"moi@x.vn"},
+              {"op":"Replace","path":"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department","value":"Nhân sự"},
+              {"op":"add","path":"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager","value":{"value":"11111111-1111-1111-1111-111111111111"}},
+              {"op":"Replace","value":{"displayName":"Tên Mới","title":"Trưởng nhóm"}},
+              {"op":"Remove","path":"phoneNumbers"},
+              {"op":"Replace","path":"externalId","value":"bỏ qua"}]}
+            """), d);
+        Assert.False(d.Active);
+        Assert.Equal("moi@x.vn", d.Email);
+        Assert.Equal("Nhân sự", d.Department);
+        Assert.Equal("11111111-1111-1111-1111-111111111111", d.ManagerId);
+        Assert.Equal("Tên Mới", d.DisplayName);
+        Assert.Equal("Trưởng nhóm", d.Title);
+        Assert.Equal("", d.Phone);   // Remove → rỗng (xoá)
+    }
+
+    [Theory]
+    [InlineData("""{"Operations":[{"op":"explode","path":"active","value":true}]}""")]
+    [InlineData("""{"Operations":[{"op":"replace","value":"khong-phai-doi-tuong"}]}""")]
+    [InlineData("""{"x":1}""")]
+    public void Patch_Invalid_Throws400(string json)
+    {
+        var ex = Assert.Throws<Lms.Modules.Organization.Application.Scim.ScimException>(() =>
+            Lms.Modules.Organization.Application.Scim.ScimParser.ApplyPatch(J(json), new Lms.Modules.Organization.Application.Scim.ScimUserData()));
+        Assert.Equal(400, ex.Status);
+    }
+
+    [Theory]
+    [InlineData("userName eq \"an@x.vn\"", "username", "an@x.vn")]
+    [InlineData("emails.value EQ \"B@X.vn\"", "emails.value", "B@X.vn")]
+    public void ParseFilter_Eq(string filter, string attr, string value) =>
+        Assert.Equal((attr, value), Lms.Modules.Organization.Application.Scim.ScimParser.ParseFilter(filter));
+
+    [Fact]
+    public void ParseFilter_EmptyIsNull_UnsupportedThrows()
+    {
+        Assert.Null(Lms.Modules.Organization.Application.Scim.ScimParser.ParseFilter(null));
+        var ex = Assert.Throws<Lms.Modules.Organization.Application.Scim.ScimException>(() => Lms.Modules.Organization.Application.Scim.ScimParser.ParseFilter("userName co \"a\""));
+        Assert.Equal("invalidFilter", ex.ScimType);
+    }
+}

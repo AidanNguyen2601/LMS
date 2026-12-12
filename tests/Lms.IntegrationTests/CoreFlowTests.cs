@@ -842,3 +842,82 @@ public class SessionAttendanceImportTests(LmsFixture f)
         FakeMeetingProvider.Instance.Report = null;
     }
 }
+
+[Collection(DbCollection.Name)]
+public class ScimTests(LmsFixture f)
+{
+    private static System.Text.Json.JsonElement J(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement.Clone();
+    private static string Id(Dictionary<string, object?> r) => (string)r["id"]!;
+
+    [Fact]
+    public async Task Scim_Token_Create_Patch_Filter_Deactivate()
+    {
+        string token;
+        await using (var s = f.Scope())
+        {
+            var scim = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimService>();
+            Assert.False(await scim.IsEnabledAsync());
+            token = await scim.GenerateTokenAsync();
+            Assert.True(await scim.IsEnabledAsync());
+            var stored = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<TenantSetting>().AsNoTracking().SingleAsync(x => x.Key == "scim.token_hash");
+            Assert.DoesNotContain(token, stored.Value);   // chỉ lưu bản băm
+        }
+        await using (var s = f.Scope(Guid.Empty))         // request SCIM chưa có tenant: token xác định doanh nghiệp
+        {
+            var scim = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimService>();
+            Assert.Equal(f.DemoTenantId, await scim.AuthenticateAsync(token));
+            Assert.Null(await scim.AuthenticateAsync(token + "x"));
+            Assert.Null(await scim.AuthenticateAsync(null));
+        }
+
+        string id;
+        await using (var s = f.Scope())
+        {
+            var scim = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimService>();
+            var email = $"scim.{Guid.NewGuid():N}@demo.vn"[..22] + "@demo.vn";
+            var created = await scim.CreateAsync(J("""
+                {"userName":"EMAIL","displayName":"Nhân viên SCIM","active":true,"title":"Chuyên viên",
+                 "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User":{"employeeNumber":"SC001","department":"Phòng Nhân sự"}}
+                """.Replace("EMAIL", email)));
+            id = Id(created);
+            Assert.Equal(email, created["userName"]);
+            Assert.True((bool)created["active"]!);
+            var ent = (Dictionary<string, object?>)created[Lms.Modules.Organization.Application.Scim.ScimParser.EnterpriseSchema]!;
+            Assert.Equal("SC001", ent["employeeNumber"]);
+            Assert.Equal("Phòng Nhân sự", ent["department"]);
+            Assert.Equal("Chuyên viên", created["title"]);
+
+            var dup = await Assert.ThrowsAsync<Lms.Modules.Organization.Application.Scim.ScimException>(() => scim.CreateAsync(J("{\"userName\":\"" + email.ToUpperInvariant() + "\"}")));
+            Assert.Equal(409, dup.Status);
+            await Assert.ThrowsAsync<Lms.Modules.Organization.Application.Scim.ScimException>(() => scim.CreateAsync(J("""{"userName":"khong-co-email"}""")));
+
+            var found = await scim.ListAsync($"userName eq \"{email}\"", 1, 10);
+            Assert.Equal(1, found.Total);
+            Assert.Empty((await scim.ListAsync("userName eq \"khong.ton.tai@x.vn\"", 1, 10)).Resources);
+            Assert.True((await scim.ListAsync(null, 1, 5)).Resources.Count <= 5);
+
+            // Entra tắt tài khoản bằng PATCH active="False" (chuỗi)
+            var patched = await scim.PatchAsync(Guid.Parse(id), J("""{"Operations":[{"op":"Replace","path":"active","value":"False"}]}"""));
+            Assert.False((bool)patched["active"]!);
+            Assert.Equal("Nhân viên SCIM", patched["displayName"]);          // thuộc tính khác giữ nguyên
+            Assert.Equal("Phòng Nhân sự", ((Dictionary<string, object?>)patched[Lms.Modules.Organization.Application.Scim.ScimParser.EnterpriseSchema]!)["department"]);
+            await scim.PatchAsync(Guid.Parse(id), J("""{"Operations":[{"op":"Replace","path":"active","value":true},{"op":"Replace","path":"displayName","value":"Tên đã đổi"}]}"""));
+            var replaced = await scim.ReplaceAsync(Guid.Parse(id), J($$"""{"userName":"{{email}}","displayName":"Tên PUT","active":true}"""));
+            Assert.Equal("Tên PUT", replaced["displayName"]);
+            Assert.Equal("Chuyên viên", replaced["title"]);          // PUT lenient: không xoá thuộc tính vắng mặt
+
+            await scim.DeactivateAsync(Guid.Parse(id));                      // DELETE = ngưng hoạt động
+            Assert.False((bool)(await scim.GetAsync(Guid.Parse(id)))["active"]!);
+            await Assert.ThrowsAsync<Lms.Modules.Organization.Application.Scim.ScimException>(() => scim.GetAsync(Guid.NewGuid()));
+        }
+        await using (var s = f.Scope())
+        {
+            var user = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<User>().AsNoTracking().SingleAsync(u => u.Id == Guid.Parse(id));
+            Assert.Equal(UserStatus.Inactive, user.Status);                  // vẫn còn trong database (giữ lịch sử)
+            Assert.Equal("SC001", user.EmployeeCode);
+            await s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimService>().RevokeTokenAsync();
+        }
+        await using (var s = f.Scope(Guid.Empty))
+            Assert.Null(await s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimService>().AuthenticateAsync(token)); // thu hồi → hết hiệu lực
+    }
+}

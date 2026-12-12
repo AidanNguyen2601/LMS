@@ -47,3 +47,24 @@
         </form>
     </div></div></div>
 </div>
+<div class="card mt-4" id="scim"><div class="card-header">Đồng bộ nhân sự tự động (SCIM 2.0)</div><div class="card-body">
+    <p class="small text-muted">Cho Microsoft Entra ID, Okta hoặc hệ thống HRM tự tạo, cập nhật và ngưng hoạt động nhân viên. Ngưng hoạt động không xoá dữ liệu lịch sử đào tạo.</p>
+    @if (Model.NewScimToken is { } tok)
+    {
+        <div class="alert alert-warning"><strong>Token SCIM</strong> (chỉ hiển thị một lần — sao chép ngay, không gửi qua kênh chat công khai):
+            <div class="mt-1"><code class="user-select-all fs-6">@tok</code></div></div>
+    }
+    <dl class="row small mb-3">
+        <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">@(Model.ScimEnabled ? "Đang bật" : "Chưa bật")</dd>
+        <dt class="col-sm-3">Tenant URL</dt><dd class="col-sm-9"><code class="user-select-all">@Model.ScimUrl</code></dd>
+        <dt class="col-sm-3">Xác thực</dt><dd class="col-sm-9">Bearer token (Secret Token) · hỗ trợ Users: tạo, sửa, PATCH, ngưng hoạt động, lọc theo userName/email · chưa hỗ trợ Groups (tắt "Provision groups")</dd>
+        <dt class="col-sm-3">Ánh xạ</dt><dd class="col-sm-9">userName/emails → email đăng nhập · displayName → họ tên · employeeNumber → mã nhân viên · department/title → khớp tên hoặc mã phòng ban/chức danh có sẵn · manager → quản lý trực tiếp · active → trạng thái</dd>
+    </dl>
+    <div class="d-flex gap-2">
+        <form method="post" asp-page-handler="ScimGenerate" onsubmit="return @(Model.ScimEnabled ? "confirm('Tạo token mới sẽ làm token cũ hết hiệu lực. Tiếp tục?')" : "true")"><button class="btn btn-primary">@(Model.ScimEnabled ? "Tạo token mới" : "Bật và tạo token")</button></form>
+        @if (Model.ScimEnabled)
+        {
+            <form method="post" asp-page-handler="ScimRevoke" onsubmit="return confirm('Thu hồi token? IdP sẽ không đồng bộ được nữa.')"><button class="btn btn-outline-danger">Thu hồi (tắt SCIM)</button></form>
+        }
+    </div>
+</div></div>

@@ -40,7 +40,8 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Multi-tenant (dữ liệu tách biệt, thương hiệu, logo, tên miền, giới hạn user) | ✅ | |
 | Phân quyền theo tính năng, vai trò tuỳ chỉnh, audit log | ✅ | |
 | Đăng nhập mật khẩu, khoá tài khoản, rate limit, đổi/đặt lại mật khẩu, quên mật khẩu qua email, 2FA (TOTP + mã dự phòng) | ✅ | Bắt buộc 2FA theo vai trò/doanh nghiệp ⬜ |
-| SSO Microsoft Entra ID / Google (OIDC) | 🟡 | Cần đăng ký app và thử thật; SAML ⬜; SCIM ⬜ |
+| SSO Microsoft Entra ID / Google (OIDC) | 🟡 | Cần đăng ký app và thử thật; SAML ⬜ |
+| SCIM 2.0 đồng bộ nhân sự (Users: tạo, sửa, PATCH, ngưng hoạt động, lọc) | ✅ | Đã thử qua HTTP; chưa thử với Entra/Okta thật; Groups ⬜ (trả 501); externalId không lưu |
 | SCORM 1.2 / 2004 runtime | 🟡 | Đủ completion/score/suspend_data; sequencing SCORM 2004 ⬜ |
 | xAPI | 🟡 | LRS tối giản (statements); State/Profile API ⬜, cmi5 ⬜ |
 | Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ✅ (code theo tài liệu API + test với JSON mẫu; chưa thử tài khoản thật) |

@@ -12,6 +12,7 @@ public static class OrganizationModule
     {
         services.AddScoped<AuthService>();
         services.AddScoped<TwoFactorService>();
+        services.AddScoped<Application.Scim.ScimService>();
         services.AddScoped<UserService>();
         services.AddScoped<OrgService>();
         services.AddScoped<RoleService>();
