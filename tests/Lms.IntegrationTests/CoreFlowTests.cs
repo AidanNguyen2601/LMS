@@ -2216,3 +2216,24 @@ public class EventRetryTests(LmsFixture f)
         Assert.False(await db.Set<FailedEvent>().AnyAsync(x => x.Id == row.Id));
     }
 }
+
+[Collection(DbCollection.Name)]
+public class FormVersionTests(LmsFixture f)
+{
+    [Fact]
+    public async Task SecondSaveWithStaleVersion_IsRejected()
+    {
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var courses = s.ServiceProvider.GetRequiredService<CourseAdminService>();
+        var c = await courses.SaveAsync(null, new CourseInput { Code = "VER-TEST", Title = "Khoá thử phiên bản" });
+        try
+        {
+            var version = await courses.VersionOfAsync(c.Id);                                                     // hai người cùng mở trang sửa
+            await courses.SaveAsync(c.Id, new CourseInput { Code = "VER-TEST", Title = "Người thứ nhất", Version = version });
+            await Assert.ThrowsAsync<ConflictException>(() => courses.SaveAsync(c.Id, new CourseInput { Code = "VER-TEST", Title = "Người thứ hai", Version = version }));
+            await courses.SaveAsync(c.Id, new CourseInput { Code = "VER-TEST", Title = "Sau khi tải lại", Version = await courses.VersionOfAsync(c.Id) });
+        }
+        finally { await courses.DeleteAsync(c.Id); }
+    }
+}

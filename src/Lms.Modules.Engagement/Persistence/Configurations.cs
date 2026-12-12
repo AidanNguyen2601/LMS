@@ -76,6 +76,7 @@ internal sealed class SurveyConfig : IEntityTypeConfiguration<Survey>
 {
     public void Configure(EntityTypeBuilder<Survey> b)
     {
+        b.Property<uint>("Version").IsRowVersion();   // xmin: chặn ghi đè khi sửa đồng thời
         b.ToTable("surveys", Schema.Name);
         b.Property(x => x.Title).HasMaxLength(300);
         b.Property(x => x.Description).HasMaxLength(2000);

@@ -70,9 +70,9 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 |---|---|
 | ~~Build với package thật, tạo migration `Initial`~~ | ✅ 26/11/2026 |
 | ~~Test tích hợp với PostgreSQL thật (Testcontainers)~~ | ✅ `tests/Lms.IntegrationTests` — bổ sung dần cho luồng mới |
-| Outbox cho sự kiện | 🟡 Handler ném lỗi được lưu (`org.failed_events`) và job nền chạy lại (tối đa 6 lần). Chưa phải outbox giao dịch: app tắt giữa lúc lưu nghiệp vụ và lúc phát sự kiện vẫn mất sự kiện; chưa có trang xem sự kiện đã bỏ (Dead) |
+| Outbox cho sự kiện | 🟡 Handler ném lỗi được lưu (`org.failed_events`) và job nền chạy lại (tối đa 6 lần). Chưa phải outbox giao dịch: app tắt giữa lúc lưu nghiệp vụ và lúc phát sự kiện vẫn mất sự kiện; trang *Sự kiện lỗi* để xem, chạy lại, xoá |
 | ~~Khoá phân tán cho job nền khi chạy nhiều instance~~ | ✅ `IDistributedLock` (`pg_advisory_lock`): job nền, webhook, chuyển mã video, xem trước tài liệu; chặn vượt sĩ số lớp/đợt khi đăng ký đồng thời |
-| Concurrency token (`xmin`) | 🟡 Kế hoạch đào tạo, đề xuất đào tạo, kế hoạch phát triển (báo lỗi 409 khi ghi đè); bảng khác chưa áp dụng |
+| Concurrency token (`xmin`) | 🟡 Kế hoạch đào tạo, đề xuất, kế hoạch phát triển, khoá học, đợt khai giảng, lớp học, khảo sát, vị trí kế nhiệm; form sửa khoá học và vị trí kế nhiệm báo khi người khác đã lưu trước. Form khác chưa kiểm tra phiên bản |
 | Lưu file S3/Azure Blob + CDN | Khi đưa lên cloud |
 | ~~Serilog + OpenTelemetry, dashboard giám sát~~ | ✅ Log có cấu trúc, xuất OTLP; dashboard Aspire (`--profile monitor`). Chưa có cảnh báo tự động |
 | ~~CI GitHub Actions: build, test, build image~~ | ✅ `.github/workflows/ci.yml` (chạy khi push `main` và pull request) |

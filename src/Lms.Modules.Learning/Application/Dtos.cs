@@ -28,6 +28,8 @@ public sealed record EnrollmentRow(Guid EnrollmentId, Guid UserId, string FullNa
 
 public sealed class CourseInput
 {
+    /// <summary>Phiên bản đang sửa (xmin) — form gửi lại để phát hiện người khác đã lưu trước.</summary>
+    public uint? Version { get; set; }
     public string Code { get; set; } = "";
     public string Title { get; set; } = "";
     public string? Summary { get; set; }

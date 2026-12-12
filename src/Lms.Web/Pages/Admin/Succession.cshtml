@@ -21,6 +21,7 @@
         }</tbody></table></div></div>
     <div class="card"><div class="card-header">@(d is null ? "Thêm vị trí then chốt" : "Sửa vị trí")</div><div class="card-body">
         <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="row g-2">
+            <input type="hidden" name="Input.Version" value="@Model.Version" />
             <div class="col-12"><input asp-for="Input.Title" class="form-control" required maxlength="200" placeholder="Tên vị trí, VD: Trưởng phòng Kinh doanh" value="@(d?.Plan.Title)" /></div>
             <div class="col-md-6"><label class="form-label small mb-0">Chức danh của vị trí</label><select asp-for="Input.JobTitleId" class="form-select" required>
                 <option value="">— chọn —</option>@foreach (var j in Model.JobTitles) { <option value="@j.Id" selected="@(d?.Plan.JobTitleId == j.Id)">@j.Name</option> }</select></div>

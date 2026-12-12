@@ -74,6 +74,9 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
         db.Set<Course>().Where(c => publishedOnly ? c.Status == CourseStatus.Published : c.Status != CourseStatus.Archived)
             .OrderBy(c => c.Title).Select(c => new LookupItem(c.Id, c.Code + " – " + c.Title)).ToListAsync(ct);
 
+    public async Task<uint> VersionOfAsync(Guid id, CancellationToken ct = default) =>
+        await db.Set<Course>().AsNoTracking().Where(c => c.Id == id).Select(c => EF.Property<uint>(c, "Version")).FirstOrDefaultAsync(ct);
+
     public async Task<Course> SaveAsync(Guid? id, CourseInput input, CancellationToken ct = default)
     {
         new Guard().NotEmpty(input.Code, nameof(input.Code), "Mã khoá học").MaxLength(input.Code, 50, nameof(input.Code), "Mã khoá học")
@@ -83,7 +86,12 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
         var code = input.Code.Trim().ToUpperInvariant();
         if (await db.Set<Course>().AnyAsync(c => c.Code == code && c.Id != id, ct)) throw new ValidationException($"Mã khoá học {code} đã tồn tại.");
         Course course;
-        if (id is { } e) course = await db.Set<Course>().FirstOrDefaultAsync(c => c.Id == e, ct) ?? throw new NotFoundException("khoá học");
+        if (id is { } e)
+        {
+            course = await db.Set<Course>().FirstOrDefaultAsync(c => c.Id == e, ct) ?? throw new NotFoundException("khoá học");
+            if (input.Version is { } v && v != db.Entry(course).Property<uint>("Version").CurrentValue)
+                throw new ConflictException("Khoá học vừa được người khác cập nhật. Vui lòng tải lại trang rồi sửa.");
+        }
         else
         {
             course = new Course { OwnerId = user.UserId };

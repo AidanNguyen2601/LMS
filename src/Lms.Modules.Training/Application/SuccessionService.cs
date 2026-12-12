@@ -40,6 +40,7 @@ public sealed class SuccessionInput
     public Guid? IncumbentId { get; set; }
     public SuccessionCriticality Criticality { get; set; } = SuccessionCriticality.Medium;
     public string? Notes { get; set; }
+    public uint? Version { get; set; }
 }
 
 public sealed record SuccessionRow(Guid Id, string Title, string JobTitle, string? Incumbent, SuccessionCriticality Criticality, int Candidates, int ReadyNow, SuccessionCoverage Coverage);
@@ -70,7 +71,12 @@ public sealed class SuccessionService(DbContext db, IClock clock, UserDirectory 
         if (!await db.Set<JobTitle>().AnyAsync(j => j.Id == input.JobTitleId, ct)) throw new ValidationException("Hãy chọn chức danh của vị trí.");
         if (input.IncumbentId is { } inc && await directory.GetAsync(inc, ct) is null) throw new ValidationException("Người đang giữ vị trí không tồn tại.");
         SuccessionPlan p;
-        if (id is { } pid) p = await db.Set<SuccessionPlan>().FirstOrDefaultAsync(x => x.Id == pid, ct) ?? throw new NotFoundException("vị trí kế nhiệm");
+        if (id is { } pid)
+        {
+            p = await db.Set<SuccessionPlan>().FirstOrDefaultAsync(x => x.Id == pid, ct) ?? throw new NotFoundException("vị trí kế nhiệm");
+            if (input.Version is { } v && v != db.Entry(p).Property<uint>("Version").CurrentValue)
+                throw new ConflictException("Vị trí này vừa được người khác cập nhật. Vui lòng tải lại trang rồi sửa.");
+        }
         else db.Add(p = new SuccessionPlan());
         p.Title = input.Title.Trim(); p.JobTitleId = input.JobTitleId; p.IncumbentId = input.IncumbentId; p.Criticality = input.Criticality; p.Notes = input.Notes?.Trim();
         await db.SaveChangesAsync(ct);
@@ -82,6 +88,9 @@ public sealed class SuccessionService(DbContext db, IClock clock, UserDirectory 
         }
         return p;
     }
+
+    public async Task<uint> VersionOfAsync(Guid id, CancellationToken ct = default) =>
+        await db.Set<SuccessionPlan>().AsNoTracking().Where(p => p.Id == id).Select(p => EF.Property<uint>(p, "Version")).FirstOrDefaultAsync(ct);
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {

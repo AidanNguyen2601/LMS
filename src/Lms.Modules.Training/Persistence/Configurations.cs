@@ -48,6 +48,7 @@ internal sealed class SessionConfig : IEntityTypeConfiguration<VirtualSession>
 {
     public void Configure(EntityTypeBuilder<VirtualSession> b)
     {
+        b.Property<uint>("Version").IsRowVersion();   // xmin: chặn ghi đè khi sửa đồng thời
         b.ToTable("virtual_sessions", Schema.Name);
         b.Property(x => x.Title).HasMaxLength(300);
         b.Property(x => x.JoinUrl).HasMaxLength(2000);
@@ -211,6 +212,7 @@ internal sealed class SuccessionPlanConfig : IEntityTypeConfiguration<Succession
 {
     public void Configure(EntityTypeBuilder<SuccessionPlan> b)
     {
+        b.Property<uint>("Version").IsRowVersion();   // xmin: chặn ghi đè khi sửa đồng thời
         b.ToTable("succession_plans", Schema.Name);
         b.Property(x => x.Title).HasMaxLength(200);
         b.Property(x => x.Notes).HasMaxLength(2000);

@@ -21,7 +21,7 @@ public sealed class EditModel(CourseAdminService courses) : LmsPageModel
             {
                 Code = c.Code, Title = c.Title, Summary = c.Summary, Description = c.Description, CategoryId = c.CategoryId, Level = c.Level,
                 EstimatedMinutes = c.EstimatedMinutes, Visibility = c.Visibility, SelfEnrollAllowed = c.SelfEnrollAllowed, SequentialLessons = c.SequentialLessons,
-                CertificateEnabled = c.CertificateEnabled, CertificateValidityMonths = c.CertificateValidityMonths, Tags = c.Tags,
+                CertificateEnabled = c.CertificateEnabled, CertificateValidityMonths = c.CertificateValidityMonths, Tags = c.Tags, Version = await courses.VersionOfAsync(c.Id, Ct),
             };
         return Page();
     }

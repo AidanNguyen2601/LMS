@@ -33,6 +33,7 @@
         <div class="card"><div class="card-header">Thông tin khoá học</div><div class="card-body">
             <form method="post" asp-page-handler="Save" asp-route-id="@c?.Id" class="row g-3">
                 <div asp-validation-summary="All" class="text-danger small col-12"></div>
+                <input type="hidden" asp-for="Input.Version" />
                 <div class="col-md-4"><label class="form-label">Mã *</label><input class="form-control text-uppercase" asp-for="Input.Code" required maxlength="50" /></div>
                 <div class="col-md-8"><label class="form-label">Tên khoá học *</label><input class="form-control" asp-for="Input.Title" required maxlength="300" /></div>
                 <div class="col-12"><label class="form-label">Tóm tắt</label><input class="form-control" asp-for="Input.Summary" maxlength="1000" /></div>

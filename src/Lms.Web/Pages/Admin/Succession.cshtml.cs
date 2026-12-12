@@ -15,6 +15,7 @@ public sealed class SuccessionModel(SuccessionService service, UserService users
     [BindProperty] public SuccessionInput Input { get; set; } = new();
     public List<SuccessionRow> Rows { get; private set; } = [];
     public SuccessionDetail? Detail { get; private set; }
+    public uint? Version { get; private set; }
     public List<LookupItem> Users { get; private set; } = [];
     public List<LookupItem> JobTitles { get; private set; } = [];
 
@@ -25,7 +26,7 @@ public sealed class SuccessionModel(SuccessionService service, UserService users
         Rows = await service.ListAsync(Ct);
         Users = await users.LookupAsync(Ct);
         JobTitles = await directory.JobTitlesAsync(Ct);
-        if (Id is { } id) Detail = await service.DetailAsync(id, Ct);
+        if (Id is { } id) { Detail = await service.DetailAsync(id, Ct); Version = await service.VersionOfAsync(id, Ct); }
     }
 
     public async Task<IActionResult> OnPostSaveAsync()

@@ -21,6 +21,7 @@ internal sealed class CourseConfig : IEntityTypeConfiguration<Course>
 {
     public void Configure(EntityTypeBuilder<Course> b)
     {
+        b.Property<uint>("Version").IsRowVersion();   // xmin: chặn ghi đè khi sửa đồng thời
         b.ToTable("courses", Schema.Name);
         b.Property(x => x.Code).HasMaxLength(50);
         b.Property(x => x.Title).HasMaxLength(300);
@@ -92,6 +93,7 @@ internal sealed class CourseIntakeConfig : IEntityTypeConfiguration<CourseIntake
 {
     public void Configure(EntityTypeBuilder<CourseIntake> b)
     {
+        b.Property<uint>("Version").IsRowVersion();   // xmin: chặn ghi đè khi sửa đồng thời
         b.ToTable("course_intakes", Schema.Name);
         b.Property(x => x.Name).HasMaxLength(200);
         b.HasIndex(x => new { x.TenantId, x.CourseId });
