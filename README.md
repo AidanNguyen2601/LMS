@@ -84,6 +84,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **SCORM 1.2/2004** runtime + **xAPI** (LRS: statements, State, Activity Profile, Agent Profile — gói xAPI lưu được tiến độ/tuỳ chọn giữa các lần học)
 - **Zoom / Microsoft Teams**: tạo phòng họp tự động, mời học viên, **tự lấy điểm danh từ báo cáo tham dự** (khớp theo email, đủ % thời lượng — mặc định 50% — thì được tính hoàn thành bài; chạy tự động ~15 phút sau khi lớp kết thúc, hoặc bấm *Lấy điểm danh* ở trang lớp học), điểm danh tay vẫn dùng được
 - **Gamification**: điểm theo bài/khoá/thi/lộ trình (cấu hình được), huy hiệu, bảng xếp hạng
+- **Giao diện tiếng Anh**: nút VI/EN ở thanh trên (nhớ bằng cookie); phủ phần khung, đăng nhập, tài khoản và mọi trang học viên. Trang quản trị, email, PDF vẫn tiếng Việt
 - Thông báo trong ứng dụng + email + **push điện thoại** (FCM); nhật ký thao tác (audit log); REST API `/api/v1` cho app mobile
 
 Trạng thái chi tiết từng phần (đã hoàn chỉnh / khung sẵn / chưa làm): xem `docs/ROADMAP.md`.
@@ -193,6 +194,10 @@ docker compose up -d
 Thử bản sao lưu có dùng được không (không ảnh hưởng dữ liệu thật): `docker exec lms-db createdb -U lms lms_test` → `docker cp` như trên → `docker exec lms-db pg_restore -U lms -d lms_test --no-owner /tmp/restore.dump` → kiểm tra → `docker exec lms-db dropdb -U lms lms_test`.
 
 > Bản sao lưu chứa dữ liệu nhân sự: lưu ở nơi an toàn, không đưa lên Git/kho công khai. Nên chép định kỳ ra máy/ổ khác (quy tắc 3-2-1).
+### Thêm/sửa bản dịch tiếng Anh
+
+Từ điển ở `src/Lms.Web/Resources/SharedResource.en.resx`: **khoá = câu tiếng Việt gốc, giá trị = tiếng Anh**. Khi chọn English, HTML trang được dịch nếu một đoạn chữ khớp *nguyên văn* một khoá (dữ liệu người dùng như tên khoá học không bao giờ bị dịch). Câu xen chữ tĩnh và số/ngày dùng chỗ trống: `Hạn: {0}` → `Due: {0}` (`{0}` chỉ khớp số/ngày; `{s0}` khớp chữ bất kỳ, chỉ dùng khi phần chữ tĩnh đủ riêng biệt). Khoá chỉ khác hoa/thường chữ đầu dùng chung một mục. Mã C# có thể gọi `Loc.T("câu tiếng Việt")`.
+
 
 ## 9. Xử lý sự cố
 

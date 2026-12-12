@@ -346,3 +346,124 @@ public class ScimParserTests
         Assert.Equal("invalidFilter", ex.ScimType);
     }
 }
+
+public class HtmlTranslatorTests
+{
+    private static readonly Dictionary<string, string> Dict = new()
+    {
+        ["Tổng quan"] = "Overview", ["Đang học"] = "In progress", ["Tìm khoá học..."] = "Search courses...", ["Tên & mã"] = "Name & code",
+        ["Đăng xuất"] = "Log out", ["Gửi"] = "Submit",
+    };
+    private static string T(string html) => Lms.SharedKernel.Text.HtmlTranslator.Translate(html, k => Dict.GetValueOrDefault(k));
+
+    [Fact]
+    public void Translates_ExactTextNodes_KeepingWhitespaceAndMarkup()
+    {
+        Assert.Equal("<a class=\"x\">\n   Overview  \n</a><span>In progress</span>", T("<a class=\"x\">\n   Tổng quan  \n</a><span>Đang học</span>"));
+    }
+
+    [Fact]
+    public void Translates_Attributes_ButNotUnknownOnes()
+    {
+        Assert.Equal("""<input placeholder="Search courses..." title="Log out" data-x="Tổng quan" name="q">""", T("""<input placeholder="Tìm khoá học..." title="Đăng xuất" data-x="Tổng quan" name="q">"""));
+    }
+
+    [Fact]
+    public void DoesNotTouchUserData_PartialMatches_Script_Style_Textarea_Pre_Comments()
+    {
+        const string html = """
+            <td>Tổng quan an toàn thông tin</td><script>var a = "Tổng quan";</script><style>.x::after{content:"Tổng quan"}</style>
+            <textarea>Tổng quan</textarea><pre>Tổng quan</pre><!-- Tổng quan --><p>Tổng quan an</p>
+            """;
+        Assert.Equal(html, T(html));
+    }
+
+    [Fact]
+    public void DecodesEntities_BeforeLookup_AndEncodesResult()
+    {
+        Assert.Equal("<b>Name &amp; code</b>", T("<b>Tên &amp; mã</b>"));
+        Assert.Equal("<b>Overview</b>", T("<b>T&#x1ED5;ng quan</b>"));   // Razor mã hoá chữ có dấu trong dữ liệu động
+    }
+
+    [Fact]
+    public void GreaterThanInsideAttribute_DoesNotBreakTagParsing() =>
+        Assert.Equal("""<a data-x="a>b" title="Log out">Overview</a>""", T("""<a data-x="a>b" title="Đăng xuất">Tổng quan</a>"""));
+
+    [Fact]
+    public void EmptyAndNoMatch_ReturnUnchanged()
+    {
+        Assert.Equal("", T(""));
+        Assert.Equal("<p>Không có trong từ điển</p>", T("<p>Không có trong từ điển</p>"));
+    }
+
+    [Fact]
+    public void Buttons_AreTranslated() => Assert.Equal("<button class=\"btn\">Submit</button>", T("<button class=\"btn\">Gửi</button>"));
+}
+
+public class HtmlTranslatorSegmentTests
+{
+    [Fact]
+    public void LabelDotValue_TranslatesOnlyKnownSegments()
+    {
+        var d = new Dictionary<string, string> { ["Khoá học"] = "Course", ["Đăng nhập"] = "Sign in" };
+        string T(string h) => Lms.SharedKernel.Text.HtmlTranslator.Translate(h, k => d.GetValueOrDefault(k));
+        Assert.Equal("<title>Sign in · Công ty ABC</title>", T("<title>Đăng nhập · Công ty ABC</title>"));
+        Assert.Equal("<span>Course · An toàn thông tin</span>", T("<span>Khoá học · An toàn thông tin</span>"));
+        Assert.Equal("<span>Khác · Dữ liệu</span>", T("<span>Khác · Dữ liệu</span>"));
+    }
+}
+
+public class EnglishResourceTests
+{
+    private static string FindResx()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Lms.sln"))) dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "src", "Lms.Web", "Resources", "SharedResource.en.resx");
+    }
+
+    [Fact]
+    public void Resx_IsWellFormed_NoDuplicateOrEmptyEntries()
+    {
+        var doc = System.Xml.Linq.XDocument.Load(FindResx());
+        var items = doc.Root!.Elements("data").Select(d => ((string)d.Attribute("name")!, (string)d.Element("value")!)).ToList();
+        Assert.True(items.Count > 300);
+        Assert.Equal(items.Count, items.Select(i => i.Item1.ToLowerInvariant()).Distinct().Count());   // resx không phân biệt khoá chỉ khác hoa/thường
+        Assert.All(items, i => Assert.False(string.IsNullOrWhiteSpace(i.Item2), $"Thiếu bản dịch: {i.Item1}"));
+        Assert.All(items, i => Assert.Equal(i.Item1, i.Item1.Trim()));      // khoá khớp nguyên văn đã cắt khoảng trắng như HtmlTranslator tra cứu
+        Assert.Contains(items, i => i.Item1 == "Tổng quan" && i.Item2 == "Overview");
+    }
+}
+
+public class TranslationPatternsTests
+{
+    private static readonly Lms.SharedKernel.Text.TranslationPatterns P = Lms.SharedKernel.Text.TranslationPatterns.Build(new Dictionary<string, string>
+    {
+        ["Hạn: {0}"] = "Due: {0}", ["{0} bài"] = "{0} lessons", ["Câu {0}"] = "Question {0}", ["Xin chào, {s0}"] = "Hello, {s0}",
+        ["{0}/{1} điểm"] = "{0}/{1} points", ["Nhận xét: {s0}"] = "Comment: {s0}", ["Tải tài liệu {s0}"] = "Download document {s0}",
+        ["Hạn hoàn thành: {0}"] = "Due date: {0}", ["Khoá học"] = "KHONG_PHAI_MAU",
+    });
+
+    [Theory]
+    [InlineData("Hạn: 05/01/2027", "Due: 05/01/2027")]
+    [InlineData("Hạn hoàn thành: 05/01/2027", "Due date: 05/01/2027")]    // mẫu cụ thể hơn thắng
+    [InlineData("12 bài", "12 lessons")]
+    [InlineData("Câu 3", "Question 3")]
+    [InlineData("10/10 điểm", "10/10 points")]
+    [InlineData("9,5/10 điểm", "9,5/10 points")]
+    [InlineData("Xin chào, Nguyễn Văn An", "Hello, Nguyễn Văn An")]
+    [InlineData("Nhận xét: Làm tốt lắm, cần chú ý phần 2", "Comment: Làm tốt lắm, cần chú ý phần 2")]
+    [InlineData("Tải tài liệu bao cao.docx", "Download document bao cao.docx")]
+    public void Match_Translates(string text, string expected) => Assert.Equal(expected, P.Match(text));
+
+    [Theory]
+    [InlineData("Học 3 bài")]              // dữ liệu người dùng: {0} chỉ khớp số nên không bị dịch nhầm
+    [InlineData("Hạn: chưa có")]
+    [InlineData("Câu hỏi thường gặp")]
+    [InlineData("Khoá học")]               // mục không có chỗ trống không phải mẫu
+    [InlineData("Hạn: 05/01/2027 và thêm")]
+    public void Match_Rejects_NonMatching(string text) => Assert.Null(P.Match(text));
+
+    [Fact]
+    public void Build_CountsOnlyPlaceholderEntries() => Assert.Equal(8, P.Count);
+}

@@ -7,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddLms(builder.Configuration);          // module nghiệp vụ + database + job nền
 builder.Services.AddLmsWeb(builder.Configuration, builder.Environment); // đăng nhập, phân quyền, Razor Pages, API
+builder.Services.AddLmsLocalization();
 
 var app = builder.Build();
 

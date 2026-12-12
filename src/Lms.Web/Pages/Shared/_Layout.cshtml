@@ -52,6 +52,8 @@
                 <i class="bi bi-search"></i><input class="form-control" name="q" placeholder="Tìm khoá học..." value="@(path.StartsWith("/Learn/Catalog") ? Context.Request.Query["q"].ToString() : "")" />
             </form>
             <div class="ms-auto d-flex align-items-center gap-2">
+                @{ var en = Lms.Web.Infrastructure.Loc.IsEnglish; }
+                <a class="btn btn-light btn-sm" href="/language?culture=@(en ? "vi" : "en")&returnUrl=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)" title="@(en ? "Tiếng Việt" : "English")"><i class="bi bi-translate me-1"></i>@(en ? "VI" : "EN")</a>
                 <a class="btn btn-light position-relative" asp-page="/Notifications" title="Thông báo">
                     <i class="bi bi-bell"></i>
                     @if (unread > 0) { <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">@(unread > 99 ? "99+" : unread)</span> }

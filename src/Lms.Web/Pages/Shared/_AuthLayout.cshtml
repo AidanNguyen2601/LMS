@@ -11,6 +11,8 @@
     <style>:root { --lms-accent: @(ViewData["Accent"] as string ?? "#0f6cbd"); }</style>
 </head>
 <body class="lms-auth">
+    @{ var en = Lms.Web.Infrastructure.Loc.IsEnglish; }
+    <div class="position-absolute top-0 end-0 p-3"><a class="btn btn-light btn-sm" href="/language?culture=@(en ? "vi" : "en")&returnUrl=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)" title="@(en ? "Tiếng Việt" : "English")"><i class="bi bi-translate me-1"></i>@(en ? "VI" : "EN")</a></div>
     <main class="lms-auth-card">
         @RenderBody()
     </main>

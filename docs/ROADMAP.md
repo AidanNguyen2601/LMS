@@ -48,7 +48,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Gamification: điểm, huy hiệu, bảng xếp hạng | ✅ | |
 | REST API v1 cho mobile | ✅ | Đăng ký thiết bị `/me/devices` + push qua FCM (Android, iOS qua FCM, web) |
 | Push notification mobile (FCM HTTP v1: JWT service account, hàng đợi nền, tự xoá token hết hiệu lực) | 🟡 | Đã thử đường HTTP với máy chủ FCM giả; chưa gửi thật qua Firebase (cần service account); APNs trực tiếp ⬜; tuỳ chọn tắt theo loại thông báo ⬜ |
-| Đa ngôn ngữ giao diện (EN) | ⬜ | Hiện tiếng Việt cố định; chuyển sang resx |
+| Đa ngôn ngữ giao diện (EN) | 🟡 | Nút VI/EN (cookie), từ điển resx ~490 mục, dịch HTML lúc xuất (khớp nguyên văn + mẫu `{0}`): khung, đăng nhập, tài khoản, mọi trang học viên, menu, nhãn trạng thái, thông báo lỗi của luồng học viên. Chưa dịch: trang quản trị (menu có, nội dung chưa), email, PDF/Excel, thông báo trong chuông, chuỗi trong JS, nội dung khoá học (dữ liệu người dùng) |
 
 ## Kỹ thuật
 | Việc | Ưu tiên |

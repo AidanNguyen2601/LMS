@@ -1,0 +1,504 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true"><xsd:complexType><xsd:choice maxOccurs="unbounded"><xsd:element name="data"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" /></xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" /><xsd:attribute name="type" type="xsd:string" /><xsd:attribute name="mimetype" type="xsd:string" /><xsd:attribute ref="xml:space" /></xsd:complexType></xsd:element></xsd:choice></xsd:complexType></xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.NetStandard.ResXResourceReader, System.Resources.NetStandard, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51</value></resheader>
+  <resheader name="writer"><value>System.Resources.NetStandard.ResXResourceWriter, System.Resources.NetStandard, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51</value></resheader>
+  <data name="Xuất" xml:space="preserve"><value>Export</value></data>
+  <data name="Đào tạo trực tuyến" xml:space="preserve"><value>Online training</value></data>
+  <data name="Tài khoản &amp; mật khẩu" xml:space="preserve"><value>Account &amp; password</value></data>
+  <data name="Xác thực 2 lớp" xml:space="preserve"><value>Two-factor authentication</value></data>
+  <data name="Chứng chỉ của tôi" xml:space="preserve"><value>My certificates</value></data>
+  <data name="Đăng xuất" xml:space="preserve"><value>Log out</value></data>
+  <data name="Đóng" xml:space="preserve"><value>Close</value></data>
+  <data name="Tìm khoá học..." xml:space="preserve"><value>Search courses...</value></data>
+  <data name="Thông báo" xml:space="preserve"><value>Notifications</value></data>
+  <data name="Bạn không có quyền truy cập trang này" xml:space="preserve"><value>You do not have permission to access this page</value></data>
+  <data name="Liên hệ quản trị viên để được cấp quyền." xml:space="preserve"><value>Contact your administrator to request access.</value></data>
+  <data name="Về trang chủ" xml:space="preserve"><value>Back to home</value></data>
+  <data name="Không có quyền" xml:space="preserve"><value>No permission</value></data>
+  <data name="Không đăng nhập được bằng SSO" xml:space="preserve"><value>SSO sign-in failed</value></data>
+  <data name="Quay lại đăng nhập" xml:space="preserve"><value>Back to sign in</value></data>
+  <data name="Đăng nhập SSO" xml:space="preserve"><value>SSO sign-in</value></data>
+  <data name="Phiên đăng nhập SSO đã hết hạn, vui lòng thử lại." xml:space="preserve"><value>Your SSO session has expired, please try again.</value></data>
+  <data name="Quên mật khẩu" xml:space="preserve"><value>Forgot password</value></data>
+  <data name="Nhập email đăng nhập, hệ thống sẽ gửi link đặt lại mật khẩu" xml:space="preserve"><value>Enter your sign-in email and we will send you a password reset link</value></data>
+  <data name="Hệ thống chưa cấu hình gửi email. Vui lòng liên hệ quản trị viên đào tạo để được cấp lại mật khẩu." xml:space="preserve"><value>Email is not configured on this system. Please contact your training administrator to have your password reset.</value></data>
+  <data name="Nếu email này có tài khoản, bạn sẽ nhận được link đặt lại mật khẩu trong vài phút (link có hiệu lực 30 phút). Hãy kiểm tra cả thư mục Spam." xml:space="preserve"><value>If this email has an account, you will receive a password reset link within a few minutes (the link is valid for 30 minutes). Please also check your Spam folder.</value></data>
+  <data name="Mã doanh nghiệp" xml:space="preserve"><value>Company code</value></data>
+  <data name="Gửi link đặt lại mật khẩu" xml:space="preserve"><value>Send password reset link</value></data>
+  <data name="Mã doanh nghiệp không đúng." xml:space="preserve"><value>Incorrect company code.</value></data>
+  <data name="Đặt lại mật khẩu" xml:space="preserve"><value>Reset password</value></data>
+  <data name="Nếu không phải bạn yêu cầu, hãy bỏ qua email này — mật khẩu hiện tại vẫn giữ nguyên." xml:space="preserve"><value>If you did not request this, please ignore this email — your current password remains unchanged.</value></data>
+  <data name="Đăng nhập để tiếp tục học tập" xml:space="preserve"><value>Sign in to continue learning</value></data>
+  <data name="Mật khẩu" xml:space="preserve"><value>Password</value></data>
+  <data name="Quên mật khẩu?" xml:space="preserve"><value>Forgot password?</value></data>
+  <data name="Ghi nhớ đăng nhập" xml:space="preserve"><value>Remember me</value></data>
+  <data name="Đăng nhập" xml:space="preserve"><value>Sign in</value></data>
+  <data name="hoặc" xml:space="preserve"><value>or</value></data>
+  <data name="Hệ thống đào tạo trực tuyến" xml:space="preserve"><value>Online training system</value></data>
+  <data name="Bạn đang dùng mật khẩu tạm. Vui lòng đổi mật khẩu mới trước khi tiếp tục." xml:space="preserve"><value>You are using a temporary password. Please set a new password before continuing.</value></data>
+  <data name="Thông tin" xml:space="preserve"><value>Information</value></data>
+  <data name="Họ tên" xml:space="preserve"><value>Full name</value></data>
+  <data name="Mã nhân viên" xml:space="preserve"><value>Employee ID</value></data>
+  <data name="Phòng ban" xml:space="preserve"><value>Department</value></data>
+  <data name="Quyền" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Đổi mật khẩu" xml:space="preserve"><value>Change password</value></data>
+  <data name="Mật khẩu hiện tại" xml:space="preserve"><value>Current password</value></data>
+  <data name="Mật khẩu mới" xml:space="preserve"><value>New password</value></data>
+  <data name="Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số." xml:space="preserve"><value>At least 8 characters, with uppercase, lowercase and a digit.</value></data>
+  <data name="Nhập lại mật khẩu mới" xml:space="preserve"><value>Confirm new password</value></data>
+  <data name="Tài khoản của tôi" xml:space="preserve"><value>My account</value></data>
+  <data name="Học viên" xml:space="preserve"><value>Learner</value></data>
+  <data name="Đang bật" xml:space="preserve"><value>On</value></data>
+  <data name="Chưa bật" xml:space="preserve"><value>Off</value></data>
+  <data name="Quản lý" xml:space="preserve"><value>Manage</value></data>
+  <data name="Bật ngay" xml:space="preserve"><value>Turn on now</value></data>
+  <data name="Mật khẩu nhập lại không khớp." xml:space="preserve"><value>The passwords do not match.</value></data>
+  <data name="Đã đổi mật khẩu." xml:space="preserve"><value>Password changed.</value></data>
+  <data name="Đã đặt mật khẩu mới. Các phiên đăng nhập cũ trên thiết bị khác đã bị đăng xuất." xml:space="preserve"><value>New password set. Your other signed-in sessions have been signed out.</value></data>
+  <data name="Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (30 phút). Hãy yêu cầu link mới." xml:space="preserve"><value>The password reset link is invalid or has expired (30 minutes). Please request a new link.</value></data>
+  <data name="Yêu cầu link mới" xml:space="preserve"><value>Request a new link</value></data>
+  <data name="Đặt mật khẩu mới" xml:space="preserve"><value>Set new password</value></data>
+  <data name="Mã dự phòng — chỉ hiện một lần" xml:space="preserve"><value>Recovery codes — shown only once</value></data>
+  <data name="Lưu vào nơi an toàn (in ra, trình quản lý mật khẩu). Mỗi mã dùng được" xml:space="preserve"><value>Store them somewhere safe (print them, or use a password manager). Each code can be used</value></data>
+  <data name="một lần" xml:space="preserve"><value>once</value></data>
+  <data name="để đăng nhập khi mất điện thoại." xml:space="preserve"><value>to sign in if you lose your phone.</value></data>
+  <data name="Sao chép" xml:space="preserve"><value>Copy</value></data>
+  <data name="Tài khoản đăng nhập bằng SSO (Microsoft/Google) — bật xác thực nhiều lớp ở tài khoản Microsoft/Google của doanh nghiệp." xml:space="preserve"><value>This account signs in with SSO (Microsoft/Google) — enable multi-factor authentication on your company Microsoft/Google account.</value></data>
+  <data name="Mỗi lần đăng nhập bằng mật khẩu, hệ thống sẽ hỏi mã 6 số. Còn" xml:space="preserve"><value>Each time you sign in with a password, you will be asked for a 6-digit code. There are still</value></data>
+  <data name="mã dự phòng chưa dùng." xml:space="preserve"><value>unused recovery codes left.</value></data>
+  <data name="Tạo mã dự phòng mới" xml:space="preserve"><value>Generate new recovery codes</value></data>
+  <data name="Tắt xác thực 2 lớp" xml:space="preserve"><value>Turn off two-factor authentication</value></data>
+  <data name="Tắt" xml:space="preserve"><value>Turn off</value></data>
+  <data name="Cài" xml:space="preserve"><value>Install</value></data>
+  <data name="trên điện thoại." xml:space="preserve"><value>on your phone.</value></data>
+  <data name="Trong ứng dụng chọn" xml:space="preserve"><value>In the app choose</value></data>
+  <data name="Thêm tài khoản → Quét mã QR" xml:space="preserve"><value>Add account → Scan QR code</value></data>
+  <data name="và quét mã bên cạnh." xml:space="preserve"><value>and scan the code beside.</value></data>
+  <data name="Không quét được? Nhập khoá thủ công:" xml:space="preserve"><value>Cannot scan? Enter the key manually:</value></data>
+  <data name="Nhập mã 6 số ứng dụng hiển thị để hoàn tất." xml:space="preserve"><value>Enter the 6-digit code shown in the app to finish.</value></data>
+  <data name="Bật 2FA" xml:space="preserve"><value>Turn on 2FA</value></data>
+  <data name=". Khi bật, kẻ gian biết mật khẩu của bạn vẫn không đăng nhập được nếu không có điện thoại của bạn." xml:space="preserve"><value>. When it is on, someone who knows your password still cannot sign in without your phone.</value></data>
+  <data name="Bắt đầu cài đặt" xml:space="preserve"><value>Start setup</value></data>
+  <data name="Mã 6 số hiện tại" xml:space="preserve"><value>Current 6-digit code</value></data>
+  <data name="Đã bật xác thực 2 lớp." xml:space="preserve"><value>Two-factor authentication turned on.</value></data>
+  <data name="Đã tắt xác thực 2 lớp." xml:space="preserve"><value>Two-factor authentication turned off.</value></data>
+  <data name="Mở ứng dụng xác thực (Google/Microsoft Authenticator) và nhập mã 6 số" xml:space="preserve"><value>Open your authenticator app (Google/Microsoft Authenticator) and enter the 6-digit code</value></data>
+  <data name="Mã xác thực" xml:space="preserve"><value>Verification code</value></data>
+  <data name="Mất điện thoại? Nhập một" xml:space="preserve"><value>Lost your phone? Enter a</value></data>
+  <data name="mã dự phòng" xml:space="preserve"><value>recovery code</value></data>
+  <data name="(dạng xxxx-xxxx) đã lưu khi bật 2FA, hoặc liên hệ quản trị viên." xml:space="preserve"><value>(format xxxx-xxxx) saved when you turned on 2FA, or contact your administrator.</value></data>
+  <data name="Xác nhận" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Đăng nhập bằng tài khoản khác" xml:space="preserve"><value>Sign in with a different account</value></data>
+  <data name="Thư viện khoá học" xml:space="preserve"><value>Course library</value></data>
+  <data name="Khoá học mở cho toàn công ty và khoá học bạn được giao" xml:space="preserve"><value>Courses open to the whole company and courses assigned to you</value></data>
+  <data name="Tất cả danh mục" xml:space="preserve"><value>All categories</value></data>
+  <data name="Tìm" xml:space="preserve"><value>Search</value></data>
+  <data name="Không có khoá học phù hợp." xml:space="preserve"><value>No matching courses.</value></data>
+  <data name="Tìm theo tên, mã, thẻ..." xml:space="preserve"><value>Search by name, code, tag...</value></data>
+  <data name="Thư viện" xml:space="preserve"><value>Library</value></data>
+  <data name="Học tuần tự" xml:space="preserve"><value>Sequential learning</value></data>
+  <data name="Nội dung khoá học" xml:space="preserve"><value>Course content</value></data>
+  <data name="Đánh giá khoá học" xml:space="preserve"><value>Rate this course</value></data>
+  <data name="Đăng ký học" xml:space="preserve"><value>Enroll</value></data>
+  <data name="Khoá học dành cho nhân viên được giao. Liên hệ bộ phận đào tạo nếu bạn cần tham gia." xml:space="preserve"><value>This course is for assigned employees. Contact the training department if you need to join.</value></data>
+  <data name="Soạn khoá học" xml:space="preserve"><value>Edit course</value></data>
+  <data name="Hoàn thành bài trước để mở" xml:space="preserve"><value>Complete the previous lesson to unlock</value></data>
+  <data name="· Không bắt buộc" xml:space="preserve"><value>· Optional</value></data>
+  <data name="· Xem thử" xml:space="preserve"><value>· Preview</value></data>
+  <data name="Bắt đầu học" xml:space="preserve"><value>Start learning</value></data>
+  <data name="Xem lại" xml:space="preserve"><value>Review</value></data>
+  <data name="Học tiếp" xml:space="preserve"><value>Continue</value></data>
+  <data name="Đã đăng ký khoá học. Chúc bạn học tốt!" xml:space="preserve"><value>You have enrolled in the course. Happy learning!</value></data>
+  <data name="Phiếu đánh giá" xml:space="preserve"><value>Evaluation form</value></data>
+  <data name="Khoá học:" xml:space="preserve"><value>Course:</value></data>
+  <data name="· Nhân viên:" xml:space="preserve"><value>· Employee:</value></data>
+  <data name="Bạn đã gửi phiếu này. Cảm ơn bạn!" xml:space="preserve"><value>You have already submitted this form. Thank you!</value></data>
+  <data name="Góp ý của bạn được tổng hợp ẩn danh. Thang điểm: 1 = rất không đồng ý … 5 = rất đồng ý." xml:space="preserve"><value>Your feedback is summarized anonymously. Scale: 1 = strongly disagree … 5 = strongly agree.</value></data>
+  <data name="Thang điểm: 1 = không áp dụng … 5 = áp dụng rất tốt, cải thiện rõ rệt." xml:space="preserve"><value>Scale: 1 = not applied … 5 = applied very well, clear improvement.</value></data>
+  <data name="Gửi đánh giá" xml:space="preserve"><value>Submit evaluation</value></data>
+  <data name="Cảm ơn bạn đã gửi đánh giá!" xml:space="preserve"><value>Thank you for submitting your evaluation!</value></data>
+  <data name="Không có phiếu đánh giá nào đang chờ bạn." xml:space="preserve"><value>You have no evaluation forms waiting.</value></data>
+  <data name="Trả lời" xml:space="preserve"><value>Answer</value></data>
+  <data name="Bài thi có giám sát" xml:space="preserve"><value>Proctored exam</value></data>
+  <data name="Vào làm bài" xml:space="preserve"><value>Enter the exam</value></data>
+  <data name="Nộp bài" xml:space="preserve"><value>Submit</value></data>
+  <data name="Chọn tất cả đáp án đúng." xml:space="preserve"><value>Select all correct answers.</value></data>
+  <data name="câu hỏi" xml:space="preserve"><value>questions</value></data>
+  <data name="phút" xml:space="preserve"><value>minutes</value></data>
+  <data name="điểm đạt" xml:space="preserve"><value>passing score</value></data>
+  <data name="lượt đã dùng" xml:space="preserve"><value>attempts used</value></data>
+  <data name="Bài thi chạy ở chế độ toàn màn hình." xml:space="preserve"><value>The exam runs in full-screen mode.</value></data>
+  <data name="Vi phạm" xml:space="preserve"><value>Violations</value></data>
+  <data name="lần, bài thi sẽ tự nộp." xml:space="preserve"><value>times, the exam will be submitted automatically.</value></data>
+  <data name="Camera chụp ảnh khoảng mỗi phút để giám khảo kiểm tra; ảnh chỉ giám khảo xem và tự xoá sau 90 ngày. Bạn cần cấp quyền camera." xml:space="preserve"><value>The camera takes a photo about once a minute for the proctor to review; photos are visible only to proctors and are deleted after 90 days. You need to allow camera access.</value></data>
+  <data name="Làm bài trên máy tính (trình duyệt web), không làm qua ứng dụng di động." xml:space="preserve"><value>Take the exam on a computer (web browser), not through the mobile app.</value></data>
+  <data name="Tôi đã đọc và đồng ý với các điều khoản giám sát trên." xml:space="preserve"><value>I have read and agree to the proctoring terms above.</value></data>
+  <data name="Đồng hồ bắt đầu chạy khi bấm nút. Hết giờ hệ thống tự nộp bài." xml:space="preserve"><value>The timer starts when you press the button. When time is up, the system submits your exam automatically.</value></data>
+  <data name="Các lần thi" xml:space="preserve"><value>Attempts</value></data>
+  <data name="Lần" xml:space="preserve"><value>Attempt</value></data>
+  <data name="Nộp lúc" xml:space="preserve"><value>Submitted at</value></data>
+  <data name="Điểm" xml:space="preserve"><value>Score</value></data>
+  <data name="Xem kết quả" xml:space="preserve"><value>View result</value></data>
+  <data name="Về khoá học" xml:space="preserve"><value>Back to course</value></data>
+  <data name="Nhập câu trả lời" xml:space="preserve"><value>Enter your answer</value></data>
+  <data name="Nhập bài làm" xml:space="preserve"><value>Enter your work</value></data>
+  <data name="Bài thi" xml:space="preserve"><value>Exam</value></data>
+  <data name="(chế độ toàn màn hình)" xml:space="preserve"><value>(full-screen mode)</value></data>
+  <data name="và cấp quyền camera" xml:space="preserve"><value>and allow camera access</value></data>
+  <data name=", thoát toàn màn hình" xml:space="preserve"><value>, leaving full screen</value></data>
+  <data name="Bắt đầu làm bài" xml:space="preserve"><value>Start the exam</value></data>
+  <data name="Tiếp tục bài đang làm" xml:space="preserve"><value>Continue the exam in progress</value></data>
+  <data name="Đã nộp bài. Phần tự luận đang chờ chấm." xml:space="preserve"><value>Exam submitted. The essay part is awaiting grading.</value></data>
+  <data name="Đã nộp bài." xml:space="preserve"><value>Exam submitted.</value></data>
+  <data name="Đang chờ chấm tự luận" xml:space="preserve"><value>Awaiting essay grading</value></data>
+  <data name="Bạn sẽ nhận thông báo khi có kết quả." xml:space="preserve"><value>You will be notified when the result is ready.</value></data>
+  <data name="Đã nộp bài. Kết quả sẽ được công bố sau." xml:space="preserve"><value>Exam submitted. The result will be published later.</value></data>
+  <data name="Thông tin bài thi" xml:space="preserve"><value>Exam information</value></data>
+  <data name="Trả lời của bạn:" xml:space="preserve"><value>Your answer:</value></data>
+  <data name="Kết quả:" xml:space="preserve"><value>Result:</value></data>
+  <data name="Chúc mừng, bạn đã đạt!" xml:space="preserve"><value>Congratulations, you passed!</value></data>
+  <data name="Chưa đạt" xml:space="preserve"><value>Not passed</value></data>
+  <data name="(bỏ trống)" xml:space="preserve"><value>(blank)</value></data>
+  <data name="Bảng xếp hạng" xml:space="preserve"><value>Leaderboard</value></data>
+  <data name="Điểm từ hoàn thành bài học, khoá học, bài thi và lộ trình" xml:space="preserve"><value>Points from completing lessons, courses, exams and learning paths</value></data>
+  <data name="Mọi thời gian" xml:space="preserve"><value>All time</value></data>
+  <data name="Tháng này" xml:space="preserve"><value>This month</value></data>
+  <data name="Mọi phòng ban" xml:space="preserve"><value>All departments</value></data>
+  <data name="Hạng" xml:space="preserve"><value>Rank</value></data>
+  <data name="Huy hiệu" xml:space="preserve"><value>Badges</value></data>
+  <data name="Chưa có điểm." xml:space="preserve"><value>No points yet.</value></data>
+  <data name="Huy hiệu có thể đạt" xml:space="preserve"><value>Badges you can earn</value></data>
+  <data name="Đã hoàn thành" xml:space="preserve"><value>Completed</value></data>
+  <data name="Video nhúng từ dịch vụ ngoài — hệ thống không đo được thời lượng xem." xml:space="preserve"><value>Video embedded from an external service — watch time cannot be measured.</value></data>
+  <data name="Tài liệu đang được chuẩn bị để xem trực tiếp. Tải lại trang sau ít phút, hoặc tải file về." xml:space="preserve"><value>The document is being prepared for online viewing. Reload the page in a few minutes, or download the file.</value></data>
+  <data name="Bài học ở trang ngoài. Mở liên kết, học xong quay lại bấm" xml:space="preserve"><value>This lesson is on an external site. Open the link, and when you finish come back and press</value></data>
+  <data name="Hoàn thành" xml:space="preserve"><value>Complete</value></data>
+  <data name="Mở liên kết" xml:space="preserve"><value>Open link</value></data>
+  <data name="Bài thi tự hoàn thành khi bạn đạt điểm yêu cầu." xml:space="preserve"><value>The exam completes automatically when you reach the required score.</value></data>
+  <data name="Vào thi" xml:space="preserve"><value>Take the exam</value></data>
+  <data name="Tham gia lớp" xml:space="preserve"><value>Join the class</value></data>
+  <data name="Bài hoàn thành khi giảng viên điểm danh bạn có mặt." xml:space="preserve"><value>This lesson is completed when the instructor marks you present.</value></data>
+  <data name="Lớp học chưa được lên lịch." xml:space="preserve"><value>The class has not been scheduled yet.</value></data>
+  <data name="Bài giảng chưa có nội dung." xml:space="preserve"><value>This lesson has no content yet.</value></data>
+  <data name="Bài trước" xml:space="preserve"><value>Previous lesson</value></data>
+  <data name="Hoàn thành bài học" xml:space="preserve"><value>Complete lesson</value></data>
+  <data name="Bài tiếp" xml:space="preserve"><value>Next lesson</value></data>
+  <data name="Bạn đang xem thử / xem với quyền quản lý — tiến độ không được ghi nhận." xml:space="preserve"><value>You are previewing / viewing with management rights — progress is not recorded.</value></data>
+  <data name="Nội dung" xml:space="preserve"><value>Content</value></data>
+  <data name="Đã hoàn thành bài học." xml:space="preserve"><value>Lesson completed.</value></data>
+  <data name="Học tập của tôi" xml:space="preserve"><value>My learning</value></data>
+  <data name="Khoá học" xml:space="preserve"><value>Course</value></data>
+  <data name="Nguồn" xml:space="preserve"><value>Source</value></data>
+  <data name="Tiến độ" xml:space="preserve"><value>Progress</value></data>
+  <data name="Hạn" xml:space="preserve"><value>Due</value></data>
+  <data name="Trạng thái" xml:space="preserve"><value>Status</value></data>
+  <data name="Bạn chưa có khoá học nào." xml:space="preserve"><value>You have no courses yet.</value></data>
+  <data name="Bạn chưa tham gia lộ trình nào." xml:space="preserve"><value>You have not joined any learning path.</value></data>
+  <data name="Xem các lộ trình" xml:space="preserve"><value>View learning paths</value></data>
+  <data name="Hiệu lực đến" xml:space="preserve"><value>Valid until</value></data>
+  <data name="Chưa có khoá học hoàn thành." xml:space="preserve"><value>No completed courses yet.</value></data>
+  <data name="Chưa có chứng chỉ." xml:space="preserve"><value>No certificates yet.</value></data>
+  <data name="Đã thu hồi" xml:space="preserve"><value>Revoked</value></data>
+  <data name="Tải PDF" xml:space="preserve"><value>Download PDF</value></data>
+  <data name="Trang tra cứu" xml:space="preserve"><value>Verify page</value></data>
+  <data name="Lộ trình" xml:space="preserve"><value>Learning path</value></data>
+  <data name="Bảng điểm" xml:space="preserve"><value>Transcript</value></data>
+  <data name="Chứng chỉ" xml:space="preserve"><value>Certificates</value></data>
+  <data name="· hạn" xml:space="preserve"><value>· due</value></data>
+  <data name="Vĩnh viễn" xml:space="preserve"><value>Permanent</value></data>
+  <data name="(hết hạn)" xml:space="preserve"><value>(expired)</value></data>
+  <data name="· hiệu lực đến" xml:space="preserve"><value>· valid until</value></data>
+  <data name="Học tuần tự: hoàn thành từng khoá bắt buộc theo thứ tự để mở khoá tiếp theo." xml:space="preserve"><value>Sequential learning: complete each required course in order to unlock the next one.</value></data>
+  <data name="Tham gia lộ trình" xml:space="preserve"><value>Join the learning path</value></data>
+  <data name="Chưa mở" xml:space="preserve"><value>Not yet open</value></data>
+  <data name="Lộ trình học" xml:space="preserve"><value>Learning paths</value></data>
+  <data name="Chuỗi khoá học theo vai trò, mục tiêu phát triển" xml:space="preserve"><value>Course sequences by role and development goal</value></data>
+  <data name="Chưa có lộ trình nào." xml:space="preserve"><value>There are no learning paths yet.</value></data>
+  <data name="Hoàn thành khoá học phía trước để mở" xml:space="preserve"><value>Complete the previous course to unlock</value></data>
+  <data name="· Tự chọn" xml:space="preserve"><value>· Elective</value></data>
+  <data name="· có chứng chỉ" xml:space="preserve"><value>· with certificate</value></data>
+  <data name="Đã tham gia lộ trình." xml:space="preserve"><value>You have joined the learning path.</value></data>
+  <data name="Lớp học trực tuyến của tôi" xml:space="preserve"><value>My online classes</value></data>
+  <data name="Lớp" xml:space="preserve"><value>Class</value></data>
+  <data name="Thời gian" xml:space="preserve"><value>Time</value></data>
+  <data name="Hình thức" xml:space="preserve"><value>Format</value></data>
+  <data name="Bạn chưa được mời vào lớp nào." xml:space="preserve"><value>You have not been invited to any class.</value></data>
+  <data name="Lớp học trực tuyến" xml:space="preserve"><value>Online classes</value></data>
+  <data name="Đã tham dự" xml:space="preserve"><value>Attended</value></data>
+  <data name="Lỗi" xml:space="preserve"><value>Error</value></data>
+  <data name="Không tìm thấy trang" xml:space="preserve"><value>Page not found</value></data>
+  <data name="Bạn không có quyền truy cập" xml:space="preserve"><value>You do not have access</value></data>
+  <data name="Yêu cầu không hợp lệ" xml:space="preserve"><value>Invalid request</value></data>
+  <data name="Thao tác quá nhanh" xml:space="preserve"><value>Too many requests</value></data>
+  <data name="Đã có lỗi xảy ra" xml:space="preserve"><value>Something went wrong</value></data>
+  <data name="Trang hoặc dữ liệu bạn tìm không tồn tại hoặc đã bị xoá." xml:space="preserve"><value>The page or data you are looking for does not exist or has been deleted.</value></data>
+  <data name="Liên hệ quản trị viên nếu bạn cần quyền này." xml:space="preserve"><value>Contact your administrator if you need this permission.</value></data>
+  <data name="Vui lòng đợi một phút rồi thử lại." xml:space="preserve"><value>Please wait a minute and try again.</value></data>
+  <data name="Vui lòng thử lại sau ít phút." xml:space="preserve"><value>Please try again in a few minutes.</value></data>
+  <data name="Đang học" xml:space="preserve"><value>In progress</value></data>
+  <data name="Quá hạn" xml:space="preserve"><value>Overdue</value></data>
+  <data name="Cần hoàn thành" xml:space="preserve"><value>To complete</value></data>
+  <data name="Xem tất cả" xml:space="preserve"><value>View all</value></data>
+  <data name="Bạn không có khoá học nào đang chờ." xml:space="preserve"><value>You have no courses waiting.</value></data>
+  <data name="Khám phá thư viện" xml:space="preserve"><value>Explore the library</value></data>
+  <data name="Được giao" xml:space="preserve"><value>Assigned</value></data>
+  <data name="Lớp trực tuyến sắp tới" xml:space="preserve"><value>Upcoming online classes</value></data>
+  <data name="Không có lớp nào." xml:space="preserve"><value>No classes.</value></data>
+  <data name="Huy hiệu của tôi" xml:space="preserve"><value>My badges</value></data>
+  <data name="Hoàn thành khoá học đầu tiên để nhận huy hiệu." xml:space="preserve"><value>Complete your first course to earn a badge.</value></data>
+  <data name="Tổng quan" xml:space="preserve"><value>Overview</value></data>
+  <data name="Đánh dấu đã đọc tất cả" xml:space="preserve"><value>Mark all as read</value></data>
+  <data name="Chưa có thông báo." xml:space="preserve"><value>No notifications yet.</value></data>
+  <data name="Mở" xml:space="preserve"><value>Open</value></data>
+  <data name="Tra cứu chứng chỉ" xml:space="preserve"><value>Certificate verification</value></data>
+  <data name="Tra cứu" xml:space="preserve"><value>Verify</value></data>
+  <data name="Không tìm thấy chứng chỉ với mã này." xml:space="preserve"><value>No certificate found with this code.</value></data>
+  <data name="Chứng chỉ hợp lệ" xml:space="preserve"><value>Valid certificate</value></data>
+  <data name="Chứng chỉ đã bị thu hồi" xml:space="preserve"><value>This certificate has been revoked</value></data>
+  <data name="Chứng chỉ đã hết hiệu lực" xml:space="preserve"><value>This certificate has expired</value></data>
+  <data name="Nháp" xml:space="preserve"><value>Draft</value></data>
+  <data name="Đã xuất bản" xml:space="preserve"><value>Published</value></data>
+  <data name="Lưu trữ" xml:space="preserve"><value>Archived</value></data>
+  <data name="Đang mở" xml:space="preserve"><value>Open</value></data>
+  <data name="Cơ bản" xml:space="preserve"><value>Beginner</value></data>
+  <data name="Trung cấp" xml:space="preserve"><value>Intermediate</value></data>
+  <data name="Nâng cao" xml:space="preserve"><value>Advanced</value></data>
+  <data name="Công khai trong công ty" xml:space="preserve"><value>Open to the whole company</value></data>
+  <data name="Chỉ người được giao" xml:space="preserve"><value>Assigned users only</value></data>
+  <data name="Chưa học" xml:space="preserve"><value>Not started</value></data>
+  <data name="Tự đăng ký" xml:space="preserve"><value>Self-enrolled</value></data>
+  <data name="Quản trị ghi danh" xml:space="preserve"><value>Enrolled by admin</value></data>
+  <data name="Đang hoạt động" xml:space="preserve"><value>Active</value></data>
+  <data name="Ngưng" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Một đáp án" xml:space="preserve"><value>Single answer</value></data>
+  <data name="Nhiều đáp án" xml:space="preserve"><value>Multiple answers</value></data>
+  <data name="Đúng/Sai" xml:space="preserve"><value>True/False</value></data>
+  <data name="Điền khuyết" xml:space="preserve"><value>Fill in the blank</value></data>
+  <data name="Tự luận" xml:space="preserve"><value>Essay</value></data>
+  <data name="Dễ" xml:space="preserve"><value>Easy</value></data>
+  <data name="Trung bình" xml:space="preserve"><value>Medium</value></data>
+  <data name="Khó" xml:space="preserve"><value>Hard</value></data>
+  <data name="Đang làm" xml:space="preserve"><value>In progress</value></data>
+  <data name="Đã nộp" xml:space="preserve"><value>Submitted</value></data>
+  <data name="Chờ chấm" xml:space="preserve"><value>Awaiting grading</value></data>
+  <data name="Đã chấm" xml:space="preserve"><value>Graded</value></data>
+  <data name="Ngay sau khi nộp" xml:space="preserve"><value>Immediately after submission</value></data>
+  <data name="Sau khi đóng đề" xml:space="preserve"><value>After the exam closes</value></data>
+  <data name="Không hiển thị" xml:space="preserve"><value>Not shown</value></data>
+  <data name="Đang áp dụng" xml:space="preserve"><value>In effect</value></data>
+  <data name="Tạm dừng" xml:space="preserve"><value>Paused</value></data>
+  <data name="Toàn công ty" xml:space="preserve"><value>Whole company</value></data>
+  <data name="Chức danh" xml:space="preserve"><value>Job title</value></data>
+  <data name="Cá nhân" xml:space="preserve"><value>Individual</value></data>
+  <data name="Không có hạn" xml:space="preserve"><value>No due date</value></data>
+  <data name="Ngày cố định" xml:space="preserve"><value>Fixed date</value></data>
+  <data name="Số ngày sau khi giao" xml:space="preserve"><value>Days after assignment</value></data>
+  <data name="Thủ công (dán link)" xml:space="preserve"><value>Manual (paste link)</value></data>
+  <data name="Sắp diễn ra" xml:space="preserve"><value>Upcoming</value></data>
+  <data name="Đã diễn ra" xml:space="preserve"><value>Held</value></data>
+  <data name="Đã huỷ" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Tài liệu" xml:space="preserve"><value>Document</value></data>
+  <data name="Bài đọc" xml:space="preserve"><value>Reading</value></data>
+  <data name="Lớp trực tuyến" xml:space="preserve"><value>Online class</value></data>
+  <data name="Liên kết" xml:space="preserve"><value>Link</value></data>
+  <data name="Chờ duyệt" xml:space="preserve"><value>Pending approval</value></data>
+  <data name="Đã duyệt" xml:space="preserve"><value>Approved</value></data>
+  <data name="Từ chối" xml:space="preserve"><value>Rejected</value></data>
+  <data name="Đã đóng" xml:space="preserve"><value>Closed</value></data>
+  <data name="Kế hoạch" xml:space="preserve"><value>Planned</value></data>
+  <data name="Đang thực hiện" xml:space="preserve"><value>Underway</value></data>
+  <data name="Huỷ" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Trực tuyến" xml:space="preserve"><value>Online</value></data>
+  <data name="Tập trung" xml:space="preserve"><value>In person</value></data>
+  <data name="Kết hợp" xml:space="preserve"><value>Blended</value></data>
+  <data name="Thuê ngoài" xml:space="preserve"><value>Outsourced</value></data>
+  <data name="Giảng viên" xml:space="preserve"><value>Instructor</value></data>
+  <data name="Địa điểm" xml:space="preserve"><value>Venue</value></data>
+  <data name="Đi lại, lưu trú" xml:space="preserve"><value>Travel &amp; lodging</value></data>
+  <data name="Khoá học bên ngoài" xml:space="preserve"><value>External course</value></data>
+  <data name="Nền tảng, bản quyền" xml:space="preserve"><value>Platform &amp; licensing</value></data>
+  <data name="Khác" xml:space="preserve"><value>Other</value></data>
+  <data name="Học tập" xml:space="preserve"><value>Learning</value></data>
+  <data name="Quản lý đào tạo" xml:space="preserve"><value>Training management</value></data>
+  <data name="Danh mục" xml:space="preserve"><value>Categories</value></data>
+  <data name="Gói SCORM/xAPI" xml:space="preserve"><value>SCORM/xAPI packages</value></data>
+  <data name="Ngân hàng câu hỏi" xml:space="preserve"><value>Question banks</value></data>
+  <data name="Đề thi" xml:space="preserve"><value>Exams</value></data>
+  <data name="Chấm bài tự luận" xml:space="preserve"><value>Essay grading</value></data>
+  <data name="Kế hoạch &amp; ngân sách" xml:space="preserve"><value>Plans &amp; budget</value></data>
+  <data name="Giao đào tạo" xml:space="preserve"><value>Assign training</value></data>
+  <data name="Chứng chỉ đã cấp" xml:space="preserve"><value>Issued certificates</value></data>
+  <data name="Đánh giá sau đào tạo" xml:space="preserve"><value>Post-training evaluation</value></data>
+  <data name="Báo cáo" xml:space="preserve"><value>Reports</value></data>
+  <data name="Tuân thủ đào tạo" xml:space="preserve"><value>Training compliance</value></data>
+  <data name="Tuân thủ theo kỳ" xml:space="preserve"><value>Compliance by period</value></data>
+  <data name="Thống kê khoá học" xml:space="preserve"><value>Course statistics</value></data>
+  <data name="Nhân viên của tôi" xml:space="preserve"><value>My team</value></data>
+  <data name="Hệ thống" xml:space="preserve"><value>System</value></data>
+  <data name="Người dùng" xml:space="preserve"><value>Users</value></data>
+  <data name="Vai trò &amp; quyền" xml:space="preserve"><value>Roles &amp; permissions</value></data>
+  <data name="Cấu hình" xml:space="preserve"><value>Settings</value></data>
+  <data name="Mẫu email" xml:space="preserve"><value>Email templates</value></data>
+  <data name="Nhật ký thao tác" xml:space="preserve"><value>Audit log</value></data>
+  <data name="Doanh nghiệp (nền tảng)" xml:space="preserve"><value>Companies (platform)</value></data>
+  <data name="Khoá học chưa mở." xml:space="preserve"><value>The course is not open yet.</value></data>
+  <data name="Khoá học không cho phép tự đăng ký." xml:space="preserve"><value>This course does not allow self-enrollment.</value></data>
+  <data name="Không huỷ được ghi danh đã hoàn thành (cần giữ lịch sử đào tạo)." xml:space="preserve"><value>A completed enrollment cannot be cancelled (training history must be kept).</value></data>
+  <data name="Lộ trình không cho phép tự đăng ký." xml:space="preserve"><value>This learning path does not allow self-enrollment.</value></data>
+  <data name="(đã xoá)" xml:space="preserve"><value>(deleted)</value></data>
+  <data name="Bạn cần ghi danh khoá học trước khi học." xml:space="preserve"><value>You need to enroll in the course before learning.</value></data>
+  <data name="Bài này chưa mở. Hãy hoàn thành các bài bắt buộc phía trước." xml:space="preserve"><value>This lesson is locked. Complete the required lessons before it first.</value></data>
+  <data name="Bài không phải video." xml:space="preserve"><value>This lesson is not a video.</value></data>
+  <data name="Bài này tự hoàn thành khi bạn học xong (xem video, làm bài thi, gói SCORM hoặc điểm danh lớp học)." xml:space="preserve"><value>This lesson completes automatically when you finish learning (watching the video, taking the exam, SCORM package or class attendance).</value></data>
+  <data name="Bạn chưa ghi danh khoá học này." xml:space="preserve"><value>You have not enrolled in this course.</value></data>
+  <data name="Đề thi chưa mở." xml:space="preserve"><value>The exam is not open yet.</value></data>
+  <data name="Chưa đến thời gian mở đề." xml:space="preserve"><value>It is not yet time to open the exam.</value></data>
+  <data name="Đề thi đã đóng." xml:space="preserve"><value>The exam is closed.</value></data>
+  <data name="Bạn đã đạt bài thi này." xml:space="preserve"><value>You have already passed this exam.</value></data>
+  <data name="Không thể bắt đầu bài thi." xml:space="preserve"><value>Cannot start the exam.</value></data>
+  <data name="Bài thi có giám sát: bạn cần đồng ý điều khoản giám sát và làm bài trên trình duyệt web." xml:space="preserve"><value>Proctored exam: you must agree to the proctoring terms and take the exam in a web browser.</value></data>
+  <data name="Đề thi chưa có câu hỏi." xml:space="preserve"><value>The exam has no questions yet.</value></data>
+  <data name="Bài thi đã nộp." xml:space="preserve"><value>The exam has been submitted.</value></data>
+  <data name="Đã hết giờ làm bài, hệ thống đã tự nộp bài." xml:space="preserve"><value>Time is up; the system has submitted your exam automatically.</value></data>
+  <data name="Đã hết giờ làm bài." xml:space="preserve"><value>Time is up.</value></data>
+  <data name="Không được tự chấm bài của mình." xml:space="preserve"><value>You cannot grade your own exam.</value></data>
+  <data name="Đạt" xml:space="preserve"><value>Passed</value></data>
+  <data name="Bài thi đã được chấm" xml:space="preserve"><value>Your exam has been graded</value></data>
+  <data name="Bạn đã nhận chứng chỉ mới" xml:space="preserve"><value>You received a new certificate</value></data>
+  <data name="đã hoàn thành khoá học" xml:space="preserve"><value>completed the course</value></data>
+  <data name="đã hoàn thành lộ trình đào tạo" xml:space="preserve"><value>completed the learning path</value></data>
+  <data name="Chứng chỉ đã được khôi phục" xml:space="preserve"><value>Certificate restored</value></data>
+  <data name="Chuyển sang tab/ứng dụng khác" xml:space="preserve"><value>Switched to another tab/app</value></data>
+  <data name="Rời khỏi cửa sổ bài thi" xml:space="preserve"><value>Left the exam window</value></data>
+  <data name="Thoát chế độ toàn màn hình" xml:space="preserve"><value>Exited full-screen mode</value></data>
+  <data name="Sao chép / cắt / dán" xml:space="preserve"><value>Copy / cut / paste</value></data>
+  <data name="Bấm chuột phải" xml:space="preserve"><value>Right-click</value></data>
+  <data name="Từ chối / mất camera" xml:space="preserve"><value>Camera denied / lost</value></data>
+  <data name="Bài thi không bật chụp ảnh camera." xml:space="preserve"><value>This exam does not have camera photos enabled.</value></data>
+  <data name="Ảnh không hợp lệ." xml:space="preserve"><value>Invalid photo.</value></data>
+  <data name="Ảnh phải là JPEG." xml:space="preserve"><value>The photo must be a JPEG.</value></data>
+  <data name="Đúng" xml:space="preserve"><value>True</value></data>
+  <data name="Mã xác thực không đúng." xml:space="preserve"><value>The verification code is incorrect.</value></data>
+  <data name="Email hoặc mật khẩu không đúng." xml:space="preserve"><value>Incorrect email or password.</value></data>
+  <data name="Doanh nghiệp đang bị tạm khoá." xml:space="preserve"><value>This company is temporarily suspended.</value></data>
+  <data name="Doanh nghiệp chỉ cho phép đăng nhập bằng SSO." xml:space="preserve"><value>This company only allows sign-in with SSO.</value></data>
+  <data name="Tài khoản đã bị vô hiệu hoá." xml:space="preserve"><value>This account has been disabled.</value></data>
+  <data name="Nhà cung cấp SSO không trả về email." xml:space="preserve"><value>The SSO provider did not return an email.</value></data>
+  <data name="Tài khoản chưa có trong hệ thống. Liên hệ quản trị viên đào tạo." xml:space="preserve"><value>This account does not exist in the system. Contact your training administrator.</value></data>
+  <data name="Link đặt lại mật khẩu không hợp lệ hoặc đã được dùng. Hãy yêu cầu link mới." xml:space="preserve"><value>The password reset link is invalid or has already been used. Please request a new link.</value></data>
+  <data name="Mật khẩu hiện tại không đúng." xml:space="preserve"><value>The current password is incorrect.</value></data>
+  <data name="Mật khẩu cần ít nhất một chữ hoa." xml:space="preserve"><value>The password needs at least one uppercase letter.</value></data>
+  <data name="Mật khẩu cần ít nhất một chữ thường." xml:space="preserve"><value>The password needs at least one lowercase letter.</value></data>
+  <data name="Mật khẩu cần ít nhất một chữ số." xml:space="preserve"><value>The password needs at least one digit.</value></data>
+  <data name="Xác thực 2 lớp đang bật. Tắt trước nếu muốn cài lại." xml:space="preserve"><value>Two-factor authentication is on. Turn it off first if you want to set it up again.</value></data>
+  <data name="Xác thực 2 lớp đã bật." xml:space="preserve"><value>Two-factor authentication is already on.</value></data>
+  <data name="Chưa bắt đầu cài đặt. Hãy tải lại trang." xml:space="preserve"><value>Setup has not started. Please reload the page.</value></data>
+  <data name="Mã không đúng. Kiểm tra giờ trên điện thoại và nhập mã mới nhất." xml:space="preserve"><value>Incorrect code. Check the time on your phone and enter the latest code.</value></data>
+  <data name="Tài khoản chưa bật xác thực 2 lớp." xml:space="preserve"><value>This account has not turned on two-factor authentication.</value></data>
+  <data name="Xác thực 2 lớp chưa bật." xml:space="preserve"><value>Two-factor authentication is not on.</value></data>
+  <data name="Bạn được giao đào tạo mới" xml:space="preserve"><value>You have been assigned new training</value></data>
+  <data name="bắt buộc" xml:space="preserve"><value>required</value></data>
+  <data name="tự chọn" xml:space="preserve"><value>optional</value></data>
+  <data name="Phiếu đánh giá khoá học (cấp 1 — phản ứng)" xml:space="preserve"><value>Course evaluation form (level 1 — reaction)</value></data>
+  <data name="Ý kiến của bạn giúp chúng tôi cải thiện chương trình đào tạo." xml:space="preserve"><value>Your feedback helps us improve the training program.</value></data>
+  <data name="Nội dung khoá học hữu ích cho công việc của tôi" xml:space="preserve"><value>The course content is useful for my work</value></data>
+  <data name="Nội dung rõ ràng, dễ hiểu" xml:space="preserve"><value>The content is clear and easy to understand</value></data>
+  <data name="Giảng viên/tài liệu truyền đạt tốt" xml:space="preserve"><value>The instructor/materials communicate well</value></data>
+  <data name="Thời lượng và hình thức học phù hợp" xml:space="preserve"><value>The duration and format are suitable</value></data>
+  <data name="Tôi sẽ giới thiệu khoá học cho đồng nghiệp" xml:space="preserve"><value>I would recommend this course to colleagues</value></data>
+  <data name="Điều bạn thích nhất / cần cải thiện" xml:space="preserve"><value>What you liked most / what needs improvement</value></data>
+  <data name="Phiếu quản lý đánh giá áp dụng sau đào tạo (cấp 3 — hành vi)" xml:space="preserve"><value>Manager's post-training application assessment (level 3 — behavior)</value></data>
+  <data name="Đánh giá mức độ nhân viên áp dụng kiến thức đã học vào công việc sau khoá học." xml:space="preserve"><value>Assess how well the employee applies what they learned to their work after the course.</value></data>
+  <data name="Nhân viên áp dụng kiến thức/kỹ năng đã học vào công việc" xml:space="preserve"><value>The employee applies the knowledge/skills learned to their work</value></data>
+  <data name="Chất lượng/hiệu quả công việc liên quan được cải thiện" xml:space="preserve"><value>The quality/effectiveness of related work has improved</value></data>
+  <data name="Nhân viên chia sẻ, hướng dẫn lại cho đồng nghiệp" xml:space="preserve"><value>The employee shares and coaches colleagues</value></data>
+  <data name="Ví dụ cụ thể về thay đổi hoặc trở ngại khi áp dụng" xml:space="preserve"><value>Specific examples of change or obstacles when applying</value></data>
+  <data name="Mời bạn đánh giá khoá học" xml:space="preserve"><value>Please rate the course</value></data>
+  <data name="Đánh giá áp dụng sau đào tạo" xml:space="preserve"><value>Post-training application assessment</value></data>
+  <data name="Phiếu đánh giá này không dành cho bạn." xml:space="preserve"><value>This evaluation form is not for you.</value></data>
+  <data name="Chưa đến thời gian đánh giá." xml:space="preserve"><value>It is not yet time to evaluate.</value></data>
+  <data name="Phiếu đã được gửi trước đó. Cảm ơn bạn!" xml:space="preserve"><value>This form has already been submitted. Thank you!</value></data>
+  <data name="Hoàn thành đúng hạn" xml:space="preserve"><value>Completed on time</value></data>
+  <data name="Hoàn thành trễ hạn" xml:space="preserve"><value>Completed late</value></data>
+  <data name="Miễn" xml:space="preserve"><value>Exempt</value></data>
+  <data name="Lớp học bị huỷ" xml:space="preserve"><value>Class cancelled</value></data>
+  <data name="Đến kỳ đào tạo lại" xml:space="preserve"><value>Time for refresher training</value></data>
+  <data name="Sắp đến hạn đào tạo" xml:space="preserve"><value>Training due soon</value></data>
+  <data name="Đã quá hạn đào tạo" xml:space="preserve"><value>Training overdue</value></data>
+  <data name="Nhân viên quá hạn đào tạo" xml:space="preserve"><value>Employee training overdue</value></data>
+  <data name="Đã điểm danh tự động" xml:space="preserve"><value>Attendance recorded automatically</value></data>
+  <data name="Lớp học trực tuyến sắp diễn ra" xml:space="preserve"><value>Online class starting soon</value></data>
+  <data name="Kế hoạch đào tạo chờ duyệt" xml:space="preserve"><value>Training plan awaiting approval</value></data>
+  <data name="Kế hoạch đào tạo đã được duyệt" xml:space="preserve"><value>Training plan approved</value></data>
+  <data name="Kế hoạch đào tạo bị từ chối" xml:space="preserve"><value>Training plan rejected</value></data>
+  <data name="Hoàn thành khoá học đầu tiên" xml:space="preserve"><value>Complete your first course</value></data>
+  <data name="Email tự động từ hệ thống đào tạo, vui lòng không trả lời." xml:space="preserve"><value>This is an automated email from the training system; please do not reply.</value></data>
+  <data name="Bạn nhận được huy hiệu mới" xml:space="preserve"><value>You earned a new badge</value></data>
+  <data name="Khởi đầu" xml:space="preserve"><value>Getting started</value></data>
+  <data name="Chăm chỉ" xml:space="preserve"><value>Diligent</value></data>
+  <data name="Hoàn thành 5 khoá học" xml:space="preserve"><value>Complete 5 courses</value></data>
+  <data name="Chuyên gia" xml:space="preserve"><value>Expert</value></data>
+  <data name="Hoàn thành 20 khoá học" xml:space="preserve"><value>Complete 20 courses</value></data>
+  <data name="Điểm tuyệt đối" xml:space="preserve"><value>Perfect score</value></data>
+  <data name="Đạt 100% một bài thi" xml:space="preserve"><value>Score 100% on an exam</value></data>
+  <data name="1000 điểm" xml:space="preserve"><value>1000 points</value></data>
+  <data name="Tích luỹ 1000 điểm" xml:space="preserve"><value>Accumulate 1000 points</value></data>
+  <data name="Hoàn thành lộ trình" xml:space="preserve"><value>Complete a learning path</value></data>
+  <data name="Hoàn thành một lộ trình đào tạo" xml:space="preserve"><value>Complete one learning path</value></data>
+  <data name="Chúc mừng bạn đã hoàn thành khoá học" xml:space="preserve"><value>Congratulations on completing the course</value></data>
+  <data name="Xem chứng chỉ và bảng điểm trong mục Học tập của tôi." xml:space="preserve"><value>View your certificate and transcript in My learning.</value></data>
+  <data name="Bạn không có quyền thực hiện thao tác này." xml:space="preserve"><value>You do not have permission to perform this action.</value></data>
+  <data name="Xin chào, {s0}" xml:space="preserve"><value>Hello, {s0}</value></data>
+  <data name="Hôm nay là {s0}" xml:space="preserve"><value>Today is {s0}</value></data>
+  <data name="Hạn: {0}" xml:space="preserve"><value>Due: {0}</value></data>
+  <data name="Hạn {0}" xml:space="preserve"><value>Due {0}</value></data>
+  <data name="Quá hạn {0}" xml:space="preserve"><value>Overdue {0}</value></data>
+  <data name="Hạn hoàn thành: {0}" xml:space="preserve"><value>Due date: {0}</value></data>
+  <data name="Hoàn thành ngày {0}" xml:space="preserve"><value>Completed on {0}</value></data>
+  <data name="từ {0}" xml:space="preserve"><value>from {0}</value></data>
+  <data name="{0} bài" xml:space="preserve"><value>{0} lessons</value></data>
+  <data name="({0} bài)" xml:space="preserve"><value>({0} lessons)</value></data>
+  <data name="{0} khoá học" xml:space="preserve"><value>{0} courses</value></data>
+  <data name="{0} phút" xml:space="preserve"><value>{0} min</value></data>
+  <data name="{0} giờ" xml:space="preserve"><value>{0} h</value></data>
+  <data name="{0} giờ {1} phút" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="{0} điểm" xml:space="preserve"><value>{0} points</value></data>
+  <data name="{0}/{1} điểm" xml:space="preserve"><value>{0}/{1} points</value></data>
+  <data name="Điểm đạt {0}%" xml:space="preserve"><value>Passing score {0}%</value></data>
+  <data name="Câu {0}" xml:space="preserve"><value>Question {0}</value></data>
+  <data name="lần {0}" xml:space="preserve"><value>attempt {0}</value></data>
+  <data name="nộp lúc {0}" xml:space="preserve"><value>submitted at {0}</value></data>
+  <data name="Đóng đề lúc {0}" xml:space="preserve"><value>Exam closes at {0}</value></data>
+  <data name="Bạn đã đạt bài thi với điểm cao nhất {0}%." xml:space="preserve"><value>You passed the exam with a best score of {0}%.</value></data>
+  <data name="Xem tối thiểu {0}% video để hoàn thành bài. Đã xem:" xml:space="preserve"><value>Watch at least {0}% of the video to complete the lesson. Watched:</value></data>
+  <data name="Tải tài liệu {s0}" xml:space="preserve"><value>Download document {s0}</value></data>
+  <data name="Nhận xét: {s0}" xml:space="preserve"><value>Comment: {s0}</value></data>
+  <data name="Cấp ngày {0}" xml:space="preserve"><value>Issued {0}</value></data>
+  <data name="hiệu lực đến {0}" xml:space="preserve"><value>valid until {0}</value></data>
+  <data name="Ngày cấp: {0}" xml:space="preserve"><value>Issued on: {0}</value></data>
+  <data name="Đơn vị cấp: {s0}" xml:space="preserve"><value>Issued by: {s0}</value></data>
+  <data name="{0} (hết hạn)" xml:space="preserve"><value>{0} (expired)</value></data>
+  <data name="Tổng: {0}" xml:space="preserve"><value>Total: {0}</value></data>
+  <data name="hạng {0}" xml:space="preserve"><value>rank {0}</value></data>
+  <data name="Có chứng chỉ (hiệu lực {0} tháng)" xml:space="preserve"><value>With certificate (valid {0} months)</value></data>
+  <data name="Có chứng chỉ" xml:space="preserve"><value>With certificate</value></data>
+  <data name="Đánh giá áp dụng sau đào tạo — {s0}" xml:space="preserve"><value>Post-training application assessment — {s0}</value></data>
+  <data name="Không bắt buộc" xml:space="preserve"><value>Optional</value></data>
+  <data name="Xem thử" xml:space="preserve"><value>Preview</value></data>
+  <data name="Video" xml:space="preserve"><value>Video</value></data>
+  <data name="Bài tự hoàn thành khi gói báo đã học xong." xml:space="preserve"><value>The lesson completes automatically when the package reports completion.</value></data>
+  <data name="Hệ thống ghi nhận khi bạn chuyển tab, rời cửa sổ, sao chép/dán; các thao tác sao chép, dán, chuột phải bị chặn." xml:space="preserve"><value>The system records when you switch tabs, leave the window, or copy/paste; copying, pasting and right-clicking are blocked.</value></data>
+  <data name="Hệ thống ghi nhận khi bạn chuyển tab, rời cửa sổ, thoát toàn màn hình, sao chép/dán; các thao tác sao chép, dán, chuột phải bị chặn." xml:space="preserve"><value>The system records when you switch tabs, leave the window, exit full screen, or copy/paste; copying, pasting and right-clicking are blocked.</value></data>
+  <data name="Bấm nút bên dưới để bắt đầu." xml:space="preserve"><value>Press the button below to start.</value></data>
+  <data name="Bấm nút bên dưới để bắt đầu (chế độ toàn màn hình)." xml:space="preserve"><value>Press the button below to start (full-screen mode).</value></data>
+  <data name="Bấm nút bên dưới để bắt đầu và cấp quyền camera." xml:space="preserve"><value>Press the button below to start and allow camera access.</value></data>
+  <data name="Bấm nút bên dưới để bắt đầu (chế độ toàn màn hình) và cấp quyền camera." xml:space="preserve"><value>Press the button below to start (full-screen mode) and allow camera access.</value></data>
+  <data name="Thông báo thử" xml:space="preserve"><value>Test notification</value></data>
+  <data name="Chưa bật ·" xml:space="preserve"><value>Off ·</value></data>
+  <data name="Đang bật ·" xml:space="preserve"><value>On ·</value></data>
+</root>
