@@ -3336,6 +3336,53 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.ToTable("reminder_logs", "training");
                 });
 
+            modelBuilder.Entity("Lms.Modules.Training.Domain.ReportSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Frequency")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastSentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Active");
+
+                    b.HasIndex("TenantId", "UserId", "Scope")
+                        .IsUnique();
+
+                    b.ToTable("report_subscriptions", "training");
+                });
+
             modelBuilder.Entity("Lms.Modules.Training.Domain.ResultMetric", b =>
                 {
                     b.Property<Guid>("Id")

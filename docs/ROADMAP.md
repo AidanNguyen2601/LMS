@@ -53,6 +53,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Khảo sát độc lập và đo mức độ gắn kết (ẩn danh thật sự, theo phòng ban, chỉ số gắn kết 0–100, che nhóm dưới 5 người, tự đóng, xuất CSV) | ✅ | *Khảo sát & gắn kết* (cần quyền quản lý đào tạo) và *Khảo sát* của học viên |
 | Gợi ý khoá học theo luật (khoảng cách năng lực, đồng nghiệp cùng chức danh, cùng chủ đề đã học) | ✅ | Trang *Gợi ý cho bạn*, API `GET /api/v1/me/recommendations`; chưa dùng AI/học máy |
 | Bảng điều khiển đào tạo cho lãnh đạo (tuân thủ, quá hạn, dự báo nguy cơ quá hạn, xu hướng 12 tháng, so sánh phòng ban) | ✅ | Trang *Báo cáo → Bảng điều khiển* (`/Reports/Dashboard`, quyền `ReportsView`); nguy cơ = hạn ≤3 ngày tiến độ <90% hoặc hạn ≤14 ngày tiến độ <50% |
+| Báo cáo tuân thủ gửi định kỳ qua chuông + email (hằng tuần/tháng; toàn doanh nghiệp hoặc nhân viên cấp dưới) | ✅ | Trang *Báo cáo định kỳ* (`/Reports/Subscriptions`); job nền gửi đúng một lần mỗi kỳ (thứ Hai / ngày 1); chưa có báo cáo tuỳ biến tự dựng và đính kèm CSV |
 | Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ✅ (code theo tài liệu API + test với JSON mẫu; chưa thử tài khoản thật) |
 | Gamification: điểm, huy hiệu, bảng xếp hạng | ✅ | |
 | Webhook gửi sự kiện ra ngoài (người dùng mới, hoàn thành khoá/lộ trình, đạt thi, cấp chứng chỉ; ký HMAC-SHA256, thử lại 6 lần lùi dần, tự tắt khi lỗi liên tiếp) | ✅ | *Webhook* trong menu Hệ thống; đã gửi thật qua HTTP tới chính ứng dụng; chưa thử với ERP thật |

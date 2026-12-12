@@ -54,6 +54,7 @@ public static class NavMenu
             new("Thống kê khoá học", "/Reports/Courses", "bar-chart", Permissions.ReportsView),
             new("Nhân viên của tôi", "/Reports/Team", "people", Permissions.ReportsTeam),
             new("Năng lực nhân viên", "/Reports/Competencies", "graph-up-arrow", Permissions.ReportsTeam),
+            new("Báo cáo định kỳ", "/Reports/Subscriptions", "envelope-paper", Permissions.ReportsTeam),
         ]),
         new("Hệ thống",
         [

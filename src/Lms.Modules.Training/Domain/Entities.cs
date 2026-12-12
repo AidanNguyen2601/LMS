@@ -393,3 +393,17 @@ public sealed class DevelopmentGoal : TenantEntity
     public string? Note { get; set; }
     public int SortOrder { get; set; }
 }
+
+// ---------- Báo cáo gửi định kỳ ----------
+public enum ReportFrequency { Weekly = 0, Monthly = 1 }
+public enum ReportScope { Organization = 0, Team = 1 }
+
+/// <summary>Đăng ký nhận báo cáo tuân thủ đào tạo qua chuông + email theo tuần/tháng (toàn doanh nghiệp hoặc nhân viên cấp dưới).</summary>
+public sealed class ReportSubscription : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public ReportScope Scope { get; set; }
+    public ReportFrequency Frequency { get; set; }
+    public bool Active { get; set; } = true;
+    public DateTime? LastSentAt { get; set; }
+}

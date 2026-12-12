@@ -1864,3 +1864,40 @@ public class RecommendationTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class ReportSubscriptionTests(LmsFixture f)
+{
+    [Fact]
+    public async Task SendDue_SendsOncePerPeriod_AndRespectsInactive()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var binh = await f.DemoUserAsync("binh@demo.vn");
+        await using var s = f.Scope();
+        var svc = s.ServiceProvider.GetRequiredService<ReportSubscriptionService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var subs = new[]
+        {
+            new ReportSubscription { UserId = an.Id, Scope = ReportScope.Team, Frequency = ReportFrequency.Weekly },
+            new ReportSubscription { UserId = binh.Id, Scope = ReportScope.Team, Frequency = ReportFrequency.Monthly, Active = false },
+        };
+        try
+        {
+            db.AddRange(subs);
+            await db.SaveChangesAsync();
+            var before = await db.Set<Lms.Modules.Engagement.Domain.Notification>().CountAsync(n => n.UserId == an.Id && n.Title == "Báo cáo đào tạo tuần này");
+            Assert.True(await svc.SendDueAsync() >= 1);
+            var after = await db.Set<Lms.Modules.Engagement.Domain.Notification>().CountAsync(n => n.UserId == an.Id && n.Title == "Báo cáo đào tạo tuần này");
+            Assert.Equal(before + 1, after);
+            Assert.NotNull((await db.Set<ReportSubscription>().AsNoTracking().FirstAsync(x => x.Id == subs[0].Id)).LastSentAt);
+            Assert.Null((await db.Set<ReportSubscription>().AsNoTracking().FirstAsync(x => x.Id == subs[1].Id)).LastSentAt);   // tạm dừng: không gửi
+            await svc.SendDueAsync();                                                                                         // cùng kỳ: không gửi lại
+            Assert.Equal(after, await db.Set<Lms.Modules.Engagement.Domain.Notification>().CountAsync(n => n.UserId == an.Id && n.Title == "Báo cáo đào tạo tuần này"));
+        }
+        finally
+        {
+            db.RemoveRange(await db.Set<ReportSubscription>().Where(x => subs.Select(y => y.Id).Contains(x.Id)).ToListAsync());
+            await db.SaveChangesAsync();
+        }
+    }
+}

@@ -196,6 +196,16 @@ internal sealed class TrainingPlanAllocationConfig : IEntityTypeConfiguration<Tr
     }
 }
 
+internal sealed class ReportSubscriptionConfig : IEntityTypeConfiguration<ReportSubscription>
+{
+    public void Configure(EntityTypeBuilder<ReportSubscription> b)
+    {
+        b.ToTable("report_subscriptions", Schema.Name);
+        b.HasIndex(x => new { x.TenantId, x.UserId, x.Scope }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.Active });
+    }
+}
+
 internal sealed class TrainingRequestConfig : IEntityTypeConfiguration<TrainingRequest>
 {
     public void Configure(EntityTypeBuilder<TrainingRequest> b)

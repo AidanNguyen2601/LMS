@@ -1,0 +1,26 @@
+@page
+@model SubscriptionsModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Báo cáo gửi định kỳ"; }
+<div class="lms-page-header"><h1>Báo cáo gửi định kỳ</h1></div>
+<p class="text-muted">Nhận tóm tắt tuân thủ đào tạo qua thông báo và email vào đầu mỗi tuần (thứ Hai) hoặc đầu mỗi tháng.</p>
+<div class="row g-3">
+@foreach (var scope in new[] { (Lms.Modules.Training.Domain.ReportScope.Organization, "Toàn doanh nghiệp", Model.CanOrg), (Lms.Modules.Training.Domain.ReportScope.Team, "Nhân viên cấp dưới của tôi", Model.CanTeam) })
+{
+    if (!scope.Item3) continue;
+    var cur = Model.Rows.FirstOrDefault(r => r.Scope == scope.Item1);
+    <div class="col-md-6"><div class="card"><div class="card-header">@scope.Item2</div><div class="card-body">
+        <form method="post" class="row g-2 align-items-end">
+            <input type="hidden" name="scope" value="@scope.Item1" />
+            <div class="col-auto"><label class="form-label">Tần suất</label>
+                <select name="frequency" class="form-select">
+                    <option value="Weekly" selected="@(cur?.Frequency != Lms.Modules.Training.Domain.ReportFrequency.Monthly)">Hằng tuần</option>
+                    <option value="Monthly" selected="@(cur?.Frequency == Lms.Modules.Training.Domain.ReportFrequency.Monthly)">Hằng tháng</option>
+                </select></div>
+            <div class="col-auto"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="active" value="true" id="a@(scope.Item1)" checked="@(cur?.Active ?? true)" /><label class="form-check-label" for="a@(scope.Item1)">Đang nhận</label></div><input type="hidden" name="active" value="false" /></div>
+            <div class="col-auto"><button class="btn btn-primary">Lưu</button></div>
+        </form>
+        @if (cur?.LastSentAt is { } at) { <div class="small text-muted mt-2">Gửi gần nhất: @Time.Format(at)</div> }
+    </div></div></div>
+}
+</div>

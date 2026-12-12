@@ -763,3 +763,31 @@ public class RiskRulesTests
         Assert.Equal(new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), m[^1]);
     }
 }
+
+public class ReportScheduleRulesTests
+{
+    private static DateTime U(int y, int m, int d, int h = 0) => new(y, m, d, h, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void PeriodStart_Weekly_IsMonday() =>
+        Assert.Equal(U(2026, 12, 7), ReportScheduleRules.PeriodStart(ReportFrequency.Weekly, U(2026, 12, 13, 15))); // Chủ nhật
+
+    [Fact]
+    public void PeriodStart_Monthly_IsFirstDay() =>
+        Assert.Equal(U(2026, 12, 1), ReportScheduleRules.PeriodStart(ReportFrequency.Monthly, U(2026, 12, 20)));
+
+    [Fact]
+    public void IsDue_FirstTime_True() => Assert.True(ReportScheduleRules.IsDue(ReportFrequency.Weekly, null, U(2026, 12, 9)));
+
+    [Fact]
+    public void IsDue_AlreadySentThisWeek_False() =>
+        Assert.False(ReportScheduleRules.IsDue(ReportFrequency.Weekly, U(2026, 12, 8, 3), U(2026, 12, 12)));
+
+    [Fact]
+    public void IsDue_SentLastWeek_True() =>
+        Assert.True(ReportScheduleRules.IsDue(ReportFrequency.Weekly, U(2026, 12, 6, 23), U(2026, 12, 7, 1)));
+
+    [Fact]
+    public void IsDue_Monthly_NextMonth() =>
+        Assert.True(ReportScheduleRules.IsDue(ReportFrequency.Monthly, U(2026, 11, 30), U(2026, 12, 1, 1)));
+}
