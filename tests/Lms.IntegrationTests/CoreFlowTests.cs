@@ -1,11 +1,13 @@
 using Lms.Infrastructure.Persistence;
 using Lms.Modules.Assessment.Application;
 using Lms.Modules.Assessment.Domain;
+using Lms.Modules.Learning.Application;
 using Lms.Modules.Learning.Domain;
 using Lms.Modules.Organization.Application;
 using Lms.Modules.Organization.Domain;
 using Lms.Modules.Training.Application;
 using Lms.Modules.Training.Domain;
+using Lms.SharedKernel.Abstractions;
 using Lms.SharedKernel.Errors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -549,5 +551,130 @@ public class ProctoringTests(LmsFixture f)
             exam.ProctorEnabled = false; exam.RequireFullscreen = false; exam.MaxViolations = 0; exam.CameraSnapshots = false; exam.MaxAttempts = 3;
             await db.SaveChangesAsync();
         }
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class UploadAndHlsTests(LmsFixture f)
+{
+    private async Task<AsyncServiceScope> AdminScopeAsync(string email = "admin@demo.vn")
+    {
+        var u = await f.DemoUserAsync(email);
+        var scope = f.Scope();
+        scope.ServiceProvider.GetRequiredService<Lms.Infrastructure.Context.RequestContext>().SetUser(
+            new UserSecurityContext(u.Id, u.TenantId, u.Email, u.FullName, true, false, u.SecurityStamp, new HashSet<string>(), true));
+        return scope;
+    }
+
+    private async Task<(Guid CourseId, Guid LessonId)> VideoLessonAsync()
+    {
+        await using var s = f.Scope();
+        var l = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().AsNoTracking().FirstAsync(x => x.Type == LessonType.Video);
+        return (l.CourseId, l.Id);
+    }
+
+    private async Task UploadAsync(Guid courseId, Guid lessonId, string fileName, byte[] data)
+    {
+        await using var s = await AdminScopeAsync();
+        var up = s.ServiceProvider.GetRequiredService<ChunkedUploadService>();
+        var start = await up.StartAsync(fileName, data.Length);
+        var half = data.Length / 2;
+        await up.AppendAsync(start.UploadId, 0, new MemoryStream(data[..half]), half);
+        await up.AppendAsync(start.UploadId, half, new MemoryStream(data[half..]), data.Length - half);
+        await up.CompleteAsync(start.UploadId, courseId, lessonId);
+    }
+
+    [Fact]
+    public async Task ChunkedUpload_Resume_Validation_Ownership_Cleanup()
+    {
+        var (courseId, lessonId) = await VideoLessonAsync();
+        Guid uploadId;
+        await using (var s = await AdminScopeAsync())
+        {
+            var up = s.ServiceProvider.GetRequiredService<ChunkedUploadService>();
+            await Assert.ThrowsAsync<ValidationException>(() => up.StartAsync("virus.exe", 10));
+            await Assert.ThrowsAsync<ValidationException>(() => up.StartAsync("a.mp4", CourseAdminService.MaxUploadBytes + 1));
+            uploadId = (await up.StartAsync("bai.mp4", 20)).UploadId;
+            Assert.Equal(12, (await up.AppendAsync(uploadId, 0, new MemoryStream(new byte[12]), 12)).Received);
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => up.AppendAsync(uploadId, 0, new MemoryStream(new byte[12]), 12)); // gửi lại phần cũ
+            Assert.Contains("12", ex.Message);
+            Assert.Equal(12, (await up.StatusAsync(uploadId)).Received);                   // client hỏi lại để nối tiếp
+            await Assert.ThrowsAsync<ValidationException>(() => up.AppendAsync(uploadId, 12, new MemoryStream(new byte[9]), 9)); // vượt dung lượng khai báo
+            await Assert.ThrowsAsync<ValidationException>(() => up.CompleteAsync(uploadId, courseId, lessonId));                  // chưa đủ
+        }
+        await using (var s = await AdminScopeAsync("hr@demo.vn"))
+            await Assert.ThrowsAsync<ForbiddenException>(() => s.ServiceProvider.GetRequiredService<ChunkedUploadService>().StatusAsync(uploadId)); // người khác không đụng được
+        await using (var s = await AdminScopeAsync())
+        {
+            var up = s.ServiceProvider.GetRequiredService<ChunkedUploadService>();
+            await up.AppendAsync(uploadId, 12, new MemoryStream(new byte[8]), 8);
+            await up.CompleteAsync(uploadId, courseId, lessonId);
+            await Assert.ThrowsAsync<NotFoundException>(() => up.StatusAsync(uploadId));   // file tạm đã dọn
+
+            var stale = (await up.StartAsync("cu.mp4", 5)).UploadId;
+            Assert.Equal(0, up.CleanupStale(DateTime.UtcNow));                              // còn mới
+            Assert.Equal(1, up.CleanupStale(DateTime.UtcNow.AddHours(25)));                 // bỏ dở quá 24 giờ
+            await Assert.ThrowsAsync<NotFoundException>(() => up.StatusAsync(stale));
+        }
+        await using (var s = f.Scope())
+        {
+            var l = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().AsNoTracking().SingleAsync(x => x.Id == lessonId);
+            Assert.Equal(20, new FileInfo(s.ServiceProvider.GetRequiredService<IFileStorage>().GetPhysicalPath(l.FileKey!)).Length);
+            Assert.Equal(HlsStatus.Pending, l.HlsStatus); // video → xếp hàng chuyển HLS
+        }
+    }
+
+    [Fact]
+    public async Task HlsQueue_Ready_Failed_Retry_AndFileReplacedDuringTranscode()
+    {
+        var (courseId, lessonId) = await VideoLessonAsync();
+        var worker = new Lms.Infrastructure.Video.VideoTranscodeWorker(f.Services.GetRequiredService<IServiceScopeFactory>(), FakeTranscoder.Instance,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Lms.Infrastructure.Video.VideoTranscodeWorker>.Instance);
+        while (await worker.ProcessNextAsync(CancellationToken.None)) { } // xử lý hết việc tồn từ test khác
+        var fake = FakeTranscoder.Instance;
+
+        // 1) Thành công
+        await UploadAsync(courseId, lessonId, "a.mp4", new byte[10]);
+        Assert.True(await worker.ProcessNextAsync(CancellationToken.None));
+        Lesson l;
+        await using (var s = f.Scope())
+        {
+            l = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().AsNoTracking().SingleAsync(x => x.Id == lessonId);
+            Assert.Equal(HlsStatus.Ready, l.HlsStatus);
+            Assert.True(File.Exists(s.ServiceProvider.GetRequiredService<IFileStorage>().GetPhysicalPath(l.HlsKey + "/index.m3u8")));
+        }
+        Assert.False(await worker.ProcessNextAsync(CancellationToken.None)); // hết việc
+
+        // 2) Lỗi rồi thử lại
+        fake.Fail = true;
+        await UploadAsync(courseId, lessonId, "b.mp4", new byte[10]);
+        await worker.ProcessNextAsync(CancellationToken.None);
+        await using (var s = await AdminScopeAsync())
+        {
+            var failed = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().AsNoTracking().SingleAsync(x => x.Id == lessonId);
+            Assert.Equal(HlsStatus.Failed, failed.HlsStatus);
+            Assert.Contains("giả lập lỗi", failed.HlsError);
+            Assert.Null(failed.HlsKey);
+            fake.Fail = false;
+            await s.ServiceProvider.GetRequiredService<CourseAdminService>().RetryHlsAsync(courseId, lessonId);
+        }
+        await worker.ProcessNextAsync(CancellationToken.None);
+        await using (var s = f.Scope())
+            Assert.Equal(HlsStatus.Ready, (await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().AsNoTracking().SingleAsync(x => x.Id == lessonId)).HlsStatus);
+
+        // 3) File bị thay trong lúc chuyển mã → bỏ kết quả cũ, xếp hàng lại bản mới
+        fake.DuringTranscode = async () => { fake.DuringTranscode = null; await UploadAsync(courseId, lessonId, "c.mp4", new byte[10]); };
+        await UploadAsync(courseId, lessonId, "d.mp4", new byte[10]);
+        await worker.ProcessNextAsync(CancellationToken.None);
+        await using (var s = f.Scope())
+        {
+            var replaced = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().AsNoTracking().SingleAsync(x => x.Id == lessonId);
+            Assert.Equal(HlsStatus.Pending, replaced.HlsStatus);
+            Assert.Null(replaced.HlsKey);
+            Assert.Contains("c.mp4", replaced.FileName);
+        }
+        Assert.True(await worker.ProcessNextAsync(CancellationToken.None)); // bản mới được chuyển mã
+        await using (var s = f.Scope())
+            Assert.Equal(HlsStatus.Ready, (await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().AsNoTracking().SingleAsync(x => x.Id == lessonId)).HlsStatus);
     }
 }

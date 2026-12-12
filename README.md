@@ -51,6 +51,8 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - Danh mục, khoá học (mã, cấp độ, thời lượng, ảnh bìa, công khai/chỉ người được giao, tự đăng ký, học tuần tự)
 - Chương → bài giảng 7 loại: **Video** (tải lên MP4 hoặc link mp4/YouTube/Vimeo, đo % đã xem, chống tua), **Tài liệu** (PDF xem trực tiếp, Word/PPT tải về), **Bài đọc**, **SCORM 1.2/2004/xAPI**, **Bài thi**, **Lớp trực tuyến**, **Liên kết ngoài**
 - Sắp xếp, nhân bản khoá học, xuất bản có kiểm tra thiếu nội dung, lưu trữ
+- **Tải file lớn theo từng phần** (video/tài liệu đến 2 GB): thanh tiến trình, tốc độ, thời gian còn lại, tự thử lại và nối tiếp khi mạng đứt
+- **Video HLS**: video tải lên tự chuyển sang HLS (ffmpeg, chạy nền, tối đa 720p) để tua nhanh và hợp mạng yếu; chưa xong hoặc lỗi thì phát file gốc. Trạng thái và nút *Chuyển mã lại* ở trang sửa bài giảng. Tắt bằng `VIDEO_HLS_ENABLED=false`
 - **Lộ trình học** (chuỗi khoá học, có thể **khoá cứng tuần tự**), tiến độ khoá/lộ trình tự tính, bảng điểm (transcript), học viên xem thử bài "Xem thử"
 - **Trình soạn thảo định dạng** cho bài đọc và mô tả khoá học (đậm, tiêu đề, danh sách, liên kết...), HTML được lọc an toàn phía máy chủ
 
@@ -136,6 +138,7 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 12. `hr@demo.vn` → *Kế hoạch & ngân sách* → lập kế hoạch, thêm hạng mục (gắn đợt giao), *Gửi duyệt* → `admin@demo.vn` duyệt → `hr` ghi chi phí → xem biểu đồ theo quý, xuất PDF.
 13. `admin@demo.vn` → *Đánh giá sau đào tạo* → *Tạo mẫu phiếu chuẩn* → mở một khoá học → chọn phiếu cấp 1/cấp 3 → học viên hoàn thành khoá sẽ thấy *Đánh giá khoá học* (trang khoá học, *Phiếu đánh giá*) → xem báo cáo 4 cấp.
 14. `admin@demo.vn` → *Đề thi* → sửa đề → bật *Giám sát khi thi* (toàn màn hình, camera, tự nộp sau 2 lần) → học viên vào thi: tick đồng ý, bấm *Vào làm bài* (cấp quyền camera) → thử chuyển tab → xem *Kết quả thi → biểu tượng khiên*.
+15. `admin@demo.vn` → Khoá học → bài *Video* → tải một file MP4 lớn (thanh tiến trình, thử ngắt mạng giữa chừng) → trạng thái HLS chuyển *Chờ → Đang chuyển mã → Đã chuyển HLS* → học viên mở bài, video phát bằng HLS.
 
 ## 7. Đưa lên Internet (HTTPS)
 

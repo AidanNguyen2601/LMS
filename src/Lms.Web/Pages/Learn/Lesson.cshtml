@@ -9,6 +9,8 @@
     ViewData["Title"] = l.Title;
     var done = m.Progress?.Status == EnrollmentStatus.Completed;
     var videoSrc = l.FileKey is not null ? $"/files/lesson/{l.Id}" : l.MediaUrl;
+    // Video tải lên đã chuyển HLS → phát HLS (tua nhanh, hợp mạng yếu); chưa xong/lỗi → phát thẳng file gốc
+    var hlsUrl = l.FileKey is not null && l.HlsStatus == HlsStatus.Ready ? $"/files/hls/{l.Id}/index.m3u8" : null;
     var embed = LessonModel.EmbedUrl(l.MediaUrl);
 }
 <div class="lms-player" data-lesson="@l.Id" data-track="@(m.TrackProgress ? "1" : "0")">
@@ -31,7 +33,7 @@
                 }
                 else
                 {
-                    <video id="lessonVideo" class="w-100 rounded mb-3 bg-black" controls preload="metadata" src="@videoSrc"
+                    <video id="lessonVideo" class="w-100 rounded mb-3 bg-black" controls preload="metadata" src="@(hlsUrl is null ? videoSrc : null)" data-hls="@hlsUrl" data-fallback="@videoSrc"
                            data-start="@(m.Progress?.PositionSeconds ?? 0)" data-min="@l.MinWatchPercent"></video>
                     <div class="small text-muted mb-3">Xem tối thiểu @l.MinWatchPercent% video để hoàn thành bài. Đã xem: <strong id="videoPercent">@(m.Progress?.ProgressPercent ?? 0)%</strong></div>
                 }
@@ -115,6 +117,7 @@
     </aside>
 </div>
 @section Scripts {
+    @if (l.Type == LessonType.Video && l.FileKey is not null && l.HlsStatus == HlsStatus.Ready) { <script src="~/lib/hls/hls.min.js"></script> }
     @if (l.Type == LessonType.Package && m.Package is { Standard: not PackageStandard.Xapi } p)
     {
         <script>window.LMS_SCORM = { lessonId: "@l.Id", version: "@(p.Standard == PackageStandard.Scorm12 ? "1.2" : "2004")", data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ScormData)), learnerId: "@Model.UserIdText", learnerName: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.UserName)), track: @(m.TrackProgress ? "true" : "false") };</script>

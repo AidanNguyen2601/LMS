@@ -1,5 +1,18 @@
 // Trình phát bài học: gửi tiến độ video định kỳ, cộng thời gian học cho bài đọc/tài liệu.
 (function () {
+    // HLS phải khởi tạo trước mọi return (kể cả khi không theo dõi tiến độ, VD giảng viên xem thử)
+    const hlsVideo = document.getElementById('lessonVideo');
+    // HLS: Safari phát trực tiếp; trình duyệt khác dùng hls.js (MSE). Lỗi nghiêm trọng → quay về file gốc.
+    if (hlsVideo && hlsVideo.dataset.hls) {
+        const video = hlsVideo, url = video.dataset.hls, fallback = video.dataset.fallback;
+        if (video.canPlayType('application/vnd.apple.mpegurl')) video.src = url;
+        else if (window.Hls && Hls.isSupported()) {
+            const hls = new Hls();
+            hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) { hls.destroy(); if (fallback) video.src = fallback; } });
+            hls.loadSource(url);
+            hls.attachMedia(video);
+        } else if (fallback) video.src = fallback;
+    }
     const root = document.querySelector('.lms-player');
     if (!root || root.dataset.track !== '1') return;
     const lessonId = root.dataset.lesson;

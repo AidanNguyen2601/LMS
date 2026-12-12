@@ -61,6 +61,9 @@ public enum LessonType
     ExternalLink = 7, // liên kết ngoài
 }
 
+/// <summary>Trạng thái chuyển video sang HLS (phát theo từng đoạn, tua nhanh, hợp mạng yếu).</summary>
+public enum HlsStatus { None = 0, Pending = 1, Processing = 2, Ready = 3, Failed = 4 }
+
 public sealed class Lesson : TenantEntity
 {
     public Guid CourseId { get; set; }
@@ -76,6 +79,10 @@ public sealed class Lesson : TenantEntity
     public string? MediaUrl { get; set; }
     public string? FileKey { get; set; }
     public string? FileName { get; set; }
+    /// <summary>Bản HLS của video tải lên (thư mục chứa index.m3u8 + các đoạn .ts). Chỉ dùng khi Ready; không sẵn sàng thì phát file gốc.</summary>
+    public HlsStatus HlsStatus { get; set; }
+    public string? HlsKey { get; set; }
+    public string? HlsError { get; set; }
     public string? ExternalUrl { get; set; }
     public Guid? PackageId { get; set; }
     public Guid? ExamId { get; set; }

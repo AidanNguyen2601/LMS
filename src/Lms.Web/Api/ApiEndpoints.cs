@@ -18,6 +18,8 @@ namespace Lms.Web.Api;
 
 /// <summary>Code: mã 6 số (hoặc mã dự phòng) khi tài khoản bật xác thực 2 lớp; không bật thì bỏ trống.</summary>
 public sealed record ProctorEventRequest(int Type);
+public sealed record UploadStartRequest(string FileName, long Size);
+public sealed record UploadCompleteRequest(Guid CourseId, Guid LessonId);
 public sealed record TokenRequest(string Tenant, string Email, string Password, string? Code = null);
 public sealed record RefreshRequest(string RefreshToken);
 public sealed record VideoProgressRequest(int Position, int Duration, int Watched);
@@ -205,6 +207,33 @@ public static class ApiEndpoints
     private static void MapAdmin(RouteGroupBuilder me)
     {
         var admin = me.MapGroup("/admin");
+        // Tải file lớn theo từng phần (có thể nối tiếp khi mạng đứt): start → PUT từng phần đúng offset → complete gắn vào bài giảng
+        var uploads = admin.MapGroup("/uploads").RequirePermission(Permissions.CoursesManage);
+        uploads.MapPost("", async (UploadStartRequest r, ChunkedUploadService s, CancellationToken ct) =>
+        {
+            var u = await s.StartAsync(r.FileName, r.Size, ct);
+            return Results.Ok(new { uploadId = u.UploadId, chunkSize = u.ChunkSize });
+        });
+        uploads.MapGet("/{id:guid}", async (Guid id, ChunkedUploadService s, CancellationToken ct) =>
+        {
+            var p = await s.StatusAsync(id, ct);
+            return Results.Ok(new { received = p.Received, size = p.Size });
+        });
+        uploads.MapPut("/{id:guid}", async (Guid id, long offset, HttpRequest req, ChunkedUploadService s, CancellationToken ct) =>
+        {
+            var p = await s.AppendAsync(id, offset, req.Body, req.ContentLength ?? 0, ct);
+            return Results.Ok(new { received = p.Received, size = p.Size });
+        });
+        uploads.MapPost("/{id:guid}/complete", async (Guid id, UploadCompleteRequest r, ChunkedUploadService s, CancellationToken ct) =>
+        {
+            await s.CompleteAsync(id, r.CourseId, r.LessonId, ct);
+            return Results.Ok(new { done = true });
+        });
+        uploads.MapDelete("/{id:guid}", async (Guid id, ChunkedUploadService s, CancellationToken ct) =>
+        {
+            await s.AbortAsync(id, ct);
+            return Results.NoContent();
+        });
         // Đồng bộ nhân sự từ HRM: body là CSV (cột như mẫu ở màn hình Nhập người dùng)
         admin.MapPost("/users/import", async (HttpRequest req, UserService users, Guid? defaultRoleId, CancellationToken ct) =>
         {

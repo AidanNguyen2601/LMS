@@ -8,8 +8,8 @@ RUN dotnet publish src/Lms.Web/Lms.Web.csproj -c Release -o /app --no-restore
 
 # ---- Runtime ----
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
-# Font DejaVu để in chứng chỉ PDF tiếng Việt; tzdata cho múi giờ Asia/Ho_Chi_Minh
-RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core tzdata curl \
+# Font DejaVu để in chứng chỉ PDF tiếng Việt; tzdata cho múi giờ Asia/Ho_Chi_Minh; ffmpeg để chuyển video sang HLS
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core tzdata curl ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .

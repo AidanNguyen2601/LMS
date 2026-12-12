@@ -40,6 +40,8 @@ public static class DependencyInjection
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddSingleton<IHtmlSanitizer, HtmlContentSanitizer>();
+        services.AddSingleton<IVideoTranscoder, Lms.Infrastructure.Video.FfmpegVideoTranscoder>();
+        services.AddHostedService<Lms.Infrastructure.Video.VideoTranscodeWorker>();
         services.AddDataProtection();
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();

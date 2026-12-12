@@ -60,3 +60,19 @@ public class QrCodeTests
         Assert.Contains("width=\"160\"", svg);
     }
 }
+
+public class FfmpegArgsTests
+{
+    [Fact]
+    public void BuildHls_UsesArgumentListWithoutShell_AndOptionalAudio()
+    {
+        var args = Lms.Infrastructure.Video.FfmpegArgs.BuildHls("/data/files/t/lessons/bài giảng; rm -rf x.mp4", "/data/files/t/hls/abc");
+        Assert.Equal("/data/files/t/lessons/bài giảng; rm -rf x.mp4", args[args.IndexOf("-i") + 1]); // một tham số nguyên vẹn, không bị tách/chạy qua shell
+        Assert.Contains("0:a:0?", args);                       // video không có âm thanh vẫn chuyển được
+        Assert.Contains("hls", args);
+        Assert.Contains("vod", args);
+        Assert.Contains("scale=-2:'min(720,ih)'", args);        // tối đa 720p, chiều rộng chẵn, không phóng to
+        Assert.EndsWith("index.m3u8", args[^1]);
+        Assert.Contains(args, a => a.EndsWith("seg_%05d.ts"));
+    }
+}

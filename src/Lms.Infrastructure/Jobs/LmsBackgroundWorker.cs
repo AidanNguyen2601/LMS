@@ -53,6 +53,8 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IConfigurat
                 // Bảo vệ dữ liệu cá nhân: xoá ảnh camera giám sát thi quá thời hạn lưu (mặc định 90 ngày)
                 var retention = int.TryParse(config["Exams:ProctorRetentionDays"], out var days) ? days : 90;
                 await scope.ServiceProvider.GetRequiredService<ProctoringService>().PurgeOldSnapshotsAsync(retention, ct);
+                // Dọn file tạm của lượt tải lên bị bỏ dở quá 24 giờ
+                scope.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.ChunkedUploadService>().CleanupStale(DateTime.UtcNow);
                 var summary = await scope.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(ct);
                 if (submitted + summary.Synced + summary.Renewed + summary.Reminders + summary.SessionReminders > 0)
                     logger.LogInformation("Tenant {Tenant}: giao mới {Synced}, đào tạo lại {Renewed}, nhắc {Reminders}, nhắc lớp {Sessions}, tự nộp bài {Submitted}",

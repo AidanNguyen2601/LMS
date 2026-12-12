@@ -66,6 +66,7 @@ public sealed class LmsFixture : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton<IHostEnvironment>(new TestEnvironment());
         services.AddLms(config);
+        services.AddSingleton<Lms.SharedKernel.Abstractions.IVideoTranscoder>(FakeTranscoder.Instance); // không cần ffmpeg thật trong test
         Services = services.BuildServiceProvider();
 
         await DbInitializer.InitializeAsync(Services);

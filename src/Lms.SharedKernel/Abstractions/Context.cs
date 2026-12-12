@@ -105,3 +105,12 @@ public interface ISecretProtector
     string Protect(string plaintext);
     string? Unprotect(string protectedText);
 }
+
+public sealed record VideoTranscodeResult(bool Success, string? Error);
+
+/// <summary>Chuyển video sang HLS (ffmpeg). Bản cài ở Infrastructure; IsAvailable = false khi máy chủ chưa có ffmpeg → video phát trực tiếp file gốc.</summary>
+public interface IVideoTranscoder
+{
+    bool IsAvailable { get; }
+    Task<VideoTranscodeResult> TranscodeToHlsAsync(string inputPath, string outputDirectory, CancellationToken ct = default);
+}

@@ -1369,6 +1369,17 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<string>("HlsError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("HlsKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("HlsStatus")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsPreview")
                         .HasColumnType("boolean");
 
@@ -1416,6 +1427,9 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.HasIndex("CourseId");
 
                     b.HasIndex("ExamId");
+
+                    b.HasIndex("HlsStatus")
+                        .HasFilter("\"HlsStatus\" IN (1, 2)");
 
                     b.HasIndex("PackageId");
 

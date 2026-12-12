@@ -9,10 +9,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Lms.Modules.Learning.Application;
 
 /// <summary>Soạn khoá học: thông tin, chương, bài giảng, xuất bản; danh mục khoá học.</summary>
-public sealed class CourseAdminService(DbContext db, IFileStorage storage, IClock clock, ICurrentUser user, IHtmlSanitizer sanitizer)
+public sealed class CourseAdminService(DbContext db, IFileStorage storage, IClock clock, ICurrentUser user, IHtmlSanitizer sanitizer, IVideoTranscoder transcoder)
 {
     public const long MaxUploadBytes = 2L * 1024 * 1024 * 1024; // 2 GB / file
-    private static readonly HashSet<string> AllowedExtensions =
+    /// <summary>Định dạng video được chuyển sang HLS (khi máy chủ có ffmpeg).</summary>
+    public static readonly HashSet<string> HlsVideoExtensions = [".mp4", ".webm", ".mov", ".mkv"];
+    public static readonly HashSet<string> AllowedExtensions =
         [".mp4", ".webm", ".mp3", ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".zip", ".txt"];
 
     // ---------- Danh mục ----------
@@ -238,11 +240,28 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
         var course = await GetAsync(courseId, ct);
         var lesson = course.Lessons.FirstOrDefault(l => l.Id == lessonId) ?? throw new NotFoundException("bài giảng");
         var old = lesson.FileKey;
+        var oldHls = lesson.HlsKey;
         lesson.FileKey = await storage.SaveAsync(content, $"{course.TenantId}/lessons/{courseId}", fileName, ct);
         lesson.FileName = Path.GetFileName(fileName);
+        // Video tải lên → xếp hàng chuyển HLS (nếu có ffmpeg); trong lúc chờ/lỗi học viên vẫn xem được file gốc
+        lesson.HlsKey = null; lesson.HlsError = null;
+        lesson.HlsStatus = lesson.Type == LessonType.Video && HlsVideoExtensions.Contains(ext) && transcoder.IsAvailable ? HlsStatus.Pending : HlsStatus.None;
         await db.SaveChangesAsync(ct);
+        if (oldHls is not null) await storage.DeleteFolderAsync(oldHls, ct);
         // Không xoá file cũ nếu bản sao khoá học khác còn dùng
         if (old is not null && !await db.Set<Lesson>().AnyAsync(l => l.FileKey == old, ct)) await storage.DeleteAsync(old, ct);
+    }
+
+    /// <summary>Chuyển mã lại video (sau lỗi, hoặc khi vừa cài ffmpeg).</summary>
+    public async Task RetryHlsAsync(Guid courseId, Guid lessonId, CancellationToken ct = default)
+    {
+        var lesson = await db.Set<Lesson>().FirstOrDefaultAsync(l => l.Id == lessonId && l.CourseId == courseId, ct) ?? throw new NotFoundException("bài giảng");
+        if (lesson.FileKey is null || lesson.Type != LessonType.Video || !HlsVideoExtensions.Contains(Path.GetExtension(lesson.FileName ?? "").ToLowerInvariant()))
+            throw new ValidationException("Bài này không có file video để chuyển mã.");
+        if (!transcoder.IsAvailable) throw new ValidationException("Máy chủ chưa cài ffmpeg nên chưa chuyển HLS được.");
+        if (lesson.HlsStatus == HlsStatus.Processing) throw new ValidationException("Video đang được chuyển mã.");
+        lesson.HlsStatus = HlsStatus.Pending; lesson.HlsError = null;
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task DeleteLessonAsync(Guid courseId, Guid lessonId, CancellationToken ct = default)
@@ -256,6 +275,7 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
         db.Remove(lesson);
         await db.SaveChangesAsync(ct);
         if (lesson.FileKey is { } key && !await db.Set<Lesson>().AnyAsync(l => l.FileKey == key, ct)) await storage.DeleteAsync(key, ct);
+        if (lesson.HlsKey is { } hls) await storage.DeleteFolderAsync(hls, ct);
     }
 
     public async Task MoveLessonAsync(Guid courseId, Guid lessonId, int direction, CancellationToken ct = default)
