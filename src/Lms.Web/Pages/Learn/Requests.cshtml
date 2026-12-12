@@ -1,0 +1,83 @@
+@page
+@model RequestsModel
+@inject TenantTime Time
+@using Lms.Modules.Training.Domain
+@{ ViewData["Title"] = "Đề xuất đào tạo"; var approve = Model.Tab == "approve"; }
+<div class="lms-page-header"><div><h1>Đề xuất đào tạo</h1><p class="text-muted mb-0">Đề xuất khoá học nội bộ hoặc khoá/hội thảo bên ngoài; quản lý trực tiếp duyệt</p></div></div>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(approve ? "" : "active")" href="?tab=mine">Đề xuất của tôi</a></li>
+    <li class="nav-item"><a class="nav-link @(approve ? "active" : "")" href="?tab=approve">Chờ tôi duyệt @if (Model.Pending.Count > 0) { <span class="badge text-bg-warning">@Model.Pending.Count</span> }</a></li>
+</ul>
+@if (!approve)
+{
+    <div class="row g-4">
+        <div class="col-lg-5"><div class="card"><div class="card-body">
+            <h2 class="h6 text-uppercase text-muted mb-3">Gửi đề xuất mới</h2>
+            <form method="post" asp-page-handler="Submit" class="vstack gap-3">
+                <div asp-validation-summary="All" class="text-danger small"></div>
+                <div><label class="form-label">Tên chương trình *</label><input class="form-control" asp-for="Input.Title" maxlength="300" required /></div>
+                <div><label class="form-label">Khoá học nội bộ (nếu có)</label>
+                    <select class="form-select" asp-for="Input.CourseId"><option value="">— Khoá bên ngoài / chưa có trong hệ thống —</option>
+                    @foreach (var c in Model.Courses) { <option value="@c.Id">@c.Title</option> }</select></div>
+                <div class="row g-2">
+                    <div class="col-7"><label class="form-label">Đơn vị tổ chức</label><input class="form-control" asp-for="Input.Provider" maxlength="200" /></div>
+                    <div class="col-5"><label class="form-label">Ngày bắt đầu</label><input class="form-control" type="date" asp-for="Input.StartDate" /></div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-7"><label class="form-label">Đường dẫn thông tin</label><input class="form-control" asp-for="Input.Url" maxlength="500" placeholder="https://..." /></div>
+                    <div class="col-5"><label class="form-label">Chi phí dự kiến (đ)</label><input class="form-control" type="number" min="0" step="1000" asp-for="Input.EstimatedCost" /></div>
+                </div>
+                <div><label class="form-label">Lý do, mục tiêu áp dụng vào công việc *</label><textarea class="form-control" rows="3" asp-for="Input.Reason" maxlength="2000" required></textarea></div>
+                <div><button class="btn btn-primary">Gửi đề xuất</button></div>
+            </form>
+        </div></div></div>
+        <div class="col-lg-7"><div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+            <thead><tr><th>Chương trình</th><th>Chi phí</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Mine.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-4">Bạn chưa gửi đề xuất nào.</td></tr> }
+            @foreach (var m in Model.Mine)
+            {
+                var r = m.Request;
+                <tr>
+                    <td><div class="fw-medium">@r.Title</div><div class="small text-muted">@(m.CourseTitle ?? r.Provider) · gửi @Time.Date(r.CreatedAt)</div>
+                        @if (!string.IsNullOrEmpty(r.DecisionNote)) { <div class="small text-muted">Ghi chú: @r.DecisionNote</div> }</td>
+                    <td class="small text-nowrap">@r.EstimatedCost.ToString("N0") đ</td>
+                    <td>@switch (r.Status) { case TrainingRequestStatus.Pending: @Labels.Badge("Chờ duyệt", "warning"); break; case TrainingRequestStatus.Approved: @Labels.Badge("Đã duyệt", "success"); break; case TrainingRequestStatus.Rejected: @Labels.Badge("Từ chối", "danger"); break; default: @Labels.Badge("Đã rút", "secondary"); break; }</td>
+                    <td class="text-end">@if (r.Status == TrainingRequestStatus.Pending) { <form method="post" asp-page-handler="Cancel" asp-route-id="@r.Id" onsubmit="return confirm('Rút đề xuất này?')"><button class="btn btn-sm btn-outline-secondary">Rút lại</button></form> }</td>
+                </tr>
+            }
+            </tbody>
+        </table></div></div></div>
+    </div>
+}
+else
+{
+    @if (Model.Pending.Count == 0) { <div class="alert alert-light border">Không có đề xuất nào đang chờ bạn duyệt.</div> }
+    @foreach (var m in Model.Pending)
+    {
+        var r = m.Request;
+        <div class="card mb-3"><div class="card-body">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div><div class="fw-medium">@r.Title</div>
+                    <div class="small text-muted">@m.UserName · @(m.CourseTitle ?? r.Provider ?? "Khoá bên ngoài")@(r.StartDate is { } sd ? " · bắt đầu " + sd.ToString("dd/MM/yyyy") : "") · gửi @Time.Date(r.CreatedAt)</div></div>
+                <div class="fw-semibold">@r.EstimatedCost.ToString("N0") đ</div>
+            </div>
+            <p class="small mt-2 mb-2">@r.Reason</p>
+            @if (!string.IsNullOrEmpty(r.Url)) { <p class="small"><a href="@r.Url" target="_blank" rel="noopener noreferrer">@r.Url</a></p> }
+            <form method="post" asp-page-handler="Decide" asp-route-id="@r.Id" class="row g-2 align-items-end">
+                <div class="col-md-3"><label class="form-label small mb-0">Chi phí được duyệt (đ)</label><input class="form-control form-control-sm" type="number" name="cost" min="0" step="1000" value="@((long)r.EstimatedCost)" /></div>
+                @if (Model.OpenPlans.Count > 0)
+                {
+                    <div class="col-md-4"><label class="form-label small mb-0">Ghi chi phí vào kế hoạch</label>
+                        <select class="form-select form-select-sm" name="planId"><option value="">— Không ghi —</option>
+                        @foreach (var p in Model.OpenPlans) { <option value="@p.Id">@p.Year · @p.Title</option> }</select></div>
+                }
+                <div class="col"><label class="form-label small mb-0">Ghi chú (bắt buộc khi từ chối)</label><input class="form-control form-control-sm" name="note" maxlength="500" /></div>
+                <div class="col-auto d-flex gap-2">
+                    <button class="btn btn-sm btn-success" name="approve" value="true">Duyệt</button>
+                    <button class="btn btn-sm btn-outline-danger" name="approve" value="false">Từ chối</button>
+                </div>
+            </form>
+        </div></div>
+    }
+}

@@ -192,3 +192,19 @@ internal sealed class TrainingPlanAllocationConfig : IEntityTypeConfiguration<Tr
         b.HasOne<TrainingPlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class TrainingRequestConfig : IEntityTypeConfiguration<TrainingRequest>
+{
+    public void Configure(EntityTypeBuilder<TrainingRequest> b)
+    {
+        b.ToTable("training_requests", Schema.Name);
+        b.Property(x => x.Title).HasMaxLength(300);
+        b.Property(x => x.Provider).HasMaxLength(200);
+        b.Property(x => x.Url).HasMaxLength(500);
+        b.Property(x => x.Reason).HasMaxLength(2000);
+        b.Property(x => x.DecisionNote).HasMaxLength(500);
+        b.Property(x => x.EstimatedCost).HasPrecision(18, 2);
+        b.HasIndex(x => new { x.TenantId, x.UserId, x.CreatedAt });
+        b.HasIndex(x => new { x.TenantId, x.Status, x.ManagerId });
+    }
+}

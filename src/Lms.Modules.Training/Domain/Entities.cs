@@ -257,3 +257,30 @@ public sealed class TrainingPlanAllocation : TenantEntity
     public Guid DepartmentId { get; set; }
     public decimal Amount { get; set; }
 }
+
+// ---------- Đề xuất đào tạo (nhân viên/quản lý đề xuất, có luồng duyệt) ----------
+
+public enum TrainingRequestStatus { Pending = 0, Approved = 1, Rejected = 2, Cancelled = 3 }
+
+/// <summary>Đề xuất đào tạo của nhân viên (khoá nội bộ hoặc khoá/hội thảo bên ngoài). Quản lý trực tiếp hoặc bộ phận đào tạo duyệt; duyệt xong ghi danh khoá nội bộ và/hoặc ghi chi phí vào kế hoạch ngân sách.</summary>
+public sealed class TrainingRequest : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public string Title { get; set; } = "";
+    /// <summary>Khoá nội bộ trong hệ thống (nếu có).</summary>
+    public Guid? CourseId { get; set; }
+    public string? Provider { get; set; }
+    public string? Url { get; set; }
+    public DateOnly? StartDate { get; set; }
+    public decimal EstimatedCost { get; set; }
+    public string Reason { get; set; } = "";
+    public TrainingRequestStatus Status { get; set; } = TrainingRequestStatus.Pending;
+    /// <summary>Quản lý trực tiếp của người đề xuất tại thời điểm gửi (người nhận thông báo duyệt).</summary>
+    public Guid? ManagerId { get; set; }
+    public Guid? DecidedBy { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public string? DecisionNote { get; set; }
+    /// <summary>Kế hoạch ngân sách và chi phí đã ghi khi duyệt.</summary>
+    public Guid? PlanId { get; set; }
+    public Guid? ExpenseId { get; set; }
+}

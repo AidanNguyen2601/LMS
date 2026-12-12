@@ -1405,3 +1405,59 @@ public class CertificateExpiryTests(LmsFixture f)
         Assert.Equal(2, (await db.Set<Certificate>().FirstAsync(c => c.Id == soon.Id)).ExpiryNoticeLevel);   // mức đã ghi nhận, không nhắc lại
     }
 }
+
+[Collection(DbCollection.Name)]
+public class TrainingRequestTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Request_Submit_Approve_Enrolls_AndRecordsExpense_WithAuthorization()
+    {
+        var em = await f.DemoUserAsync("em@demo.vn");
+        var boss = await f.DemoUserAsync("truongphong.it@demo.vn");
+        var other = await f.DemoUserAsync("giangvien@demo.vn");
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var svc = s.ServiceProvider.GetRequiredService<TrainingRequestService>();
+        var plans = s.ServiceProvider.GetRequiredService<TrainingPlanService>();
+        var emRow = await db.Set<Lms.Modules.Organization.Domain.User>().SingleAsync(u => u.Id == em.Id);
+        var oldManager = emRow.ManagerId; emRow.ManagerId = boss.Id; await db.SaveChangesAsync();
+        var course = await db.Set<Lms.Modules.Learning.Domain.Course>().Where(c => c.Status == Lms.Modules.Learning.Domain.CourseStatus.Published).OrderBy(c => c.Title).FirstAsync();
+        db.RemoveRange(db.Set<Enrollment>().Where(e => e.UserId == em.Id && e.CourseId == course.Id && e.Status == EnrollmentStatus.NotStarted)); await db.SaveChangesAsync();
+        try
+        {
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SubmitAsync(em.Id, new TrainingRequestInput { Title = "", Reason = "x" }));
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SubmitAsync(em.Id, new TrainingRequestInput { Title = "A", Reason = "x", Url = "javascript:alert(1)" }));
+            var r = await svc.SubmitAsync(em.Id, new TrainingRequestInput { Title = "Khoá PMP bên ngoài", Reason = "Dự án mới", EstimatedCost = 12_000_000, CourseId = course.Id });
+            Assert.Equal(boss.Id, r.ManagerId);
+            Assert.Contains(await svc.PendingForAsync(boss.Id, false), x => x.Request.Id == r.Id);
+            Assert.DoesNotContain(await svc.PendingForAsync(other.Id, false), x => x.Request.Id == r.Id);
+
+            // Chỉ quản lý (hoặc quyền đào tạo) mới duyệt; không tự duyệt
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.DecideAsync(other.Id, false, r.Id, true, null, null, null));
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.DecideAsync(em.Id, true, r.Id, true, null, null, null));
+            await Assert.ThrowsAsync<ValidationException>(() => svc.DecideAsync(boss.Id, false, r.Id, false, " ", null, null));   // từ chối phải có lý do
+
+            var plan = await plans.SavePlanAsync(null, new PlanInput { Year = 2029, Title = "KH đề xuất 2029", BudgetAmount = 100_000_000 });
+            if (emRow.DepartmentId is { } dept) await plans.SaveAllocationsAsync(plan.Id, new Dictionary<Guid, decimal> { [dept] = 50_000_000 });
+            await plans.SaveItemAsync(plan.Id, null, new PlanItemInput { Title = "Đào tạo ngoài", PlannedMonth = 3, TargetLearners = 1, EstimatedCost = 10_000_000 });
+            await plans.SubmitAsync(plan.Id); await plans.ApproveAsync(plan.Id, null);
+
+            await svc.DecideAsync(boss.Id, false, r.Id, true, "Đồng ý", plan.Id, 10_000_000);
+            var done = (await svc.MineAsync(em.Id)).Single(x => x.Request.Id == r.Id).Request;
+            Assert.Equal(TrainingRequestStatus.Approved, done.Status);
+            Assert.Equal(10_000_000, done.EstimatedCost);
+            Assert.NotNull(done.ExpenseId);
+            Assert.Contains(await db.Set<Enrollment>().Where(e => e.UserId == em.Id).ToListAsync(), e => e.CourseId == course.Id);
+            var exp = await db.Set<TrainingExpense>().SingleAsync(x => x.Id == done.ExpenseId);
+            Assert.Equal(10_000_000, exp.Amount); Assert.Equal(plan.Id, exp.PlanId);
+            if (emRow.DepartmentId is { } d2) Assert.Equal(d2, exp.DepartmentId);
+            await Assert.ThrowsAsync<ValidationException>(() => svc.DecideAsync(boss.Id, false, r.Id, true, null, null, null));   // đã xử lý
+            await Assert.ThrowsAsync<ValidationException>(() => svc.CancelAsync(em.Id, r.Id));
+
+            var r2 = await svc.SubmitAsync(em.Id, new TrainingRequestInput { Title = "Hội thảo", Reason = "x" });
+            await svc.CancelAsync(em.Id, r2.Id);
+            await Assert.ThrowsAsync<NotFoundException>(() => svc.CancelAsync(other.Id, r2.Id));
+        }
+        finally { emRow.ManagerId = oldManager; await db.SaveChangesAsync(); }
+    }
+}

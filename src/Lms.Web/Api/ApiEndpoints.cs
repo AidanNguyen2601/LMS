@@ -29,6 +29,7 @@ public sealed record TimeRequest(int Seconds);
 public sealed record AnswerRequest(List<Guid>? Selected, string? Text);
 public sealed record ReadRequest(Guid? Id);
 public sealed record PushPrefRequest(List<string>? EnabledKinds);
+public sealed record TrainingDecisionRequest(bool Approve, string? Note, Guid? PlanId, decimal? ApprovedCost);
 
 /// <summary>
 /// REST API v1 cho app mobile và tích hợp (HRM, BI). Xác thực: Bearer token (POST /api/v1/auth/token) hoặc cookie của web.
@@ -172,6 +173,17 @@ public static class ApiEndpoints
             await s.SetEnabledAsync(u.RequireUserId(), r.EnabledKinds ?? [], ct);
             return Results.NoContent();
         });
+        // Đề xuất đào tạo (mobile): xem/gửi/rút đề xuất của mình, xem và xử lý đề xuất chờ duyệt của cấp dưới
+        me.MapGet("/me/training-requests", async (ICurrentUser u, TrainingRequestService s, CancellationToken ct) =>
+            (await s.MineAsync(u.RequireUserId(), ct)).Select(x => new { x.Request.Id, x.Request.Title, x.CourseTitle, x.Request.Provider, x.Request.EstimatedCost, status = x.Request.Status.ToString(), x.Request.DecisionNote, x.Request.CreatedAt }));
+        me.MapPost("/me/training-requests", async (TrainingRequestInput r, ICurrentUser u, TrainingRequestService s, CancellationToken ct) =>
+            Results.Created("/api/v1/me/training-requests", new { (await s.SubmitAsync(u.RequireUserId(), r, ct)).Id }));
+        me.MapDelete("/me/training-requests/{id:guid}", async (Guid id, ICurrentUser u, TrainingRequestService s, CancellationToken ct) =>
+        { await s.CancelAsync(u.RequireUserId(), id, ct); return Results.NoContent(); });
+        me.MapGet("/me/training-requests/pending", async (ICurrentUser u, TrainingRequestService s, CancellationToken ct) =>
+            (await s.PendingForAsync(u.RequireUserId(), u.HasPermission(Permissions.TrainingManage), ct)).Select(x => new { x.Request.Id, x.Request.Title, employee = x.UserName, x.CourseTitle, x.Request.EstimatedCost, x.Request.Reason, x.Request.CreatedAt }));
+        me.MapPost("/me/training-requests/{id:guid}/decision", async (Guid id, TrainingDecisionRequest r, ICurrentUser u, TrainingRequestService s, CancellationToken ct) =>
+        { await s.DecideAsync(u.RequireUserId(), u.HasPermission(Permissions.TrainingManage), id, r.Approve, r.Note, r.PlanId, r.ApprovedCost, ct); return Results.NoContent(); });
         me.MapGet("/notifications", async (ICurrentUser u, NotificationService s, CancellationToken ct) =>
             (await s.RecentAsync(u.RequireUserId(), 50, ct)).Select(n => new { n.Id, n.Title, n.Message, n.Link, n.IsRead, n.CreatedAt }));
         me.MapPost("/notifications/read", async (ReadRequest r, ICurrentUser u, NotificationService s, CancellationToken ct) =>
