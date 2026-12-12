@@ -21,6 +21,8 @@
             <div class="col-12"><label class="form-label">Địa điểm (nếu học tập trung)</label><input class="form-control" asp-for="Input.Location" /></div>
             <div class="col-md-6"><label class="form-label">Khoá học liên quan</label><select class="form-select" name="Input.CourseId"><option value="">(Không)</option>
                 @foreach (var c in Model.Courses) { <option value="@c.Id" selected="@(c.Id == Model.Input.CourseId)">@c.Name</option> }</select></div>
+<div class="col-md-6"><label class="form-label">Hồ sơ giảng viên</label><select class="form-select" name="Input.InstructorProfileId"><option value="">(Chưa chọn)</option>
+                @foreach (var i in Model.Instructors) { <option value="@i.Id" selected="@(i.Id == Model.Input.InstructorProfileId)">@i.FullName@(i.Kind == InstructorKind.External ? " (ngoài)" : "")</option> }</select><div class="form-text"><a asp-page="/Admin/Instructors">Quản lý giảng viên</a></div></div>
             <div class="col-md-6"><label class="form-label">Giảng viên</label><select class="form-select" name="Input.InstructorId"><option value="">(Chọn)</option>
                 @foreach (var u in Model.Users) { <option value="@u.Id" selected="@(u.Id == Model.Input.InstructorId)">@u.Name</option> }</select></div>
             <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="selfreg" name="Input.SelfRegistration" value="true" checked="@Model.Input.SelfRegistration" /><input type="hidden" name="Input.SelfRegistration" value="false" /><label class="form-check-label" for="selfreg">Cho học viên tự đăng ký (hiện ở "Lớp mở đăng ký"; hết chỗ thì vào danh sách chờ)</label></div>

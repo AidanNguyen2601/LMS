@@ -623,3 +623,26 @@ public class SessionRulesTests
         Assert.False(SessionRules.InCheckInWindow(start, 60, start.AddMinutes(121)));
     }
 }
+
+public class InstructorRulesTests
+{
+    private static readonly DateTime T = new(2026, 12, 12, 8, 0, 0, DateTimeKind.Utc);
+
+    [Theory]
+    [InlineData(0, 60, true)]      // cùng giờ
+    [InlineData(30, 60, true)]     // gối đầu
+    [InlineData(60, 60, false)]    // liền kề không tính là trùng
+    [InlineData(-60, 60, false)]
+    [InlineData(-59, 60, true)]
+    [InlineData(120, 30, false)]
+    public void Overlaps(int offsetMinutes, int minutesB, bool expected) =>
+        Assert.Equal(expected, InstructorRules.Overlaps(T, 60, T.AddMinutes(offsetMinutes), minutesB));
+
+    [Theory]
+    [InlineData(500_000, 60, 500_000)]
+    [InlineData(500_000, 90, 750_000)]
+    [InlineData(333_333, 45, 249_999.75 + 0.25)]   // 249.999,75 làm tròn đồng
+    [InlineData(0, 120, 0)]
+    public void Cost(double rate, int minutes, double expected) =>
+        Assert.Equal((decimal)expected, InstructorRules.Cost((decimal)rate, minutes));
+}

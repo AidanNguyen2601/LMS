@@ -9,13 +9,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace Lms.Web.Pages.Admin.Sessions;
 
 [HasPermission(Permissions.SessionsManage)]
-public sealed class EditModel(SessionService sessions, CourseAdminService courses, UserService users) : LmsPageModel
+public sealed class EditModel(SessionService sessions, CourseAdminService courses, UserService users, InstructorService instructorSvc) : LmsPageModel
 {
     public VirtualSession? Session { get; private set; }
     public List<AttendeeRow> Attendees { get; private set; } = [];
     public SessionFeedback? Feedback { get; private set; }
     public List<LookupItem> Courses { get; private set; } = [];
     public List<LookupItem> Users { get; private set; } = [];
+    public List<Lms.Modules.Training.Domain.InstructorProfile> Instructors { get; private set; } = [];
     public IReadOnlyList<SessionProvider> Providers => sessions.AvailableProviders;
     public DateTime DefaultStart => DateTime.UtcNow.Date.AddDays(1).AddHours(2);
     [BindProperty] public SessionInput Input { get; set; } = new();
@@ -30,7 +31,7 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
             Input = new SessionInput
             {
                 Title = s.Title, Description = s.Description, CourseId = s.CourseId, Provider = s.Provider, StartAtUtc = s.StartAt, DurationMinutes = s.DurationMinutes,
-                JoinUrl = s.JoinUrl, Location = s.Location, InstructorId = s.InstructorId, Capacity = s.Capacity, SelfRegistration = s.SelfRegistration, RequireApproval = s.RequireApproval,
+                JoinUrl = s.JoinUrl, Location = s.Location, InstructorId = s.InstructorId, InstructorProfileId = s.InstructorProfileId, Capacity = s.Capacity, SelfRegistration = s.SelfRegistration, RequireApproval = s.RequireApproval,
             };
     }
 
@@ -82,6 +83,7 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
     {
         Courses = await courses.LookupAsync(false, Ct);
         Users = await users.LookupAsync(Ct);
+        Instructors = await instructorSvc.LookupAsync(Ct);
         if (id is { } sid)
         {
             Session = await sessions.GetAsync(sid, Ct);

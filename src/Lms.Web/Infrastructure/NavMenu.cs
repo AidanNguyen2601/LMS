@@ -36,6 +36,7 @@ public static class NavMenu
             new("Chứng chỉ đã cấp", "/Admin/Certificates", "patch-check", Permissions.TrainingManage),
             new("Đánh giá sau đào tạo", "/Admin/Evaluations/Index", "clipboard2-pulse", Permissions.TrainingManage),
             new("Lớp học trực tuyến", "/Admin/Sessions/Index", "calendar-event", Permissions.SessionsManage),
+            new("Giảng viên", "/Admin/Instructors", "person-video3", Permissions.SessionsManage),
             new("Huy hiệu", "/Admin/Badges", "award", Permissions.GamificationManage),
         ]),
         new("Báo cáo",

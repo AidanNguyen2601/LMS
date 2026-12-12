@@ -55,6 +55,7 @@ internal sealed class SessionConfig : IEntityTypeConfiguration<VirtualSession>
         b.Property(x => x.ExternalId).HasMaxLength(200);
         b.Property(x => x.Location).HasMaxLength(300);
         b.Property(x => x.CheckInSecret).HasMaxLength(64);
+        b.HasIndex(x => new { x.TenantId, x.InstructorProfileId, x.StartAt });
         b.HasIndex(x => new { x.TenantId, x.StartAt });
         b.HasMany(x => x.Attendees).WithOne().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
     }
@@ -208,5 +209,21 @@ internal sealed class TrainingRequestConfig : IEntityTypeConfiguration<TrainingR
         b.Property(x => x.EstimatedCost).HasPrecision(18, 2);
         b.HasIndex(x => new { x.TenantId, x.UserId, x.CreatedAt });
         b.HasIndex(x => new { x.TenantId, x.Status, x.ManagerId });
+    }
+}
+
+internal sealed class InstructorProfileConfig : IEntityTypeConfiguration<InstructorProfile>
+{
+    public void Configure(EntityTypeBuilder<InstructorProfile> b)
+    {
+        b.ToTable("instructors", Schema.Name);
+        b.Property(x => x.FullName).HasMaxLength(200);
+        b.Property(x => x.Email).HasMaxLength(200);
+        b.Property(x => x.Phone).HasMaxLength(50);
+        b.Property(x => x.Organization).HasMaxLength(200);
+        b.Property(x => x.Expertise).HasMaxLength(500);
+        b.Property(x => x.Bio).HasMaxLength(2000);
+        b.Property(x => x.HourlyRate).HasPrecision(18, 2);
+        b.HasIndex(x => new { x.TenantId, x.UserId });
     }
 }

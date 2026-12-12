@@ -1,0 +1,72 @@
+@page
+@model InstructorsModel
+@inject TenantTime Time
+@using Lms.Modules.Training.Domain
+@{ ViewData["Title"] = "Giảng viên"; }
+<div class="lms-page-header"><div><h1>Giảng viên & đối tác đào tạo</h1><p class="text-muted mb-0">Hồ sơ, đơn giá giờ giảng, giờ dạy, đánh giá; chi phí giảng ghi thẳng vào kế hoạch ngân sách</p></div>
+    <a class="btn btn-primary" asp-page="Instructors">Thêm giảng viên</a></div>
+<div class="row g-4">
+    <div class="col-xl-5">
+        <div class="card mb-4"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Giảng viên</th><th class="text-end">Buổi</th><th class="text-end">Giờ</th><th class="text-end">Chi phí</th><th>Điểm</th></tr></thead>
+            <tbody>
+            @if (Model.Rows.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">Chưa có giảng viên.</td></tr> }
+            @foreach (var r in Model.Rows)
+            {
+                <tr class="@(r.Profile.Id == Model.Id ? "table-active" : "")">
+                    <td><a asp-page="Instructors" asp-route-id="@r.Profile.Id" class="fw-medium text-decoration-none">@r.Profile.FullName</a>
+                        <div class="small text-muted">@(r.Profile.Kind == InstructorKind.Internal ? "Nội bộ" : "Bên ngoài" + (r.Profile.Organization is { Length: > 0 } o ? " · " + o : ""))@(r.Profile.IsActive ? "" : " · ngừng")</div></td>
+                    <td class="text-end">@r.Sessions</td><td class="text-end">@r.Hours</td><td class="text-end text-nowrap">@r.Cost.ToString("N0")</td>
+                    <td>@(r.AvgRating is { } a ? a + "/5" : "—")</td>
+                </tr>
+            }
+            </tbody>
+        </table></div></div>
+        <div class="card"><div class="card-body">
+            <h2 class="h6 text-uppercase text-muted mb-3">@(Model.Id is null ? "Thêm giảng viên" : "Sửa hồ sơ")</h2>
+            <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="row g-2">
+                <div asp-validation-summary="All" class="text-danger small col-12"></div>
+                <div class="col-md-5"><label class="form-label small">Loại</label><select class="form-select" name="Input.Kind">
+                    <option value="Internal" selected="@(Model.Input.Kind == InstructorKind.Internal)">Nội bộ</option><option value="External" selected="@(Model.Input.Kind == InstructorKind.External)">Bên ngoài / đối tác</option></select></div>
+                <div class="col-md-7"><label class="form-label small">Tài khoản (nội bộ)</label><select class="form-select" name="Input.UserId"><option value="">—</option>
+                    @foreach (var u in Model.Users) { <option value="@u.Id" selected="@(u.Id == Model.Input.UserId)">@u.Name</option> }</select></div>
+                <div class="col-12"><label class="form-label small">Họ tên *</label><input class="form-control" asp-for="Input.FullName" maxlength="200" required /></div>
+                <div class="col-md-6"><label class="form-label small">Email</label><input class="form-control" asp-for="Input.Email" /></div>
+                <div class="col-md-6"><label class="form-label small">Điện thoại</label><input class="form-control" asp-for="Input.Phone" /></div>
+                <div class="col-md-6"><label class="form-label small">Đơn vị / đối tác</label><input class="form-control" asp-for="Input.Organization" /></div>
+                <div class="col-md-6"><label class="form-label small">Đơn giá giờ giảng (đ)</label><input class="form-control" type="number" min="0" step="1000" asp-for="Input.HourlyRate" /></div>
+                <div class="col-12"><label class="form-label small">Chuyên môn</label><input class="form-control" asp-for="Input.Expertise" maxlength="500" /></div>
+                <div class="col-12"><label class="form-label small">Giới thiệu</label><textarea class="form-control" rows="2" asp-for="Input.Bio"></textarea></div>
+                <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" asp-for="Input.IsActive" /><label class="form-check-label" asp-for="Input.IsActive">Đang hoạt động</label></div></div>
+                <div class="col-12"><button class="btn btn-primary">Lưu</button></div>
+            </form>
+        </div></div>
+    </div>
+    <div class="col-xl-7">
+    @if (Model.Detail is { } d)
+    {
+        <div class="card mb-3"><div class="card-header">Lịch sắp tới (@d.Upcoming.Count)</div>
+            <ul class="list-group list-group-flush">
+            @if (d.Upcoming.Count == 0) { <li class="list-group-item text-muted">Chưa có lớp sắp tới.</li> }
+            @foreach (var s in d.Upcoming) { <li class="list-group-item small"><a asp-page="/Admin/Sessions/Edit" asp-route-id="@s.Id">@s.Title</a> · @Time.Format(s.StartAt) · @Labels.Minutes(s.DurationMinutes)</li> }
+            </ul></div>
+        <div class="card"><div class="card-header">Đã dạy (@d.Past.Count)</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Lớp</th><th class="text-end">Giờ</th><th class="text-end">Chi phí</th><th>Đánh giá</th><th>Ghi vào kế hoạch</th></tr></thead><tbody>
+            @foreach (var r in d.Past)
+            {
+                <tr><td class="small"><a asp-page="/Admin/Sessions/Edit" asp-route-id="@r.Session.Id">@r.Session.Title</a><div class="text-muted">@Time.Format(r.Session.StartAt)</div></td>
+                    <td class="text-end">@r.Hours</td><td class="text-end text-nowrap">@r.Cost.ToString("N0")</td>
+                    <td class="small">@(r.AvgRating is { } a ? a + "/5 (" + r.Ratings + ")" : "—")</td>
+                    <td>@if (r.CostRecorded) { @Labels.Badge("Đã ghi", "success") }
+                        else if (r.Cost > 0 && Model.OpenPlans.Count > 0)
+                        {
+                            <form method="post" asp-page-handler="RecordCost" asp-route-id="@d.Profile.Id" asp-route-sessionId="@r.Session.Id" class="d-flex gap-1">
+                                <select class="form-select form-select-sm" name="planId">@foreach (var p in Model.OpenPlans) { <option value="@p.Id">@p.Year · @p.Title</option> }</select>
+                                <button class="btn btn-sm btn-outline-primary text-nowrap">Ghi</button></form>
+                        }</td></tr>
+            }
+            </tbody></table></div></div>
+    }
+    else { <div class="alert alert-light border">Chọn một giảng viên để xem lịch bận, giờ dạy và chi phí.</div> }
+    </div>
+</div>

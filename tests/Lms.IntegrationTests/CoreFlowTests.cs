@@ -1571,3 +1571,63 @@ public class ClassroomSessionTests(LmsFixture f)
         finally { cRow.ManagerId = oldMgr; await db.SaveChangesAsync(); if (session is not null) await svc.CancelAsync(session.Id); }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class InstructorTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Profile_Conflict_Rating_AndCostRecordedOnce()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var gv = await f.DemoUserAsync("giangvien@demo.vn");
+        await using var s = f.Scope();
+        var ins = s.ServiceProvider.GetRequiredService<InstructorService>();
+        var sessions = s.ServiceProvider.GetRequiredService<SessionService>();
+        var plans = s.ServiceProvider.GetRequiredService<TrainingPlanService>();
+        await Assert.ThrowsAsync<ValidationException>(() => ins.SaveAsync(null, new InstructorInput { FullName = "Nội bộ thiếu tài khoản", Kind = InstructorKind.Internal }));
+        var ext = await ins.SaveAsync(null, new InstructorInput { Kind = InstructorKind.External, FullName = "Thầy Ngoài", Organization = "Công ty ABC", HourlyRate = 1_000_000 });
+        var internalProf = await ins.SaveAsync(null, new InstructorInput { Kind = InstructorKind.Internal, UserId = gv.Id, FullName = "GV nội bộ", HourlyRate = 200_000 });
+        await Assert.ThrowsAsync<ValidationException>(() => ins.SaveAsync(null, new InstructorInput { Kind = InstructorKind.Internal, UserId = gv.Id, FullName = "Trùng tài khoản" }));
+        var nowTicks = DateTime.UtcNow.Ticks; var baseTime = new DateTime(nowTicks - nowTicks % TimeSpan.TicksPerMinute, DateTimeKind.Utc);   // làm tròn phút như dữ liệu nhập thật
+        var created = new List<Guid>();
+        try
+        {
+            var past = await sessions.SaveAsync(null, new SessionInput { Title = "Buổi đã dạy", StartAtUtc = baseTime.AddMinutes(-2 * 1440), DurationMinutes = 90, InstructorProfileId = ext.Id });
+            created.Add(past.Id);
+            var future = await sessions.SaveAsync(null, new SessionInput { Title = "Buổi sắp tới", StartAtUtc = baseTime.AddMinutes(5 * 1440), DurationMinutes = 60, InstructorProfileId = ext.Id });
+            created.Add(future.Id);
+            // Trùng giờ với buổi sắp tới → từ chối; liền kề thì được
+            await Assert.ThrowsAsync<ValidationException>(() => sessions.SaveAsync(null, new SessionInput { Title = "Trùng", StartAtUtc = future.StartAt.AddMinutes(30), DurationMinutes = 60, InstructorProfileId = ext.Id }));
+            var adjacent = await sessions.SaveAsync(null, new SessionInput { Title = "Liền kề", StartAtUtc = future.StartAt.AddMinutes(60), DurationMinutes = 60, InstructorProfileId = ext.Id });
+            created.Add(adjacent.Id);
+            // Sửa chính buổi đó không tự coi là trùng
+            await sessions.SaveAsync(future.Id, new SessionInput { Title = "Buổi sắp tới", StartAtUtc = future.StartAt, DurationMinutes = 60, InstructorProfileId = ext.Id });
+            // Hồ sơ nội bộ gắn tài khoản → InstructorId tự điền
+            var withProfile = await sessions.SaveAsync(null, new SessionInput { Title = "Của GV nội bộ", StartAtUtc = baseTime.AddMinutes(9 * 1440), InstructorProfileId = internalProf.Id });
+            created.Add(withProfile.Id);
+            Assert.Equal(gv.Id, withProfile.InstructorId);
+
+            // Đánh giá giảng viên từ người tham dự
+            await sessions.AddAttendeesAsync(past.Id, [an.Id]);
+            await sessions.MarkAttendanceAsync(past.Id, [an.Id]);
+            await sessions.RateAsync(an.Id, past.Id, 5, 4, null);
+            var detail = await ins.DetailAsync(ext.Id);
+            var row = Assert.Single(detail.Past);
+            Assert.Equal(1.5, row.Hours); Assert.Equal(1_500_000, row.Cost); Assert.Equal(4, row.AvgRating);
+            Assert.Equal(2, detail.Upcoming.Count);
+            var listed = (await ins.ListAsync()).Single(r => r.Profile.Id == ext.Id);
+            Assert.Equal(1, listed.Sessions); Assert.Equal(1_500_000, listed.Cost);
+
+            // Ghi chi phí vào kế hoạch: chỉ một lần, chỉ buổi đã diễn ra
+            var plan = await plans.SavePlanAsync(null, new PlanInput { Year = 2031, Title = "KH giảng viên", BudgetAmount = 10_000_000 });
+            await plans.SaveItemAsync(plan.Id, null, new PlanItemInput { Title = "Hạng mục", PlannedMonth = 1, TargetLearners = 1, EstimatedCost = 1 });
+            await plans.SubmitAsync(plan.Id); await plans.ApproveAsync(plan.Id, null);
+            await Assert.ThrowsAsync<ValidationException>(() => ins.RecordCostAsync(future.Id, plan.Id));
+            await ins.RecordCostAsync(past.Id, plan.Id);
+            await Assert.ThrowsAsync<ValidationException>(() => ins.RecordCostAsync(past.Id, plan.Id));
+            var d = await plans.DetailAsync(plan.Id);
+            Assert.Contains(d.Expenses, e => e.Amount == 1_500_000 && e.Category == ExpenseCategory.Instructor);
+        }
+        finally { foreach (var id in created) await sessions.CancelAsync(id); }
+    }
+}

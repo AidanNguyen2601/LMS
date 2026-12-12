@@ -2727,6 +2727,73 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.ToTable("evaluation_requests", "training");
                 });
 
+            modelBuilder.Entity("Lms.Modules.Training.Domain.InstructorProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Expertise")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Organization")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "UserId");
+
+                    b.ToTable("instructors", "training");
+                });
+
             modelBuilder.Entity("Lms.Modules.Training.Domain.ReminderLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3346,7 +3413,13 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<Guid?>("InstructorExpenseId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("InstructorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("InstructorProfileId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("JoinUrl")
@@ -3391,6 +3464,8 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId");
 
                     b.HasIndex("TenantId", "StartAt");
+
+                    b.HasIndex("TenantId", "InstructorProfileId", "StartAt");
 
                     b.ToTable("virtual_sessions", "training");
                 });

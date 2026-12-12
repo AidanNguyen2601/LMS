@@ -34,6 +34,7 @@ public sealed class SessionInput
     public string? JoinUrl { get; set; }
     public string? Location { get; set; }
     public Guid? InstructorId { get; set; }
+    public Guid? InstructorProfileId { get; set; }
     public int? Capacity { get; set; }
     public bool SelfRegistration { get; set; }
     public bool RequireApproval { get; set; }
@@ -53,7 +54,7 @@ public sealed record AttendanceImportResult(int Present, int NewlyMarked, int Be
     IReadOnlyList<AttendanceMatch> Matches, IReadOnlyList<ParticipantRecord> Unmatched);
 
 public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirtualMeetingProvider> providers, UserDirectory directory,
-    IEventBus events, INotificationService notifications, ILogger<SessionService> logger)
+    IEventBus events, INotificationService notifications, InstructorService instructors, ILogger<SessionService> logger)
 {
     public IReadOnlyList<SessionProvider> AvailableProviders =>
         [SessionProvider.Manual, .. providers.Where(p => p.IsConfigured && p.Provider != SessionProvider.Manual).Select(p => p.Provider)];
@@ -81,9 +82,18 @@ public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirt
                 nameof(input.JoinUrl), "Link tham gia không hợp lệ.")
             .ThrowIfInvalid();
         var s = id is { } e ? await GetAsync(e, ct) : new VirtualSession();
+        var instructorUserId = input.InstructorId;
+        if (input.InstructorProfileId is { } ipid)
+        {
+            var prof = await instructors.GetAsync(ipid, ct);
+            if (!prof.IsActive && s.InstructorProfileId != ipid) throw new ValidationException("Giảng viên này đã ngừng hoạt động.");
+            if (await instructors.FindConflictAsync(ipid, input.StartAtUtc, input.DurationMinutes, id, ct) is { } clash)
+                throw new ValidationException($"Giảng viên {prof.FullName} đã có lớp \"{clash.Title}\" trùng giờ.");
+            instructorUserId = prof.UserId ?? input.InstructorId;
+        }
         var timeChanged = s.StartAt != input.StartAtUtc || s.DurationMinutes != input.DurationMinutes;
         s.Title = input.Title.Trim(); s.Description = input.Description; s.CourseId = input.CourseId; s.StartAt = input.StartAtUtc;
-        s.DurationMinutes = input.DurationMinutes; s.Location = input.Location; s.InstructorId = input.InstructorId; s.Capacity = input.Capacity; s.SelfRegistration = input.SelfRegistration; s.RequireApproval = input.RequireApproval;
+        s.DurationMinutes = input.DurationMinutes; s.Location = input.Location; s.InstructorId = instructorUserId; s.InstructorProfileId = input.InstructorProfileId; s.Capacity = input.Capacity; s.SelfRegistration = input.SelfRegistration; s.RequireApproval = input.RequireApproval;
         if (string.IsNullOrEmpty(s.CheckInSecret)) s.CheckInSecret = SessionRules.NewSecret();
         if (input.Provider == SessionProvider.Manual) { s.Provider = SessionProvider.Manual; s.JoinUrl = input.JoinUrl?.Trim(); }
         else if (s.Provider != input.Provider || s.ExternalId is null || timeChanged)

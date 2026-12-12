@@ -90,6 +90,10 @@ public sealed class VirtualSession : TenantEntity
     public string? ExternalId { get; set; }
     public string? Location { get; set; }
     public Guid? InstructorId { get; set; }
+    /// <summary>Hồ sơ giảng viên (để tính giờ giảng, chi phí, đánh giá, trùng lịch).</summary>
+    public Guid? InstructorProfileId { get; set; }
+    /// <summary>Khoản chi phí giảng viên đã ghi vào kế hoạch ngân sách (chống ghi hai lần).</summary>
+    public Guid? InstructorExpenseId { get; set; }
     public int? Capacity { get; set; }
     /// <summary>Cho học viên tự đăng ký (lớp xuất hiện ở "Lớp mở đăng ký").</summary>
     public bool SelfRegistration { get; set; }
@@ -297,4 +301,25 @@ public sealed class TrainingRequest : TenantEntity
     /// <summary>Kế hoạch ngân sách và chi phí đã ghi khi duyệt.</summary>
     public Guid? PlanId { get; set; }
     public Guid? ExpenseId { get; set; }
+}
+
+// ---------- Giảng viên và đối tác đào tạo ----------
+
+public enum InstructorKind { Internal = 1, External = 2 }
+
+/// <summary>Hồ sơ giảng viên: nội bộ (gắn tài khoản) hoặc thuê ngoài/đối tác; kèm chuyên môn và đơn giá giờ giảng để tính chi phí.</summary>
+public sealed class InstructorProfile : TenantEntity
+{
+    public InstructorKind Kind { get; set; } = InstructorKind.Internal;
+    /// <summary>Tài khoản hệ thống (giảng viên nội bộ).</summary>
+    public Guid? UserId { get; set; }
+    public string FullName { get; set; } = "";
+    public string? Email { get; set; }
+    public string? Phone { get; set; }
+    /// <summary>Đơn vị/đối tác của giảng viên ngoài.</summary>
+    public string? Organization { get; set; }
+    public string? Expertise { get; set; }
+    public decimal HourlyRate { get; set; }
+    public string? Bio { get; set; }
+    public bool IsActive { get; set; } = true;
 }
