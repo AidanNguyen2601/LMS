@@ -1,0 +1,19 @@
+@page
+@model TemplatesModel
+@{ ViewData["Title"] = "Thư viện khoá mẫu"; }
+<div class="lms-page-header"><h1>Thư viện khoá mẫu</h1><a class="btn btn-outline-secondary" asp-page="Index"><i class="bi bi-arrow-left me-1"></i>Danh sách khoá học</a></div>
+<p class="text-muted small">Khoá mẫu không hiện trong danh mục của học viên. Để đặt một khoá làm mẫu: mở khoá học → menu <i class="bi bi-three-dots"></i> → <em>Đặt làm khoá mẫu</em> (khoá chưa có học viên).</p>
+@if (Model.Items.Count == 0) { <div class="text-muted">Chưa có khoá mẫu nào.</div> }
+<div class="row g-3">
+@foreach (var t in Model.Items)
+{
+    <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+        <div class="fw-semibold">@t.Title</div><div class="small text-muted">@t.Code@(t.Category is null ? "" : " · " + t.Category) · @t.SectionCount chương · @t.LessonCount bài · @t.EstimatedMinutes phút</div>
+        @if (!string.IsNullOrWhiteSpace(t.Summary)) { <p class="small mt-2">@t.Summary</p> }
+        <form method="post" asp-page-handler="Create" asp-route-id="@t.Id" class="mt-2">
+            <input name="code" class="form-control form-control-sm mb-1" maxlength="50" required placeholder="Mã khoá học mới" />
+            <input name="title" class="form-control form-control-sm mb-2" maxlength="300" required placeholder="Tên khoá học mới" value="@t.Title" />
+            <button class="btn btn-sm btn-primary">Tạo khoá từ mẫu này</button></form>
+    </div></div></div>
+}
+</div>

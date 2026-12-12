@@ -16,7 +16,7 @@ public sealed class EnrollmentService(DbContext db, IClock clock, UserDirectory 
     {
         var course = await db.Set<Course>().FirstOrDefaultAsync(c => c.Id == courseId, ct) ?? throw new NotFoundException("khoá học");
         if (course.Status != CourseStatus.Published) throw new ValidationException("Khoá học chưa mở.");
-        if (course.Visibility != CourseVisibility.Catalog || !course.SelfEnrollAllowed) throw new ForbiddenException("Khoá học không cho phép tự đăng ký.");
+        if (course.Visibility != CourseVisibility.Catalog || !course.SelfEnrollAllowed || course.IsTemplate) throw new ForbiddenException("Khoá học không cho phép tự đăng ký.");
         // Khoá có đợt khai giảng: chỉ đăng ký được qua đợt đang mở (người đã ghi danh thì giữ nguyên)
         var intakes = await db.Set<CourseIntake>().AsNoTracking().Where(i => i.CourseId == courseId).ToListAsync(ct);
         CourseIntake? intake = null;

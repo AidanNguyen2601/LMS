@@ -62,3 +62,4 @@ public sealed class LessonInput
 
 public sealed record CourseListItem(Guid Id, string Code, string Title, string? Category, CourseStatus Status, int LessonCount, int EnrollmentCount,
     int CompletedCount, DateTime? UpdatedAt);
+public sealed record TemplateItem(Guid Id, string Code, string Title, string? Summary, string? Category, int SectionCount, int LessonCount, int EstimatedMinutes);

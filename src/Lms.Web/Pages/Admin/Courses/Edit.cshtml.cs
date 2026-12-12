@@ -49,6 +49,9 @@ public sealed class EditModel(CourseAdminService courses) : LmsPageModel
         return RedirectToPage(new { id = copy.Id });
     }
 
+    public Task<IActionResult> OnPostTemplateAsync(Guid id, bool on) =>
+        RunAndRedirectAsync(() => courses.SetTemplateAsync(id, on, Ct), on ? "Đã đặt làm khoá mẫu (ẩn khỏi danh mục học viên)." : "Đã bỏ đặt làm khoá mẫu.", () => RedirectToPage(new { id }));
+
     public Task<IActionResult> OnPostDeleteAsync(Guid id) =>
         RunAndRedirectAsync(() => courses.DeleteAsync(id, Ct), "Đã xoá khoá học.", () => RedirectToPage("Index"));
 

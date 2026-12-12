@@ -30,6 +30,7 @@ public static class NavMenu
         new("Quản lý đào tạo",
         [
             new("Khoá học", "/Admin/Courses/Index", "book", Permissions.CoursesManage),
+            new("Khoá mẫu", "/Admin/Courses/Templates", "collection", Permissions.CoursesManage),
             new("Danh mục", "/Admin/Categories", "tags", Permissions.CoursesManage),
             new("Lộ trình", "/Admin/Paths/Index", "diagram-3", Permissions.CoursesManage),
             new("Gói SCORM/xAPI", "/Admin/Packages", "box-seam", Permissions.CoursesManage),

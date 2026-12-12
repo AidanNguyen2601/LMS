@@ -2006,3 +2006,56 @@ public class DiscussionTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class CourseTemplateTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Template_HiddenFromCatalog_CreatesCopy_AndKeepsSharedFiles()
+    {
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var admin = s.ServiceProvider.GetRequiredService<CourseAdminService>();
+        var enroll = s.ServiceProvider.GetRequiredService<EnrollmentService>();
+        var learner = s.ServiceProvider.GetRequiredService<LearnerService>();
+        var tpl = new Course { Code = "TPL-TEST", Title = "Khoá mẫu thử nghiệm", Slug = "tpl-test", Status = CourseStatus.Published };
+        db.Add(tpl); await db.SaveChangesAsync();
+        var sec = new CourseSection { CourseId = tpl.Id, Title = "Chương mẫu", SortOrder = 1 };
+        db.Add(sec); await db.SaveChangesAsync();
+        db.Add(new Lesson { CourseId = tpl.Id, SectionId = sec.Id, Title = "Bài mẫu", Type = LessonType.Text, SortOrder = 1 });
+        await db.SaveChangesAsync();
+        Guid? copyId = null;
+        try
+        {
+            Assert.Contains((await learner.BrowseAsync(cuong.Id, "Khoá mẫu thử nghiệm", null, 1)).Items, x => x.Id == tpl.Id);   // chưa phải mẫu: hiện trong danh mục
+            await admin.SetTemplateAsync(tpl.Id, true);
+            Assert.DoesNotContain((await learner.BrowseAsync(cuong.Id, "Khoá mẫu thử nghiệm", null, 1)).Items, x => x.Id == tpl.Id);
+            await Assert.ThrowsAsync<ForbiddenException>(() => enroll.EnrollSelfAsync(cuong.Id, tpl.Id));
+            Assert.Contains(await admin.TemplatesAsync(), x => x.Id == tpl.Id && x.LessonCount == 1);
+            await Assert.ThrowsAsync<ValidationException>(() => admin.CreateFromTemplateAsync(tpl.Id, "TPL-TEST", "Trùng mã"));
+            var copy = await admin.CreateFromTemplateAsync(tpl.Id, "kh-moi-01", "Khoá tạo từ mẫu");
+            copyId = copy.Id;
+            Assert.Equal("KH-MOI-01", copy.Code);
+            Assert.False(copy.IsTemplate);
+            Assert.Equal(CourseStatus.Draft, copy.Status);
+            var loaded = await admin.GetAsync(copy.Id);
+            Assert.Single(loaded.Sections); Assert.Single(loaded.Lessons);
+            await enroll.EnrollManyAsync(tpl.Id, [cuong.Id], EnrollmentSource.Admin, null);
+            await Assert.ThrowsAsync<ValidationException>(() => admin.SetTemplateAsync(tpl.Id, true));   // đã có học viên: không đặt làm mẫu được
+        }
+        finally
+        {
+            db.RemoveRange(await db.Set<Enrollment>().Where(e => e.CourseId == tpl.Id).ToListAsync());
+            await db.SaveChangesAsync();
+            foreach (var id in new[] { copyId, tpl.Id }.Where(i => i is not null).Select(i => i!.Value))
+            {
+                db.RemoveRange(await db.Set<Lesson>().Where(l => l.CourseId == id).ToListAsync());
+                db.RemoveRange(await db.Set<CourseSection>().Where(x => x.CourseId == id).ToListAsync());
+                await db.SaveChangesAsync();
+                db.RemoveRange(await db.Set<Course>().Where(c => c.Id == id).ToListAsync());
+                await db.SaveChangesAsync();
+            }
+        }
+    }
+}

@@ -27,7 +27,7 @@ public sealed class RecommendationService(DbContext db, IClock clock, UserDirect
         var enrolled = (await db.Set<Enrollment>().AsNoTracking().Where(e => e.UserId == userId).Select(e => e.CourseId).ToListAsync(ct)).ToHashSet();
         var completed = (await db.Set<CourseCompletion>().AsNoTracking().Where(c => c.UserId == userId).Select(c => c.CourseId).ToListAsync(ct)).ToHashSet();
         var candidates = await db.Set<Course>().AsNoTracking()
-            .Where(c => c.Status == CourseStatus.Published && c.Visibility == CourseVisibility.Catalog && c.SelfEnrollAllowed).ToListAsync(ct);
+            .Where(c => c.Status == CourseStatus.Published && c.Visibility == CourseVisibility.Catalog && c.SelfEnrollAllowed && !c.IsTemplate).ToListAsync(ct);
         candidates = candidates.Where(c => !enrolled.Contains(c.Id) && !completed.Contains(c.Id)).ToList();
         if (candidates.Count == 0) return [];
 

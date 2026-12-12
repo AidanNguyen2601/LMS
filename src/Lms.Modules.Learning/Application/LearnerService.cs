@@ -11,7 +11,7 @@ public sealed class LearnerService(DbContext db)
     {
         var enrolledIds = db.Set<Enrollment>().Where(e => e.UserId == userId).Select(e => e.CourseId);
         var query = db.Set<Course>().AsNoTracking()
-            .Where(c => c.Status == CourseStatus.Published && (c.Visibility == CourseVisibility.Catalog || enrolledIds.Contains(c.Id)));
+            .Where(c => c.Status == CourseStatus.Published && (enrolledIds.Contains(c.Id) || (c.Visibility == CourseVisibility.Catalog && !c.IsTemplate)));
         if (!string.IsNullOrWhiteSpace(q))
         {
             var p = $"%{q.Trim()}%";
@@ -56,7 +56,7 @@ public sealed class LearnerService(DbContext db)
         }).ToList())).ToList();
         var published = course.Status == CourseStatus.Published;
         var canView = canManage || enrollment is not null || (published && course.Visibility == CourseVisibility.Catalog);
-        var canEnroll = enrollment is null && published && course.Visibility == CourseVisibility.Catalog && course.SelfEnrollAllowed;
+        var canEnroll = enrollment is null && published && course.Visibility == CourseVisibility.Catalog && course.SelfEnrollAllowed && !course.IsTemplate;
         // Lesson.SectionId của bài không thuộc chương nào (dữ liệu lỗi) không hiển thị
         course.Lessons = ordered;
         return new CourseDetail(course, course.Category?.Name, outline, enrollment, canEnroll, canView, ordered.Count, ordered.Sum(l => l.DurationMinutes), pathLock);

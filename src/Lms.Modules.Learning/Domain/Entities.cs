@@ -30,6 +30,8 @@ public sealed class Course : TenantEntity
     public int EstimatedMinutes { get; set; }
     public CourseStatus Status { get; set; } = CourseStatus.Draft;
     public CourseVisibility Visibility { get; set; } = CourseVisibility.Catalog;
+    /// <summary>Khoá mẫu (thư viện nội dung): ẩn khỏi danh mục học viên, chỉ dùng để tạo khoá học mới bằng cách sao chép.</summary>
+    public bool IsTemplate { get; set; }
     public bool SelfEnrollAllowed { get; set; } = true;
     /// <summary>Bắt buộc học tuần tự: phải xong bài bắt buộc trước mới mở bài sau.</summary>
     public bool SequentialLessons { get; set; }

@@ -144,24 +144,33 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
             throw new ValidationException("Khoá học đã có học viên ghi danh — hãy chuyển sang Lưu trữ thay vì xoá.");
         if (await db.Set<LearningPathItem>().AnyAsync(i => i.CourseId == id, ct)) throw new ValidationException("Khoá học đang nằm trong lộ trình.");
         var course = await GetAsync(id, ct);
-        var files = course.Lessons.Where(l => l.FileKey != null).Select(l => l.FileKey!).ToList();
+        var files = course.Lessons.Where(l => l.FileKey != null).Select(l => l.FileKey!).Distinct().ToList();
         db.Remove(course);
         await db.SaveChangesAsync(ct);
-        foreach (var f in files) await storage.DeleteAsync(f, ct);
+        // Bản sao khoá học dùng chung file với khoá gốc: chỉ xoá file không còn bài giảng nào khác dùng
+        var stillUsed = await db.Set<Lesson>().Where(l => l.FileKey != null && files.Contains(l.FileKey)).Select(l => l.FileKey!).Distinct().ToListAsync(ct);
+        foreach (var f in files.Except(stillUsed)) await storage.DeleteAsync(f, ct);
     }
 
     /// <summary>Nhân bản khoá học (giữ cấu trúc chương/bài, trạng thái Nháp).</summary>
-    public async Task<Course> DuplicateAsync(Guid id, CancellationToken ct = default)
+    public async Task<Course> DuplicateAsync(Guid id, CancellationToken ct = default) => await DuplicateAsync(id, null, null, ct);
+
+    /// <summary>Nhân bản với mã/tên tuỳ chọn (dùng khi tạo khoá từ khoá mẫu). Bản sao luôn là khoá thường (không phải khoá mẫu).</summary>
+    public async Task<Course> DuplicateAsync(Guid id, string? code, string? title, CancellationToken ct = default)
     {
         var src = await GetAsync(id, ct);
+        if (code is not null || title is not null)
+            new Guard().NotEmpty(code, "Code", "Mã khoá học").MaxLength(code, 50, "Code", "Mã khoá học").NotEmpty(title, "Title", "Tên khoá học").MaxLength(title, 300, "Title", "Tên khoá học").ThrowIfInvalid();
         var copy = new Course
         {
-            Code = (src.Code + "-COPY").Length > 50 ? src.Code[..44] + "-COPY" : src.Code + "-COPY", Title = src.Title + " (bản sao)",
-            Slug = src.Slug + "-ban-sao", Summary = src.Summary, Description = src.Description, CategoryId = src.CategoryId, Level = src.Level,
+            Code = code is not null ? code.Trim().ToUpperInvariant() : (src.Code + "-COPY").Length > 50 ? src.Code[..44] + "-COPY" : src.Code + "-COPY",
+            Title = title is not null ? title.Trim() : src.Title + " (bản sao)",
+            Slug = title is not null ? TextUtil.Slugify(title) : src.Slug + "-ban-sao", Summary = src.Summary, Description = src.Description, CategoryId = src.CategoryId, Level = src.Level,
             EstimatedMinutes = src.EstimatedMinutes, Visibility = src.Visibility, SelfEnrollAllowed = src.SelfEnrollAllowed,
             SequentialLessons = src.SequentialLessons, CertificateEnabled = src.CertificateEnabled, CertificateValidityMonths = src.CertificateValidityMonths,
             Tags = src.Tags, ThumbnailKey = null, OwnerId = user.UserId,
         };
+        if (code is not null && await db.Set<Course>().AnyAsync(c => c.Code == copy.Code, ct)) throw new ValidationException("Mã khoá học đã tồn tại.");
         while (await db.Set<Course>().AnyAsync(c => c.Code == copy.Code, ct)) copy.Code = copy.Code.Length < 48 ? copy.Code + "X" : throw new ValidationException("Không tạo được mã cho bản sao.");
         foreach (var s in src.Sections)
         {
@@ -178,6 +187,27 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
         db.Add(copy);
         await db.SaveChangesAsync(ct);
         return copy;
+    }
+
+    // ---------- Thư viện khoá mẫu ----------
+    public async Task SetTemplateAsync(Guid id, bool isTemplate, CancellationToken ct = default)
+    {
+        var c = await db.Set<Course>().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("khoá học");
+        if (isTemplate && await db.Set<Enrollment>().AnyAsync(e => e.CourseId == id, ct))
+            throw new ValidationException("Khoá học đã có học viên ghi danh, không đặt làm khoá mẫu được. Hãy nhân bản khoá rồi đặt bản sao làm khoá mẫu.");
+        c.IsTemplate = isTemplate;
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<List<TemplateItem>> TemplatesAsync(CancellationToken ct = default) =>
+        await db.Set<Course>().AsNoTracking().Where(c => c.IsTemplate)
+            .OrderBy(c => c.Title).Select(c => new TemplateItem(c.Id, c.Code, c.Title, c.Summary, c.Category != null ? c.Category.Name : null, c.Sections.Count, c.Lessons.Count, c.EstimatedMinutes)).ToListAsync(ct);
+
+    /// <summary>Tạo khoá học mới (Nháp) từ khoá mẫu: sao chép chương, bài giảng và thiết lập; học viên và kết quả không được sao chép.</summary>
+    public async Task<Course> CreateFromTemplateAsync(Guid templateId, string code, string title, CancellationToken ct = default)
+    {
+        var t = await db.Set<Course>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == templateId && c.IsTemplate, ct) ?? throw new NotFoundException("khoá mẫu");
+        return await DuplicateAsync(t.Id, code, title, ct);
     }
 
     // ---------- Chương ----------
