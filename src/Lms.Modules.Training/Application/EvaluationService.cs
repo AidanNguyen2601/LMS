@@ -187,6 +187,36 @@ public sealed class EvaluationService(DbContext db, IClock clock, UserDirectory 
         return due.Count;
     }
 
+
+    /// <summary>Job nền: nhắc lại người trả lời các phiếu đã mở nhưng chưa trả lời (xem EvaluationReminderRules). Chỉ nhắc phiếu của biểu mẫu còn hiệu lực.</summary>
+    public async Task<int> RemindPendingAsync(CancellationToken ct = default)
+    {
+        var now = clock.UtcNow;
+        var candidates = await db.Set<EvaluationRequest>()
+            .Where(r => r.Status == EvaluationRequestStatus.Pending && r.AvailableAt <= now.AddDays(-EvaluationReminderRules.FirstAfterDays) && r.ReminderCount < EvaluationReminderRules.MaxReminders)
+            .OrderBy(r => r.AvailableAt).Take(500).ToListAsync(ct);
+        var due = candidates.Where(r => EvaluationReminderRules.ShouldRemind(r.AvailableAt, r.LastReminderAt, r.ReminderCount, now)).ToList();
+        if (due.Count == 0) return 0;
+        var formIds = due.Select(r => r.FormId).Distinct().ToList();
+        var activeForms = (await db.Set<EvaluationForm>().Where(f => formIds.Contains(f.Id) && f.IsActive).Select(f => f.Id).ToListAsync(ct)).ToHashSet();
+        var courseIds = due.Select(r => r.CourseId).Distinct().ToList();
+        var courses = await db.Set<Course>().Where(c => courseIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Title, ct);
+        var subjects = (await directory.GetManyAsync(due.Select(r => r.SubjectUserId).Distinct(), ct)).ToDictionary(u => u.Id, u => u.FullName);
+        var sent = 0;
+        foreach (var r in due.Where(r => activeForms.Contains(r.FormId)))
+        {
+            r.ReminderCount++;
+            r.LastReminderAt = now;
+            await db.SaveChangesAsync(ct);
+            var course = courses.GetValueOrDefault(r.CourseId);
+            var text = r.Level == EvaluationLevel.Behavior
+                ? $"Bạn chưa trả lời phiếu đánh giá mức độ {subjects.GetValueOrDefault(r.SubjectUserId, "nhân viên")} áp dụng kiến thức khoá \"{course}\" vào công việc."
+                : $"Bạn chưa trả lời phiếu đánh giá khoá \"{course}\". Góp ý của bạn giúp cải thiện chất lượng đào tạo.";
+            await notifications.NotifyAsync(r.RespondentId, "Nhắc: phiếu đánh giá chưa trả lời", text, $"/Learn/Evaluate?id={r.Id}", true, ct);
+            sent++;
+        }
+        return sent;
+    }
     // ---------- Trả lời phiếu ----------
     public async Task<List<PendingEvaluation>> PendingForAsync(Guid userId, CancellationToken ct = default)
     {

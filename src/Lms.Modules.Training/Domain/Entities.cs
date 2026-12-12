@@ -216,6 +216,9 @@ public sealed class EvaluationRequest : TenantEntity
     public Guid RespondentId { get; set; }
     public DateTime AvailableAt { get; set; }
     public bool Notified { get; set; }
+    /// <summary>Số lần đã nhắc lại phiếu chưa trả lời và thời điểm nhắc gần nhất (xem EvaluationReminderRules).</summary>
+    public int ReminderCount { get; set; }
+    public DateTime? LastReminderAt { get; set; }
     public EvaluationRequestStatus Status { get; set; }
     public DateTime? SubmittedAt { get; set; }
     public List<EvaluationAnswer> Answers { get; set; } = [];

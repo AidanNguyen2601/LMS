@@ -462,6 +462,21 @@ public class EvaluationTests(LmsFixture f)
             await db.SaveChangesAsync();
             Assert.True(await s.ServiceProvider.GetRequiredService<EvaluationService>().NotifyDueAsync() >= 1);
             Assert.Contains(await s.ServiceProvider.GetRequiredService<EvaluationService>().PendingForAsync(learner.ManagerId!.Value), p => p.RequestId == req.Id && p.SubjectName != null);
+            // Nhắc lại phiếu chưa trả lời: sau 3 ngày nhắc lần 1, 3 ngày sau nhắc lần 2, rồi dừng
+            var evs = s.ServiceProvider.GetRequiredService<EvaluationService>();
+            await evs.RemindPendingAsync(); await db.Entry(req).ReloadAsync();
+            Assert.Equal(0, req.ReminderCount);   // mới mở, chưa tới 3 ngày
+            req.AvailableAt = DateTime.UtcNow.AddDays(-4); await db.SaveChangesAsync();
+            await evs.RemindPendingAsync(); await db.Entry(req).ReloadAsync();
+            Assert.Equal(1, req.ReminderCount);
+            await evs.RemindPendingAsync(); await db.Entry(req).ReloadAsync();
+            Assert.Equal(1, req.ReminderCount);   // vừa nhắc, chưa tới lượt kế
+            req.LastReminderAt = DateTime.UtcNow.AddDays(-4); await db.SaveChangesAsync();
+            await evs.RemindPendingAsync(); await db.Entry(req).ReloadAsync();
+            Assert.Equal(2, req.ReminderCount);
+            req.LastReminderAt = DateTime.UtcNow.AddDays(-4); await db.SaveChangesAsync();
+            await evs.RemindPendingAsync(); await db.Entry(req).ReloadAsync();
+            Assert.Equal(2, req.ReminderCount);   // tối đa 2 lần
         }
 
         await using (var s = f.Scope())

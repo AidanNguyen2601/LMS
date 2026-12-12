@@ -368,3 +368,23 @@ public class AttendanceCalculatorTests
         Assert.False(AttendanceCalculator.ShouldAutoImport(t0, 60, t0.AddHours(2), null, t0.AddHours(3)));
     }
 }
+
+public class EvaluationReminderRulesTests
+{
+    private static readonly DateTime T0 = new(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void FirstReminder_After3Days()
+    {
+        Assert.False(EvaluationReminderRules.ShouldRemind(T0, null, 0, T0.AddDays(2.9)));
+        Assert.True(EvaluationReminderRules.ShouldRemind(T0, null, 0, T0.AddDays(3)));
+    }
+
+    [Fact]
+    public void Repeat_Every3Days_MaxTwo()
+    {
+        Assert.False(EvaluationReminderRules.ShouldRemind(T0, T0.AddDays(3), 1, T0.AddDays(5)));
+        Assert.True(EvaluationReminderRules.ShouldRemind(T0, T0.AddDays(3), 1, T0.AddDays(6)));
+        Assert.False(EvaluationReminderRules.ShouldRemind(T0, T0.AddDays(6), 2, T0.AddDays(30)));
+    }
+}

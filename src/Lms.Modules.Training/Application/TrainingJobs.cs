@@ -26,7 +26,7 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
         var renewed = await RenewRecurringAsync(ct);
         var reminders = await SendRemindersAsync(ct);
         var sessions = await SessionRemindersAsync(ct);
-        var evaluationNotices = await evaluations.NotifyDueAsync(ct);
+        var evaluationNotices = await evaluations.NotifyDueAsync(ct) + await evaluations.RemindPendingAsync(ct);
         var imports = await AutoImportAttendanceAsync(ct);
         return new JobRunSummary(synced, renewed, reminders, sessions, evaluationNotices, imports);
     }

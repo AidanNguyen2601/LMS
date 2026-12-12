@@ -2509,11 +2509,17 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FormId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("LastReminderAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Level")
                         .HasColumnType("integer");
 
                     b.Property<bool>("Notified")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("ReminderCount")
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("RespondentId")
                         .HasColumnType("uuid");
