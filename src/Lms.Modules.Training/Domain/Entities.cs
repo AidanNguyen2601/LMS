@@ -246,6 +246,8 @@ public sealed class ResultMetric : TenantEntity
     public decimal? Actual { get; set; }
     public DateOnly? MeasuredOn { get; set; }
     public string? Note { get; set; }
+    /// <summary>Giá trị quy đổi (đồng) của mỗi đơn vị cải thiện theo hướng mục tiêu, trong kỳ đo — dùng tính lợi ích/ROI (cấp 5). Null = chưa quy đổi.</summary>
+    public decimal? ValuePerUnit { get; set; }
 }
 
 /// <summary>Phân bổ một phần ngân sách kế hoạch cho một phòng ban (con của phạm vi kế hoạch). Khoá theo trạng thái kế hoạch như ngân sách.</summary>

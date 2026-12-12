@@ -51,8 +51,10 @@ public sealed class CourseModel(EvaluationService evaluations, KnowledgeStatsSer
             ["Học viên đã thi cuối khoá", K.Learners], ["Điểm TB cuối khoá (%)", K.PostAverage], ["Tỷ lệ đạt (%)", K.PassRate],
             ["Học viên làm kiểm tra đầu vào", K.PreLearners], ["Điểm TB đầu vào (%)", K.PreAverage], ["Số học viên có cả 2 điểm", K.Paired], ["Mức tiến bộ TB (điểm %)", K.PairedImprovement],
         ]);
-        book.AddSheet("Cấp 4 - Kết quả", ["Chỉ số", "Đơn vị", "Ban đầu", "Mục tiêu", "Thực tế", "Ngày đo", "% đạt mục tiêu", "Ghi chú"],
-            R.Metrics.Select(m => new object?[] { m.Metric.Name, m.Metric.Unit, m.Metric.Baseline, m.Metric.Target, m.Metric.Actual, m.Metric.MeasuredOn, m.Achievement, m.Metric.Note }));
+        book.AddSheet("Cấp 4 - Kết quả", ["Chỉ số", "Đơn vị", "Ban đầu", "Mục tiêu", "Thực tế", "Ngày đo", "% đạt mục tiêu", "Ghi chú", "Giá trị quy đổi/đơn vị", "Lợi ích quy đổi"],
+            R.Metrics.Select(m => new object?[] { m.Metric.Name, m.Metric.Unit, m.Metric.Baseline, m.Metric.Target, m.Metric.Actual, m.Metric.MeasuredOn, m.Achievement, m.Metric.Note, m.Metric.ValuePerUnit, m.Benefit }));
+        if (R.Roi is { } roi)
+            book.AddSheet("Cấp 5 - ROI", ["Chỉ tiêu", "Giá trị"], [["Lợi ích quy đổi", roi.Benefit], ["Chi phí đào tạo thực tế", roi.Cost], ["Lợi ích ròng", roi.NetBenefit], ["ROI %", roi.RoiPercent], ["BCR", roi.BenefitCostRatio]]);
         return File(book.ToBytes(), ReportExports.XlsxMime, exports.FileName("danh-gia-sau-dao-tao", "xlsx"));
     }
 

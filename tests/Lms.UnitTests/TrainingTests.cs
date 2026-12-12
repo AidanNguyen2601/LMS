@@ -479,3 +479,32 @@ public class AllocationCalculatorTests
         Assert.False(s.Rows.Single(r => r.DepartmentId == B).Over);
     }
 }
+
+public class RoiCalculatorTests
+{
+    [Fact]
+    public void Benefit_FollowsTargetDirection()
+    {
+        // Chỉ số cần giảm: sự cố 10 → 4 (mục tiêu 2), mỗi sự cố tránh được = 5 triệu → 30 triệu
+        Assert.Equal(30_000_000m, RoiCalculator.MetricBenefit(new(10, 2, 4, 5_000_000)));
+        // Chỉ số cần tăng: doanh thu 100 → 130 (mục tiêu 150), 1 triệu mỗi đơn vị → 30 triệu
+        Assert.Equal(30_000_000m, RoiCalculator.MetricBenefit(new(100, 150, 130, 1_000_000)));
+        // Xấu đi → lợi ích âm
+        Assert.Equal(-5_000_000m, RoiCalculator.MetricBenefit(new(10, 2, 11, 5_000_000)));
+        Assert.Null(RoiCalculator.MetricBenefit(new(10, 2, null, 5_000_000)));
+        Assert.Null(RoiCalculator.MetricBenefit(new(10, 2, 4, null)));
+        Assert.Null(RoiCalculator.MetricBenefit(new(10, 10, 4, 1)));
+    }
+
+    [Fact]
+    public void Compute_RoiAndBcr_AndMissingCounts()
+    {
+        var r = RoiCalculator.Compute([new(10, 2, 4, 5_000_000), new(1, 5, 2, null)], cost: 10_000_000);
+        Assert.Equal(30_000_000m, r.Benefit);
+        Assert.Equal(20_000_000m, r.NetBenefit);
+        Assert.Equal(200m, r.RoiPercent);
+        Assert.Equal(3m, r.BenefitCostRatio);
+        Assert.Equal(1, r.ValuedMetrics); Assert.Equal(1, r.MetricsMissingValue);
+        Assert.Null(RoiCalculator.Compute([new(10, 2, 4, 1)], 0).RoiPercent);   // chưa có chi phí
+    }
+}

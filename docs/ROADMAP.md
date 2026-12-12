@@ -32,7 +32,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Đào tạo lại định kỳ, gia hạn, miễn | ✅ | Áp dụng cả khoá học và lộ trình (chứng chỉ lộ trình mới mỗi chu kỳ) |
 | Báo cáo tuân thủ, nhóm, thống kê khoá; xuất CSV/Excel/PDF; tuân thủ theo kỳ (tháng/quý) | ✅ | Theo kỳ tính lại từ dữ liệu giao; đào tạo lại chỉ chu kỳ hiện tại |
 | Kế hoạch & ngân sách đào tạo năm (duyệt, dự toán, chi phí thực tế, theo quý/loại, chi phí/học viên, xuất Excel/PDF) | ✅ | Phân bổ ngân sách theo phòng ban con ✅ (khoá cùng ngân sách; chi phí gắn phòng ban, theo dõi còn lại/vượt); nhập chi phí từ CSV/Excel ✅ (tất cả hoặc không, báo lỗi theo dòng, ≤2.000 dòng); xuất Excel/PDF có phân bổ và cột phòng ban |
-| Đánh giá sau đào tạo (Kirkpatrick 4 cấp: phiếu học viên, điểm thi trước/sau, quản lý đánh giá áp dụng sau N ngày, chỉ số kết quả) | ✅ | Nhắc lại phiếu chưa trả lời ✅ (sau 3 ngày, lặp 3 ngày, tối đa 2 lần); ROI (cấp 5) ⬜ |
+| Đánh giá sau đào tạo (Kirkpatrick 4 cấp: phiếu học viên, điểm thi trước/sau, quản lý đánh giá áp dụng sau N ngày, chỉ số kết quả) | ✅ | Nhắc lại phiếu chưa trả lời ✅ (sau 3 ngày, lặp 3 ngày, tối đa 2 lần); ROI (cấp 5) ✅ (lợi ích quy đổi từ chỉ số cấp 4 so với chi phí thực tế trong kế hoạch đào tạo; phụ thuộc giá trị quy đổi do người dùng nhập) |
 
 ## Nền tảng & tích hợp
 | Tính năng | Trạng thái | Ghi chú |

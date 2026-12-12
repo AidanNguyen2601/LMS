@@ -11,9 +11,9 @@ namespace Lms.Modules.Training.Application;
 public sealed record PendingEvaluation(Guid RequestId, EvaluationLevel Level, Guid CourseId, string CourseTitle, string FormTitle, string? SubjectName, DateTime AvailableAt);
 public sealed record EvaluationToFill(EvaluationRequest Request, EvaluationForm Form, string CourseTitle, string? SubjectName);
 public sealed record FormStat(Guid FormId, string FormTitle, LevelStat Stat);
-public sealed record MetricRow(ResultMetric Metric, decimal? Achievement);
+public sealed record MetricRow(ResultMetric Metric, decimal? Achievement, decimal? Benefit = null);
 public sealed record CourseEvaluationReport(Guid CourseId, string CourseTitle, CourseEvaluationSetting? Setting, IReadOnlyList<FormStat> Reaction, IReadOnlyList<FormStat> Behavior,
-    int BehaviorWaiting, IReadOnlyList<MetricRow> Metrics);
+    int BehaviorWaiting, IReadOnlyList<MetricRow> Metrics, RoiCalculator.Result? Roi = null);
 public sealed record EvaluationOverviewRow(Guid CourseId, string Code, string Title, bool Configured, int ReactionSubmitted, decimal? ReactionAverage,
     int BehaviorSubmitted, decimal? BehaviorAverage, int Metrics);
 
@@ -26,6 +26,7 @@ public sealed class MetricInput
     public decimal? Actual { get; set; }
     public DateOnly? MeasuredOn { get; set; }
     public string? Note { get; set; }
+    public decimal? ValuePerUnit { get; set; }
 }
 
 /// <summary>
@@ -281,7 +282,8 @@ public sealed class EvaluationService(DbContext db, IClock clock, UserDirectory 
         if (!await db.Set<Course>().AnyAsync(c => c.Id == courseId, ct)) throw new NotFoundException("khoá học");
         var m = id is { } e ? await db.Set<ResultMetric>().FirstOrDefaultAsync(x => x.Id == e && x.CourseId == courseId, ct) ?? throw new NotFoundException("chỉ số") : new ResultMetric { CourseId = courseId };
         m.Name = input.Name.Trim(); m.Unit = input.Unit?.Trim(); m.Baseline = input.Baseline; m.Target = input.Target; m.Actual = input.Actual;
-        m.MeasuredOn = input.MeasuredOn; m.Note = input.Note?.Trim();
+        new Guard().Require(input.ValuePerUnit is null or >= 0, "ValuePerUnit", "Giá trị quy đổi không được âm.").ThrowIfInvalid();
+        m.MeasuredOn = input.MeasuredOn; m.Note = input.Note?.Trim(); m.ValuePerUnit = input.ValuePerUnit;
         if (id is null) db.Add(m);
         await db.SaveChangesAsync(ct);
     }
@@ -312,7 +314,16 @@ public sealed class EvaluationService(DbContext db, IClock clock, UserDirectory 
         var metrics = await db.Set<ResultMetric>().AsNoTracking().Where(m => m.CourseId == courseId).OrderBy(m => m.Name).ToListAsync(ct);
         return new CourseEvaluationReport(courseId, title, setting, Level(EvaluationLevel.Reaction), Level(EvaluationLevel.Behavior),
             requests.Count(r => r.Level == EvaluationLevel.Behavior && r.AvailableAt > now),
-            metrics.Select(m => new MetricRow(m, EvaluationStats.MetricAchievement(m.Baseline, m.Target, m.Actual))).ToList());
+            metrics.Select(m => new MetricRow(m, EvaluationStats.MetricAchievement(m.Baseline, m.Target, m.Actual), RoiCalculator.MetricBenefit(new(m.Baseline, m.Target, m.Actual, m.ValuePerUnit)))).ToList(),
+            RoiCalculator.Compute(metrics.Select(m => new RoiCalculator.MetricInput(m.Baseline, m.Target, m.Actual, m.ValuePerUnit)), await TrainingCostAsync(courseId, ct)));
+    }
+
+    /// <summary>Chi phí đào tạo thực tế của khoá: tổng chi phí trong các kế hoạch đào tạo gắn vào hạng mục của khoá này.</summary>
+    private async Task<decimal> TrainingCostAsync(Guid courseId, CancellationToken ct)
+    {
+        var itemIds = await db.Set<TrainingPlanItem>().Where(i => i.CourseId == courseId).Select(i => i.Id).ToListAsync(ct);
+        if (itemIds.Count == 0) return 0;
+        return await db.Set<TrainingExpense>().Where(e => e.ItemId != null && itemIds.Contains(e.ItemId.Value)).SumAsync(e => (decimal?)e.Amount, ct) ?? 0;
     }
 
     /// <summary>Tổng quan các khoá học: đã thiết lập đánh giá chưa, điểm trung bình cấp 1/cấp 3, số chỉ số cấp 4.</summary>

@@ -1253,3 +1253,33 @@ public class PlanAllocationAndImportTests(LmsFixture f)
         Assert.Equal(3_000_000, d.Items.Single().Actual);
     }
 }
+
+[Collection(DbCollection.Name)]
+public class RoiTests(LmsFixture f)
+{
+    [Fact]
+    public async Task CourseReport_Roi_UsesPlanExpensesOfThatCourse()
+    {
+        await using var s = f.Scope();
+        var plans = s.ServiceProvider.GetRequiredService<TrainingPlanService>();
+        var ev = s.ServiceProvider.GetRequiredService<EvaluationService>();
+        var courseId = await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Course>().Where(c => c.Code != "KN-01").OrderByDescending(c => c.Code).Select(c => c.Id).FirstAsync();   // khoá khác KN-01 (đã dùng ở test đánh giá)
+        var before = (await ev.CourseReportAsync(courseId)).Roi!;
+        Assert.Equal(0, before.Cost);
+
+        var plan = await plans.SavePlanAsync(null, new PlanInput { Year = 2031, Title = "KH ROI", BudgetAmount = 50_000_000 });
+        var item = await plans.SaveItemAsync(plan.Id, null, new PlanItemInput { Title = "Khoá có ROI", CourseId = courseId, PlannedMonth = 1, EstimatedCost = 10_000_000 });
+        await plans.SubmitAsync(plan.Id); await plans.ApproveAsync(plan.Id, null);
+        await plans.AddExpenseAsync(plan.Id, new ExpenseInput { ItemId = item.Id, Description = "Chi phí khoá", Amount = 10_000_000, SpentOn = new DateOnly(2031, 1, 5) });
+        await plans.AddExpenseAsync(plan.Id, new ExpenseInput { Description = "Chi phí chung (không tính vào khoá)", Amount = 99_000_000 / 3, SpentOn = new DateOnly(2031, 1, 6) });
+
+        await Assert.ThrowsAsync<ValidationException>(() => ev.SaveMetricAsync(courseId, null, new MetricInput { Name = "Âm", Baseline = 1, Target = 2, ValuePerUnit = -1 }));
+        await ev.SaveMetricAsync(courseId, null, new MetricInput { Name = "Sự cố ROI", Baseline = 10, Target = 2, Actual = 4, ValuePerUnit = 5_000_000 });
+        await ev.SaveMetricAsync(courseId, null, new MetricInput { Name = "Chưa quy đổi", Baseline = 1, Target = 5, Actual = 2 });
+        var roi = (await ev.CourseReportAsync(courseId)).Roi!;
+        Assert.Equal(10_000_000, roi.Cost);
+        Assert.Equal(30_000_000, roi.Benefit);
+        Assert.Equal(200m, roi.RoiPercent);
+        Assert.Equal(before.MetricsMissingValue + 1, roi.MetricsMissingValue);
+    }
+}

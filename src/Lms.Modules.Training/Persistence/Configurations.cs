@@ -177,6 +177,7 @@ internal sealed class ResultMetricConfig : IEntityTypeConfiguration<ResultMetric
         b.Property(x => x.Baseline).HasPrecision(18, 4);
         b.Property(x => x.Target).HasPrecision(18, 4);
         b.Property(x => x.Actual).HasPrecision(18, 4);
+        b.Property(x => x.ValuePerUnit).HasPrecision(18, 2);
         b.HasIndex(x => new { x.TenantId, x.CourseId });
     }
 }

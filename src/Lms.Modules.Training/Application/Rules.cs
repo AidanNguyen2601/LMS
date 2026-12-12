@@ -334,3 +334,33 @@ public static class AttendanceCalculator
         return lastAttemptAt is null || nowUtc - lastAttemptAt.Value >= TimeSpan.FromMinutes(20);
     }
 }
+
+/// <summary>
+/// ROI đào tạo (Kirkpatrick/Phillips cấp 5): lợi ích quy đổi tiền từ các chỉ số kết quả so với chi phí đào tạo.
+/// Cải thiện của chỉ số = mức thay đổi theo hướng mục tiêu (chỉ số cần giảm: giảm là tốt), nhân giá trị quy đổi mỗi đơn vị.
+/// ROI % = (Lợi ích − Chi phí) ÷ Chi phí × 100; BCR = Lợi ích ÷ Chi phí.
+/// </summary>
+public static class RoiCalculator
+{
+    public sealed record MetricInput(decimal Baseline, decimal Target, decimal? Actual, decimal? ValuePerUnit);
+    public sealed record Result(decimal Benefit, decimal Cost, decimal NetBenefit, decimal? RoiPercent, decimal? BenefitCostRatio, int ValuedMetrics, int MetricsMissingValue);
+
+    /// <summary>Lợi ích của một chỉ số (null nếu chưa đo hoặc chưa quy đổi hoặc mục tiêu = ban đầu).</summary>
+    public static decimal? MetricBenefit(MetricInput m)
+    {
+        if (m.Actual is not { } actual || m.ValuePerUnit is not { } v || m.Target == m.Baseline) return null;
+        var direction = m.Target > m.Baseline ? 1 : -1;
+        return Math.Round((actual - m.Baseline) * direction * v, 2);
+    }
+
+    public static Result Compute(IEnumerable<MetricInput> metrics, decimal cost)
+    {
+        var list = metrics.ToList();
+        var benefits = list.Select(MetricBenefit).Where(b => b is not null).Select(b => b!.Value).ToList();
+        var benefit = benefits.Sum();
+        return new Result(benefit, cost, benefit - cost,
+            cost > 0 ? Math.Round((benefit - cost) * 100m / cost, 1) : null,
+            cost > 0 ? Math.Round(benefit / cost, 2) : null,
+            benefits.Count, list.Count(m => m.ValuePerUnit is null || m.Actual is null));
+    }
+}
