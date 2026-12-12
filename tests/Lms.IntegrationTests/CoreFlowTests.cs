@@ -1461,3 +1461,56 @@ public class TrainingRequestTests(LmsFixture f)
         finally { emRow.ManagerId = oldManager; await db.SaveChangesAsync(); }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class WebhookTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Event_Queued_Signed_Delivered_RetriedAndDisabled()
+    {
+        var fake = FakeWebhookTransport.Instance;
+        var user = await f.DemoUserAsync("an@demo.vn");
+        await using var s = f.Scope();
+        var wh = s.ServiceProvider.GetRequiredService<WebhookService>();
+        var certs = s.ServiceProvider.GetRequiredService<CertificateService>();
+        await Assert.ThrowsAsync<ValidationException>(() => wh.CreateAsync(new WebhookInput("x", "http://169.254.169.254/", null)));
+        var (ep, secret) = await wh.CreateAsync(new WebhookInput("ERP kiểm thử", "https://erp.example.test/hook", [WebhookRules.CertificateIssued]));
+        var other = (await wh.CreateAsync(new WebhookInput("Chỉ thi", "https://other.example.test/hook", [WebhookRules.ExamPassed]))).Endpoint;
+        try
+        {
+            lock (fake.Sent) fake.Sent.Clear();
+            fake.StatusCode = 200;
+            await certs.IssueAsync(user.Id, CertificateSource.Course, Guid.NewGuid(), Guid.NewGuid(), "CC-webhook", 88, null);
+            Assert.Equal(1, await wh.DeliverDueAsync());                       // chỉ địa chỉ đăng ký certificate.issued
+            var sent = fake.Sent.Single();
+            Assert.Equal("https://erp.example.test/hook", sent.Url);
+            Assert.Equal("certificate.issued", sent.Headers["X-Lms-Event"]);
+            var ts = long.Parse(sent.Headers["X-Lms-Timestamp"]);
+            Assert.Equal(WebhookRules.Sign(secret, ts, sent.Body), sent.Headers["X-Lms-Signature"]);   // chữ ký khớp nội dung
+            Assert.Contains("\"title\":\"CC-webhook\"", sent.Body);
+            Assert.Contains("an@demo.vn", sent.Body);
+            Assert.Equal(WebhookDeliveryStatus.Delivered, (await wh.RecentAsync(ep.Id)).First().Status);
+
+            // Máy chủ nhận lỗi → thử lại theo lịch, hết lượt → Failed
+            fake.StatusCode = 500;
+            await certs.IssueAsync(user.Id, CertificateSource.Course, Guid.NewGuid(), Guid.NewGuid(), "CC-webhook-2", 80, null);
+            Assert.Equal(1, await wh.DeliverDueAsync());
+            var d = (await wh.RecentAsync(ep.Id)).First(x => x.Payload.Contains("CC-webhook-2"));
+            Assert.Equal(WebhookDeliveryStatus.Pending, d.Status);
+            Assert.True(d.NextAttemptAt > DateTime.UtcNow);                   // chưa đến hạn thử lại
+            Assert.Equal(0, await wh.DeliverDueAsync());
+            await wh.RetryAsync(d.Id);
+            fake.StatusCode = 200;
+            Assert.Equal(1, await wh.DeliverDueAsync());
+            Assert.Equal(WebhookDeliveryStatus.Delivered, (await wh.RecentAsync(ep.Id)).First(x => x.Id == d.Id).Status);
+
+            var ping = await wh.PingAsync(ep.Id);
+            Assert.Equal(WebhookDeliveryStatus.Delivered, ping.Status);
+            await wh.SetActiveAsync(ep.Id, false);
+            lock (fake.Sent) fake.Sent.Clear();
+            await certs.IssueAsync(user.Id, CertificateSource.Course, Guid.NewGuid(), Guid.NewGuid(), "CC-webhook-3", 70, null);
+            Assert.Equal(0, await wh.DeliverDueAsync());                       // đã tắt: không xếp hàng
+        }
+        finally { await wh.DeleteAsync(ep.Id); await wh.DeleteAsync(other.Id); }
+    }
+}

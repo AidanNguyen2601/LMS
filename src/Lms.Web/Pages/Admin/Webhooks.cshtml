@@ -1,0 +1,59 @@
+@page
+@using Lms.Modules.Organization.Application
+@using Lms.Modules.Organization.Domain
+@model WebhooksModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Webhook"; }
+<div class="lms-page-header"><div><h1>Webhook</h1><p class="text-muted mb-0">Tự động báo cho HRM/ERP/BI khi có sự kiện: hoàn thành khoá học, cấp chứng chỉ, đạt bài thi...</p></div></div>
+@if (!string.IsNullOrEmpty(Model.NewSecret))
+{
+    <div class="alert alert-warning"><div class="fw-semibold mb-1">Khoá ký (chỉ hiện một lần)</div><code class="user-select-all">@Model.NewSecret</code>
+        <div class="small mt-1">Hệ thống nhận kiểm tra chữ ký: <code>X-Lms-Signature = sha256=HMAC_SHA256(khoá, X-Lms-Timestamp + "." + nội dung)</code>.</div></div>
+}
+<div class="row g-4">
+    <div class="col-lg-4"><div class="card"><div class="card-body">
+        <h2 class="h6 text-uppercase text-muted mb-3">Thêm địa chỉ nhận</h2>
+        <form method="post" asp-page-handler="Create" class="vstack gap-3">
+            <div asp-validation-summary="All" class="text-danger small"></div>
+            <div><label class="form-label">Tên</label><input class="form-control" name="Name" value="@Model.Name" maxlength="200" required /></div>
+            <div><label class="form-label">Địa chỉ (URL)</label><input class="form-control" name="Url" value="@Model.Url" maxlength="500" placeholder="https://erp.congty.vn/hooks/lms" required /></div>
+            <div><label class="form-label">Sự kiện</label>
+                <div class="form-text mb-1">Không chọn = nhận tất cả.</div>
+                @foreach (var (code, name) in WebhookRules.Catalog)
+                {
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="Events" value="@code" id="ev-@code" /><label class="form-check-label" for="ev-@code">@name <span class="text-muted small">(@code)</span></label></div>
+                }</div>
+            <div><button class="btn btn-primary">Thêm</button></div>
+        </form>
+    </div></div></div>
+    <div class="col-lg-8">
+    @if (Model.Endpoints.Count == 0) { <div class="alert alert-light border">Chưa có địa chỉ nhận nào.</div> }
+    @foreach (var e in Model.Endpoints)
+    {
+        <div class="card mb-3"><div class="card-body">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div><div class="fw-medium">@e.Name @(e.IsActive ? Labels.Badge("Đang bật", "success") : Labels.Badge("Đã tắt", "secondary"))</div>
+                    <div class="small text-muted text-break">@e.Url</div>
+                    <div class="small text-muted">Sự kiện: @(e.Events == "*" ? "tất cả" : e.Events)@(e.DisabledReason is { Length: > 0 } ? " · " + e.DisabledReason : "")</div></div>
+                <div class="d-flex gap-1 flex-wrap align-items-start">
+                    <form method="post" asp-page-handler="Ping" asp-route-id="@e.Id"><button class="btn btn-sm btn-outline-primary">Gửi thử</button></form>
+                    <form method="post" asp-page-handler="Toggle" asp-route-id="@e.Id" asp-route-active="@(!e.IsActive)"><button class="btn btn-sm btn-outline-secondary">@(e.IsActive ? "Tắt" : "Bật")</button></form>
+                    <form method="post" asp-page-handler="Rotate" asp-route-id="@e.Id" onsubmit="return confirm('Đổi khoá ký? Hệ thống nhận cần cập nhật khoá mới.')"><button class="btn btn-sm btn-outline-secondary">Đổi khoá</button></form>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" onsubmit="return confirm('Xoá địa chỉ này và toàn bộ lịch sử gửi?')"><button class="btn btn-sm btn-outline-danger">Xoá</button></form>
+                </div>
+            </div>
+            @if (Model.Recent[e.Id].Count > 0)
+            {
+                <table class="table table-sm small mt-3 mb-0"><thead><tr><th>Sự kiện</th><th>Thời gian</th><th>Kết quả</th><th></th></tr></thead><tbody>
+                @foreach (var d in Model.Recent[e.Id])
+                {
+                    <tr><td>@d.EventType</td><td>@Time.Format(d.CreatedAt)</td>
+                        <td>@switch (d.Status) { case WebhookDeliveryStatus.Delivered: @Labels.Badge("Thành công " + d.LastStatusCode, "success"); break; case WebhookDeliveryStatus.Pending: @Labels.Badge("Chờ gửi (lần " + d.Attempts + ")", "warning"); break; default: @Labels.Badge("Thất bại", "danger"); break; }
+                            @if (!string.IsNullOrEmpty(d.LastError) && d.Status != WebhookDeliveryStatus.Delivered) { <div class="text-muted">@d.LastError</div> }</td>
+                        <td class="text-end">@if (d.Status != WebhookDeliveryStatus.Delivered) { <form method="post" asp-page-handler="Retry" asp-route-deliveryId="@d.Id"><button class="btn btn-sm btn-link p-0">Gửi lại</button></form> }</td></tr>
+                }</tbody></table>
+            }
+        </div></div>
+    }
+    </div>
+</div>

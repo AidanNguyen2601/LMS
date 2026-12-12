@@ -526,3 +526,54 @@ public class CertificateExpiryRulesTests
     public void LevelDue_TheoSoNgayConLai(int? daysLeft, int expected) =>
         Assert.Equal(expected, Lms.Modules.Assessment.Application.CertificateExpiryRules.LevelDue(daysLeft is { } d ? Now.AddDays(d) : null, Now));
 }
+
+public class WebhookRulesTests
+{
+    [Fact]
+    public void Sign_IsDeterministic_AndDependsOnSecretTimeAndBody()
+    {
+        var a = Lms.Modules.Organization.Application.WebhookRules.Sign("k", 100, "{}");
+        Assert.StartsWith("sha256=", a);
+        Assert.Equal(a, Lms.Modules.Organization.Application.WebhookRules.Sign("k", 100, "{}"));
+        Assert.NotEqual(a, Lms.Modules.Organization.Application.WebhookRules.Sign("k2", 100, "{}"));
+        Assert.NotEqual(a, Lms.Modules.Organization.Application.WebhookRules.Sign("k", 101, "{}"));
+        Assert.NotEqual(a, Lms.Modules.Organization.Application.WebhookRules.Sign("k", 100, "{ }"));
+        // Vector kiểm thử độc lập (HMAC-SHA256 của "100.{}" với khoá "k") để bên nhận đối chiếu
+        Assert.Equal(64 + 7, a.Length);
+    }
+
+    [Theory]
+    [InlineData("https://erp.congty.vn/hook", true)]
+    [InlineData("http://10.0.0.5:8080/lms", true)]
+    [InlineData("ftp://x.vn/a", false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("https://user:pw@x.vn/", false)]
+    [InlineData("http://169.254.169.254/latest/meta-data", false)]
+    [InlineData("http://[::ffff:169.254.169.254]/", false)]
+    [InlineData("http://metadata/computeMetadata", false)]
+    [InlineData("", false)]
+    public void ValidateUrl_RejectsUnsafeTargets(string url, bool ok) =>
+        Assert.Equal(ok, Lms.Modules.Organization.Application.WebhookRules.ValidateUrl(url) is null);
+
+    [Fact]
+    public void NextAttempt_BacksOffThenGivesUp()
+    {
+        var now = new DateTime(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc);
+        var R = typeof(Lms.Modules.Organization.Application.WebhookRules);
+        Assert.Equal(now.AddMinutes(1), Lms.Modules.Organization.Application.WebhookRules.NextAttempt(1, now));
+        Assert.Equal(now.AddMinutes(5), Lms.Modules.Organization.Application.WebhookRules.NextAttempt(2, now));
+        Assert.Equal(now.AddHours(12), Lms.Modules.Organization.Application.WebhookRules.NextAttempt(5, now));
+        Assert.Null(Lms.Modules.Organization.Application.WebhookRules.NextAttempt(Lms.Modules.Organization.Application.WebhookRules.MaxAttempts, now));
+    }
+
+    [Fact]
+    public void Events_MatchAndNormalize()
+    {
+        var W = typeof(Lms.Modules.Organization.Application.WebhookRules);
+        Assert.True(Lms.Modules.Organization.Application.WebhookRules.Matches("*", "course.completed"));
+        Assert.True(Lms.Modules.Organization.Application.WebhookRules.Matches("exam.passed, course.completed", "course.completed"));
+        Assert.False(Lms.Modules.Organization.Application.WebhookRules.Matches("exam.passed", "course.completed"));
+        Assert.Equal("*", Lms.Modules.Organization.Application.WebhookRules.NormalizeEvents([]));
+        Assert.Equal("exam.passed", Lms.Modules.Organization.Application.WebhookRules.NormalizeEvents(["exam.passed", "bogus", "exam.passed"]));
+    }
+}

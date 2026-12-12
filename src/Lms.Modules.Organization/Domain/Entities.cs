@@ -111,3 +111,37 @@ public sealed class TenantSetting : TenantEntity
     public string Key { get; set; } = "";
     public string? Value { get; set; }
 }
+
+// ---------- Webhook gửi sự kiện sang hệ thống khác (HRM/ERP/BI) ----------
+
+[NotAudited]
+/// <summary>Địa chỉ nhận webhook của doanh nghiệp. Mỗi lần gửi được ký HMAC-SHA256 bằng Secret.</summary>
+public sealed class WebhookEndpoint : TenantEntity
+{
+    public string Name { get; set; } = "";
+    public string Url { get; set; } = "";
+    /// <summary>Khoá ký (chỉ hiển thị một lần khi tạo/đổi).</summary>
+    public string Secret { get; set; } = "";
+    /// <summary>Danh sách mã sự kiện cách nhau dấu phẩy; "*" = tất cả.</summary>
+    public string Events { get; set; } = "*";
+    public bool IsActive { get; set; } = true;
+    public int ConsecutiveFailures { get; set; }
+    public string? DisabledReason { get; set; }
+}
+
+public enum WebhookDeliveryStatus { Pending = 0, Delivered = 1, Failed = 2 }
+
+[NotAudited]
+/// <summary>Một lần gửi sự kiện tới một địa chỉ; có hàng đợi thử lại theo lịch lùi dần.</summary>
+public sealed class WebhookDelivery : TenantEntity
+{
+    public Guid EndpointId { get; set; }
+    public string EventType { get; set; } = "";
+    public string Payload { get; set; } = "";
+    public WebhookDeliveryStatus Status { get; set; } = WebhookDeliveryStatus.Pending;
+    public int Attempts { get; set; }
+    public DateTime NextAttemptAt { get; set; }
+    public DateTime? DeliveredAt { get; set; }
+    public int? LastStatusCode { get; set; }
+    public string? LastError { get; set; }
+}

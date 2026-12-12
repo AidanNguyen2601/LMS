@@ -1,5 +1,6 @@
 using Lms.Modules.Organization.Application;
 using Lms.SharedKernel.Abstractions;
+using Lms.SharedKernel.Events;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lms.Modules.Organization;
@@ -19,6 +20,12 @@ public static class OrganizationModule
         services.AddScoped<RoleService>();
         services.AddScoped<TenantService>();
         services.AddScoped<UserDirectory>();
+        services.AddScoped<WebhookService>();
+        services.AddScoped<IEventHandler<UserCreated>, WebhookUserCreatedHandler>();
+        services.AddScoped<IEventHandler<CourseCompleted>, WebhookCourseCompletedHandler>();
+        services.AddScoped<IEventHandler<LearningPathCompleted>, WebhookPathCompletedHandler>();
+        services.AddScoped<IEventHandler<ExamPassed>, WebhookExamPassedHandler>();
+        services.AddScoped<IEventHandler<CertificateIssued>, WebhookCertificateIssuedHandler>();
         services.AddScoped<TenantSettingsService>();
         services.AddScoped<ITenantSettings>(sp => sp.GetRequiredService<TenantSettingsService>());
         return services;

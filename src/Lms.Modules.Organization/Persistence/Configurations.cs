@@ -114,3 +114,28 @@ internal sealed class TenantSettingConfig : IEntityTypeConfiguration<TenantSetti
         b.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
     }
 }
+
+internal sealed class WebhookEndpointConfig : IEntityTypeConfiguration<WebhookEndpoint>
+{
+    public void Configure(EntityTypeBuilder<WebhookEndpoint> b)
+    {
+        b.ToTable("webhook_endpoints", Schema.Name);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.Url).HasMaxLength(500);
+        b.Property(x => x.Secret).HasMaxLength(100);
+        b.Property(x => x.Events).HasMaxLength(500);
+        b.Property(x => x.DisabledReason).HasMaxLength(300);
+    }
+}
+
+internal sealed class WebhookDeliveryConfig : IEntityTypeConfiguration<WebhookDelivery>
+{
+    public void Configure(EntityTypeBuilder<WebhookDelivery> b)
+    {
+        b.ToTable("webhook_deliveries", Schema.Name);
+        b.Property(x => x.EventType).HasMaxLength(60);
+        b.Property(x => x.LastError).HasMaxLength(500);
+        b.HasIndex(x => new { x.TenantId, x.Status, x.NextAttemptAt });
+        b.HasIndex(x => new { x.TenantId, x.EndpointId, x.CreatedAt });
+    }
+}

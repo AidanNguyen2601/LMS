@@ -114,6 +114,7 @@ n**SCIM (Entra ID):** Enterprise applications → New application → Provisioni
 
 **Microsoft Teams:** App registration có quyền ứng dụng `OnlineMeetings.ReadWrite.All` (admin consent) + PowerShell `New-CsApplicationAccessPolicy` cấp cho tài khoản tổ chức họp → điền `TEAMS_*` (`TEAMS_ORGANIZER_USER_ID` = Object ID hoặc UPN).
   Muốn **tự lấy điểm danh**: thêm quyền ứng dụng `OnlineMeetingArtifact.Read.All` (admin consent). Teams chỉ có báo cáo khi buổi họp bật "Báo cáo tham dự" (mặc định bật).
+**Webhook:** Hệ thống → Webhook → thêm địa chỉ nhận (URL), chọn sự kiện (không chọn = tất cả: `user.created`, `course.completed`, `path.completed`, `exam.passed`, `certificate.issued`). Mỗi lần gửi POST JSON `{id,type,tenantId,occurredAt,data}` kèm header `X-Lms-Event`, `X-Lms-Delivery`, `X-Lms-Timestamp`, `X-Lms-Signature: sha256=HMAC_SHA256(khoá, timestamp + "." + nội dung)`. Bên nhận trả 2xx là thành công; lỗi thì thử lại sau 1 phút, 5 phút, 30 phút, 2 giờ, 12 giờ (tối đa 6 lần) rồi đánh dấu thất bại; sau 20 lần thất bại liên tiếp địa chỉ tự tắt. Khoá ký chỉ hiện một lần khi tạo hoặc đổi. Không chấp nhận địa chỉ metadata đám mây (169.254.x.x).
 
 ## 5. REST API (app mobile, tích hợp)
 

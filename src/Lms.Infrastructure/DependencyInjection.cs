@@ -58,6 +58,9 @@ public static class DependencyInjection
         services.AddHttpClient("zoom", c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient("graph", c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient("fcm", c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient("webhook", c => c.Timeout = TimeSpan.FromSeconds(10)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<Lms.Modules.Organization.Application.IWebhookTransport, Lms.Infrastructure.Webhooks.HttpWebhookTransport>();
+        services.AddHostedService<Lms.Infrastructure.Webhooks.WebhookWorker>();
         services.AddSingleton<IPushSender, Lms.Infrastructure.Push.FcmPushSender>();
         services.AddSingleton<Lms.Infrastructure.Push.PushQueue>();
         services.AddSingleton<IPushQueue>(sp => sp.GetRequiredService<Lms.Infrastructure.Push.PushQueue>());

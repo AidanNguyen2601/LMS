@@ -25,3 +25,4 @@ public sealed record CourseCompleted(Guid TenantId, Guid UserId, Guid CourseId, 
 public sealed record LearningPathCompleted(Guid TenantId, Guid UserId, Guid LearningPathId, Guid PathEnrollmentId, DateTime CompletedAt) : IIntegrationEvent;
 public sealed record ExamPassed(Guid TenantId, Guid UserId, Guid ExamId, Guid AttemptId, decimal ScorePercent, bool Perfect) : IIntegrationEvent;
 public sealed record SessionAttended(Guid TenantId, Guid UserId, Guid SessionId, Guid? LessonId) : IIntegrationEvent;
+public sealed record CertificateIssued(Guid TenantId, Guid UserId, Guid CertificateId, string Code, string Title, DateTime IssuedAt, DateTime? ExpiresAt) : IIntegrationEvent;

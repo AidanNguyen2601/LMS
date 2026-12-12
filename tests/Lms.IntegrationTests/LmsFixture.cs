@@ -72,6 +72,7 @@ public sealed class LmsFixture : IAsyncLifetime
         services.AddScoped<IVirtualMeetingProvider>(_ => FakeMeetingProvider.Instance); // Zoom giả: không gọi mạng
         services.AddSingleton<Lms.SharedKernel.Abstractions.IPushQueue>(FakePush.Instance);
         services.AddSingleton<Lms.SharedKernel.Abstractions.IPushSender>(FakePush.Instance);
+        services.AddScoped<Lms.Modules.Organization.Application.IWebhookTransport>(_ => FakeWebhookTransport.Instance);
         Services = services.BuildServiceProvider();
 
         await DbInitializer.InitializeAsync(Services);
