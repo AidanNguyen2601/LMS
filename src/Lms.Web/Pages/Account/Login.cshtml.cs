@@ -22,10 +22,11 @@ public sealed class LoginModel(AuthService auth, SamlSettingsService saml, IAuth
     public Tenant? HostTenant { get; private set; }
     public List<AuthenticationScheme> Providers { get; } = [];
 
-    public async Task OnGetAsync(string? tenant)
+    public async Task OnGetAsync(string? tenant, string? samlError)
     {
         await LoadAsync();
         TenantCode = tenant ?? Request.Cookies[TenantCookie];
+        if (samlError is not null) ModelState.AddModelError("", "Đăng nhập SAML không thành công: phản hồi từ hệ thống đăng nhập của doanh nghiệp không hợp lệ hoặc đã hết hạn. Hãy thử lại; nếu vẫn lỗi, liên hệ quản trị viên để kiểm tra cấu hình SAML.");
     }
 
     public async Task<IActionResult> OnPostPasswordAsync()

@@ -188,6 +188,17 @@ public static class WebSetup
         app.UseLmsLocalization();
         app.UseRouting();
         app.UseRateLimiter();
+        // SAML: phản hồi sai chữ ký/hết hạn/IdP lạ làm thư viện ném lỗi → quay về trang đăng nhập với thông báo thân thiện (chi tiết chỉ ghi log)
+        app.Use(async (ctx, next) =>
+        {
+            if (!ctx.Request.Path.StartsWithSegments("/Saml2/Acs")) { await next(ctx); return; }
+            try { await next(ctx); }
+            catch (Exception ex) when (!ctx.Response.HasStarted)
+            {
+                app.Logger.LogWarning(ex, "Phản hồi SAML bị từ chối");
+                ctx.Response.Redirect("/Account/Login?samlError=1");
+            }
+        });
         app.UseAuthentication();
         app.UseMiddleware<UserContextMiddleware>();
         app.UseAuthorization();
