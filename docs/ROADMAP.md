@@ -44,7 +44,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | SSO SAML 2.0 (Okta, ADFS, Keycloak...) | 🟡 | Mỗi doanh nghiệp khai IdP ở *Cấu hình → SAML* (Entity ID, SSO URL, chứng chỉ); đã thử đầu cuối với IdP SimpleSAMLphp (đăng nhập, tự tạo tài khoản, từ chối phản hồi bị sửa). Phản hồi sai chữ ký/hết hạn quay về trang đăng nhập với thông báo thân thiện (chi tiết trong log). Mặc định từ chối chữ ký SHA-1; chưa thử với Okta/ADFS thật; chưa hỗ trợ đăng xuất đơn (SLO) và AuthnRequest ký |
 | SCIM 2.0 đồng bộ nhân sự (Users: tạo, sửa, PATCH, ngưng hoạt động, lọc) | ✅ | Đã thử qua HTTP; chưa thử với Entra/Okta thật; Groups ⬜ (trả 501) ; externalId lưu và lọc được (`externalId eq`) |
 | SCORM 1.2 / 2004 runtime | 🟡 | Đủ completion/score/suspend_data; sequencing SCORM 2004 ⬜ |
-| xAPI | 🟡 | LRS: statements + **State / Activity Profile / Agent Profile API** (ETag, If-Match, gộp JSON; đã thử qua HTTP); chưa có truy vấn statements nâng cao, voiding; cmi5 ⬜ |
+| xAPI | 🟡 | LRS: statements + **State / Activity Profile / Agent Profile API** (ETag, If-Match, gộp JSON; đã thử qua HTTP); truy vấn statements (lọc activity/verb/registration/since/until, ascending, limit, phân trang `more`), vô hiệu hoá (voided / voidedStatementId), 409 khi gửi lại cùng id khác nội dung — đã thử qua HTTP; chưa lọc theo agent/related_activities/format; cmi5 ⬜ |
 | Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ✅ (code theo tài liệu API + test với JSON mẫu; chưa thử tài khoản thật) |
 | Gamification: điểm, huy hiệu, bảng xếp hạng | ✅ | |
 | REST API v1 cho mobile | ✅ | Đăng ký thiết bị `/me/devices` + push qua FCM (Android, iOS qua FCM, web) |

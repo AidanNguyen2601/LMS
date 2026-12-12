@@ -220,6 +220,8 @@ public sealed class XapiStatement : TenantEntity
     public Guid? Registration { get; set; }
     public string Raw { get; set; } = "{}";
     public DateTime Timestamp { get; set; }
+    /// <summary>Đã bị vô hiệu bởi statement "voided" (xAPI §4.3): không trả trong truy vấn thường, chỉ lấy được qua voidedStatementId.</summary>
+    public bool Voided { get; set; }
 }
 
 public enum XapiDocumentKind { State = 1, ActivityProfile = 2, AgentProfile = 3 }

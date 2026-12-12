@@ -921,7 +921,7 @@ public class ScimTests(LmsFixture f)
             Assert.Equal("Nhân viên SCIM", patched["displayName"]);          // thuộc tính khác giữ nguyên
             Assert.Equal("Phòng Nhân sự", ((Dictionary<string, object?>)patched[Lms.Modules.Organization.Application.Scim.ScimParser.EnterpriseSchema]!)["department"]);
             await scim.PatchAsync(Guid.Parse(id), J("""{"Operations":[{"op":"Replace","path":"active","value":true},{"op":"Replace","path":"displayName","value":"Tên đã đổi"}]}"""));
-            var replaced = await scim.ReplaceAsync(Guid.Parse(id), J($$"""{"userName":"{{email}}","displayName":"Tên PUT","active":true}"""));
+            var replaced = await scim.ReplaceAsync(Guid.Parse(id), J($$$"""{"userName":"{{{email}}}","displayName":"Tên PUT","active":true}"""));
             Assert.Equal("Tên PUT", replaced["displayName"]);
             Assert.Equal("Chuyên viên", replaced["title"]);          // PUT lenient: không xoá thuộc tính vắng mặt
             Assert.Equal("idp-ext-001", replaced["externalId"]);     // vắng mặt = giữ nguyên
@@ -1286,5 +1286,57 @@ public class RoiTests(LmsFixture f)
         Assert.Equal(30_000_000, roi.Benefit);
         Assert.Equal(200m, roi.RoiPercent);
         Assert.Equal(before.MetricsMissingValue + 1, roi.MetricsMissingValue);
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class XapiStatementTests(LmsFixture f)
+{
+    private static System.Text.Json.JsonElement J(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement.Clone();
+    private static string St(Guid id, string verb, string obj, string ts) =>
+        $$$"""{"id":"{{{id}}}","actor":{"mbox":"mailto:x@demo.vn"},"verb":{"id":"{{{verb}}}"},"object":{"id":"{{{obj}}}"},"timestamp":"{{{ts}}}"}""";
+
+    [Fact]
+    public async Task Query_Filters_Paginates_Voids_AndDetectsConflict()
+    {
+        var learner = await f.DemoUserAsync("cuong@demo.vn");
+        var other = await f.DemoUserAsync("dung@demo.vn");
+        var act = "urn:test:" + Guid.NewGuid().ToString("N");
+        var ids = Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).ToArray();
+        await using var s = f.Scope();
+        var x = s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Packages.XapiService>();
+        for (var i = 0; i < 5; i++)
+            await x.StoreAsync(learner.Id, J(St(ids[i], i % 2 == 0 ? "http://adlnet.gov/expapi/verbs/experienced" : "http://adlnet.gov/expapi/verbs/answered", act, $"2026-03-0{i + 1}T10:00:00Z")), null);
+        await x.StoreAsync(other.Id, J(St(Guid.NewGuid(), "http://adlnet.gov/expapi/verbs/experienced", act, "2026-03-09T10:00:00Z")), null);
+
+        // Lọc theo hoạt động: chỉ thấy của mình; mới nhất trước
+        var (all, none) = await x.QueryAsync(learner.Id, new Lms.Modules.Learning.Packages.StatementFilter(Activity: act, Limit: 50));
+        Assert.Equal(5, all.Count); Assert.Null(none);
+        Assert.Equal(ids[4], all[0].StatementId);
+        // Phân trang bằng con trỏ, tăng dần
+        var seen = new List<Guid>(); string? cursor = null;
+        do
+        {
+            var (page, next) = await x.QueryAsync(learner.Id, new Lms.Modules.Learning.Packages.StatementFilter(Activity: act, Ascending: true, Limit: 2, Cursor: cursor));
+            Assert.True(page.Count <= 2); seen.AddRange(page.Select(p => p.StatementId)); cursor = next;
+        } while (cursor is not null);
+        Assert.Equal(ids, seen);
+        // Lọc verb và khoảng thời gian
+        Assert.Equal(3, (await x.QueryAsync(learner.Id, new(Activity: act, Verb: "http://adlnet.gov/expapi/verbs/experienced"))).Items.Count);
+        Assert.Equal(2, (await x.QueryAsync(learner.Id, new(Activity: act, Since: new DateTime(2026, 3, 3, 10, 0, 0, DateTimeKind.Utc), Until: new DateTime(2026, 3, 5, 10, 0, 0, DateTimeKind.Utc)))).Items.Count);
+
+        // Gửi lại đúng statement: bỏ qua; cùng id khác nội dung: 409
+        await x.StoreAsync(learner.Id, J(St(ids[0], "http://adlnet.gov/expapi/verbs/experienced", act, "2026-03-01T10:00:00Z")), null);
+        Assert.Equal(5, (await x.QueryAsync(learner.Id, new(Activity: act))).Items.Count);
+        await Assert.ThrowsAsync<ConflictException>(() => x.StoreAsync(learner.Id, J(St(ids[0], "http://adlnet.gov/expapi/verbs/failed", act, "2026-03-01T10:00:00Z")), null));
+
+        // Vô hiệu: ẩn khỏi truy vấn, vẫn lấy được bằng voided; không vô hiệu của người khác, không vô hiệu statement vô hiệu
+        var voidId = Guid.NewGuid();
+        await x.StoreAsync(learner.Id, J($$$"""{"id":"{{{voidId}}}","actor":{"mbox":"mailto:x@demo.vn"},"verb":{"id":"http://adlnet.gov/expapi/verbs/voided"},"object":{"objectType":"StatementRef","id":"{{{ids[1]}}}"}}"""), null);
+        Assert.DoesNotContain(ids[1], (await x.QueryAsync(learner.Id, new(Activity: act))).Items.Select(i => i.StatementId));
+        Assert.Null(await x.GetAsync(ids[1]));
+        Assert.NotNull(await x.GetAsync(ids[1], voided: true));
+        await Assert.ThrowsAsync<ValidationException>(() => x.StoreAsync(other.Id, J($$$"""{"actor":{"mbox":"mailto:y@demo.vn"},"verb":{"id":"http://adlnet.gov/expapi/verbs/voided"},"object":{"objectType":"StatementRef","id":"{{{ids[2]}}}"}}"""), null));
+        await Assert.ThrowsAsync<ValidationException>(() => x.StoreAsync(learner.Id, J($$$"""{"actor":{"mbox":"mailto:x@demo.vn"},"verb":{"id":"http://adlnet.gov/expapi/verbs/voided"},"object":{"objectType":"StatementRef","id":"{{{voidId}}}"}}"""), null));
     }
 }

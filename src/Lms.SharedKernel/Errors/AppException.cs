@@ -55,3 +55,6 @@ public sealed class Guard
             throw new ValidationException(_errors.ToDictionary(e => e.Key, e => e.Value.ToArray()));
     }
 }
+
+/// <summary>Xung đột dữ liệu (HTTP 409): VD gửi lại statement xAPI cùng id nhưng nội dung khác.</summary>
+public sealed class ConflictException(string message) : AppException(message);

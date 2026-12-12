@@ -129,7 +129,22 @@ public sealed class XapiService(DbContext db, IClock clock, ProgressService prog
             if (string.IsNullOrEmpty(verb) || string.IsNullOrEmpty(obj) || !s.TryGetProperty("actor", out _))
                 throw new ValidationException("Statement thiếu actor, verb.id hoặc object.id.");
             var id = statementIdFromQuery ?? (s.TryGetProperty("id", out var sid) && Guid.TryParse(sid.GetString(), out var g) ? g : Guid.NewGuid());
-            if (await db.Set<XapiStatement>().AnyAsync(x => x.StatementId == id, ct)) { ids.Add(id); continue; }
+            if (ids.Contains(id)) continue;   // trùng id ngay trong cùng lô
+            var existing = await db.Set<XapiStatement>().FirstOrDefaultAsync(x => x.StatementId == id, ct);
+            if (existing is not null)
+            {
+                // Gửi lại đúng statement: bỏ qua (idempotent). Cùng id nhưng khác nội dung: 409 theo chuẩn xAPI
+                if (!XapiRules.SameContent(existing.Raw, s)) throw new ConflictException("Statement cùng id đã tồn tại với nội dung khác.");
+                ids.Add(id); continue;
+            }
+            if (XapiRules.TryGetVoidTarget(s, out var targetId))
+            {
+                if (userId is null) throw new ValidationException("Không xác định được người học để vô hiệu statement.");
+                var target = await db.Set<XapiStatement>().FirstOrDefaultAsync(x => x.StatementId == targetId && x.UserId == userId, ct)
+                             ?? throw new ValidationException("Không tìm thấy statement cần vô hiệu (chỉ vô hiệu được statement của chính mình).");
+                if (target.Verb == XapiRules.VoidedVerb) throw new ValidationException("Không thể vô hiệu một statement vô hiệu.");
+                target.Voided = true;
+            }
             Guid? registration = s.TryGetProperty("context", out var c) && c.TryGetProperty("registration", out var r) && Guid.TryParse(r.GetString(), out var rg) ? rg : null;
             var timestamp = s.TryGetProperty("timestamp", out var ts) && DateTime.TryParse(ts.GetString(), null, System.Globalization.DateTimeStyles.AdjustToUniversal, out var t)
                 ? DateTime.SpecifyKind(t, DateTimeKind.Utc) : clock.UtcNow;
@@ -145,10 +160,26 @@ public sealed class XapiService(DbContext db, IClock clock, ProgressService prog
         return ids;
     }
 
-    public Task<XapiStatement?> GetAsync(Guid statementId, CancellationToken ct = default) =>
-        db.Set<XapiStatement>().AsNoTracking().FirstOrDefaultAsync(x => x.StatementId == statementId, ct);
+    /// <summary>Lấy một statement theo id. voided = true để lấy statement đã bị vô hiệu (voidedStatementId); false để lấy statement còn hiệu lực.</summary>
+    public Task<XapiStatement?> GetAsync(Guid statementId, bool voided = false, CancellationToken ct = default) =>
+        db.Set<XapiStatement>().AsNoTracking().FirstOrDefaultAsync(x => x.StatementId == statementId && x.Voided == voided, ct);
 
-    public Task<List<XapiStatement>> RecentAsync(Guid? userId, string? activityId, int limit, CancellationToken ct = default) =>
-        db.Set<XapiStatement>().AsNoTracking().Where(x => (userId == null || x.UserId == userId) && (activityId == null || x.ActivityId == activityId))
-            .OrderByDescending(x => x.Timestamp).Take(Math.Clamp(limit, 1, 200)).ToListAsync(ct);
+    /// <summary>Truy vấn statement của một người học (không gồm statement đã vô hiệu), có lọc, sắp xếp và phân trang bằng con trỏ. Trả thêm con trỏ trang kế (null nếu hết).</summary>
+    public async Task<(List<XapiStatement> Items, string? NextCursor)> QueryAsync(Guid? userId, StatementFilter f, CancellationToken ct = default)
+    {
+        var limit = Math.Clamp(f.Limit <= 0 ? 50 : f.Limit, 1, XapiRules.MaxLimit);
+        var q = db.Set<XapiStatement>().AsNoTracking().Where(x => !x.Voided && (userId == null || x.UserId == userId));
+        if (f.Activity is { Length: > 0 } a) q = q.Where(x => x.ActivityId == a);
+        if (f.Verb is { Length: > 0 } v) q = q.Where(x => x.Verb == v);
+        if (f.Registration is { } r) q = q.Where(x => x.Registration == r);
+        if (f.Since is { } since) q = q.Where(x => x.Timestamp > since);
+        if (f.Until is { } until) q = q.Where(x => x.Timestamp <= until);
+        if (XapiRules.TryParseCursor(f.Cursor, out var cts, out var cid))
+            q = f.Ascending ? q.Where(x => x.Timestamp > cts || (x.Timestamp == cts && x.Id.CompareTo(cid) > 0)) : q.Where(x => x.Timestamp < cts || (x.Timestamp == cts && x.Id.CompareTo(cid) < 0));
+        var ordered = f.Ascending ? q.OrderBy(x => x.Timestamp).ThenBy(x => x.Id) : q.OrderByDescending(x => x.Timestamp).ThenByDescending(x => x.Id);
+        var items = await ordered.Take(limit + 1).ToListAsync(ct);
+        if (items.Count <= limit) return (items, null);
+        items.RemoveAt(limit);
+        return (items, XapiRules.MakeCursor(items[^1].Timestamp, items[^1].Id));
+    }
 }

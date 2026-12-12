@@ -215,6 +215,7 @@ public static class WebSetup
         {
             NotFoundException => (404, ex.Message),
             ForbiddenException => (403, ex.Message),
+            ConflictException => (409, ex.Message),
             ValidationException => (400, ex.Message),
             AppException => (400, ex.Message),
             _ => (500, "Đã có lỗi xảy ra. Vui lòng thử lại hoặc liên hệ quản trị viên."),

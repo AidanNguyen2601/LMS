@@ -293,3 +293,37 @@ public class EditorImageCleanupTests
         Assert.Equal([Orphan], EditorImageCleanup.FindUnused(files, refs, Now));   // ảnh mới tải (<7 ngày) và file lạ không bị xoá
     }
 }
+
+public class XapiRulesTests
+{
+    private static System.Text.Json.JsonElement J(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement.Clone();
+
+    [Fact]
+    public void VoidTarget_RequiresStatementRef()
+    {
+        var id = Guid.NewGuid();
+        Assert.True(Lms.Modules.Learning.Packages.XapiRules.TryGetVoidTarget(J($$$"""{"verb":{"id":"http://adlnet.gov/expapi/verbs/voided"},"object":{"objectType":"StatementRef","id":"{{{id}}}"}}"""), out var t));
+        Assert.Equal(id, t);
+        Assert.False(Lms.Modules.Learning.Packages.XapiRules.TryGetVoidTarget(J($$$"""{"verb":{"id":"http://adlnet.gov/expapi/verbs/voided"},"object":{"id":"{{{id}}}"}}"""), out _));
+        Assert.False(Lms.Modules.Learning.Packages.XapiRules.TryGetVoidTarget(J("""{"verb":{"id":"http://adlnet.gov/expapi/verbs/completed"},"object":{"objectType":"StatementRef","id":"x"}}"""), out _));
+    }
+
+    [Fact]
+    public void SameContent_IgnoresServerFields_ButNotRealChanges()
+    {
+        var stored = """{"id":"a","actor":{"mbox":"mailto:a@x.vn"},"verb":{"id":"v"},"object":{"id":"o"},"timestamp":"2026-01-01T00:00:00Z"}""";
+        Assert.True(Lms.Modules.Learning.Packages.XapiRules.SameContent(stored, J("""{"actor":{"mbox":"mailto:a@x.vn"},"verb":{"id":"v"},"object":{"id":"o"},"id":"a","stored":"2026-02-02T00:00:00Z"}""")));   // khác thứ tự/trường LRS
+        Assert.False(Lms.Modules.Learning.Packages.XapiRules.SameContent(stored, J("""{"actor":{"mbox":"mailto:a@x.vn"},"verb":{"id":"v"},"object":{"id":"khac"}}""")));
+    }
+
+    [Fact]
+    public void Cursor_RoundTrips_AndRejectsGarbage()
+    {
+        var ts = new DateTime(2026, 5, 5, 1, 2, 3, DateTimeKind.Utc).AddTicks(1234); var id = Guid.NewGuid();
+        Assert.True(Lms.Modules.Learning.Packages.XapiRules.TryParseCursor(Lms.Modules.Learning.Packages.XapiRules.MakeCursor(ts, id), out var t2, out var id2));
+        Assert.Equal(ts, t2); Assert.Equal(id, id2);
+        Assert.False(Lms.Modules.Learning.Packages.XapiRules.TryParseCursor("rác", out _, out _));
+        Assert.False(Lms.Modules.Learning.Packages.XapiRules.TryParseCursor("99999999999999999999.abc", out _, out _));
+        Assert.False(Lms.Modules.Learning.Packages.XapiRules.TryParseCursor(null, out _, out _));
+    }
+}

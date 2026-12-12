@@ -300,12 +300,28 @@ public static class ApiEndpoints
             http.Response.Headers["X-Experience-API-Version"] = "1.0.3";
             return Results.NoContent();
         });
-        x.MapGet("/statements", async (HttpContext http, Guid? statementId, string? activity, int? limit, ICurrentUser u, XapiService s, CancellationToken ct) =>
+        x.MapGet("/statements", async (HttpContext http, ICurrentUser u, XapiService s, CancellationToken ct) =>
         {
+            var q = http.Request.Query;
             http.Response.Headers["X-Experience-API-Version"] = "1.0.3";
-            if (statementId is { } id) return await s.GetAsync(id, ct) is { } st && st.UserId == u.UserId ? Results.Text(st.Raw, "application/json") : Results.NotFound();
-            var list = await s.RecentAsync(u.UserId, activity, limit ?? 50, ct);
-            return Results.Text("{\"statements\":[" + string.Join(",", list.Select(l => l.Raw)) + "],\"more\":\"\"}", "application/json");
+            // Một statement theo id (còn hiệu lực) hoặc statement đã vô hiệu (voidedStatementId); chỉ của chính người học
+            if (Guid.TryParse(q["statementId"], out var id) || Guid.TryParse(q["voidedStatementId"], out id))
+                return await s.GetAsync(id, voided: q.ContainsKey("voidedStatementId"), ct) is { } st && st.UserId == u.UserId ? Results.Text(XapiOutput.Render(st), "application/json") : Results.NotFound();
+            if ((q.ContainsKey("statementId") || q.ContainsKey("voidedStatementId"))) return Results.BadRequest("statementId không hợp lệ.");
+            DateTime? Time(string key) => q.TryGetValue(key, out var t) && DateTime.TryParse(t, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var d) ? DateTime.SpecifyKind(d, DateTimeKind.Utc) : null;
+            if (q.ContainsKey("since") && Time("since") is null || q.ContainsKey("until") && Time("until") is null) return Results.BadRequest("since/until phải là thời điểm ISO 8601.");
+            Guid? reg = Guid.TryParse(q["registration"], out var rg) ? rg : null;
+            if (q.ContainsKey("registration") && reg is null) return Results.BadRequest("registration không hợp lệ.");
+            var filter = new StatementFilter(q["activity"], q["verb"], reg, Time("since"), Time("until"), string.Equals(q["ascending"], "true", StringComparison.OrdinalIgnoreCase),
+                int.TryParse(q["limit"], out var lim) ? lim : 50, q["cursor"]);
+            var (list, next) = await s.QueryAsync(u.UserId, filter, ct);
+            string more = "";
+            if (next is not null)
+            {
+                var keep = q.Where(kv => kv.Key != "cursor").Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value.ToString())}").Append($"cursor={next}");
+                more = "/xapi/statements?" + string.Join("&", keep);
+            }
+            return Results.Text("{\"statements\":[" + string.Join(",", list.Select(XapiOutput.Render)) + "],\"more\":" + JsonSerializer.Serialize(more) + "}", "application/json");
         });
     }
 }
