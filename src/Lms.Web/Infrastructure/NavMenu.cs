@@ -48,6 +48,7 @@ public static class NavMenu
         ]),
         new("Báo cáo",
         [
+            new("Bảng điều khiển", "/Reports/Dashboard", "speedometer2", Permissions.ReportsView),
             new("Tuân thủ đào tạo", "/Reports/Compliance", "clipboard-data", Permissions.ReportsView),
             new("Tuân thủ theo kỳ", "/Reports/History", "graph-up", Permissions.ReportsView),
             new("Thống kê khoá học", "/Reports/Courses", "bar-chart", Permissions.ReportsView),

@@ -737,3 +737,29 @@ public class RecommendationRulesTests
         Assert.True(RecommendationRules.GapScore(1, 1) > RecommendationRules.PeerScore(99) + RecommendationRules.CategoryBonus);
     }
 }
+
+public class RiskRulesTests
+{
+    private static readonly DateTime Now = new(2026, 12, 12, 0, 0, 0, DateTimeKind.Utc);
+
+    [Theory]
+    [InlineData(null, 0, false)]    // không hạn
+    [InlineData(-1, 10, false)]     // đã quá hạn: không tính là "nguy cơ"
+    [InlineData(20, 0, false)]      // còn lâu
+    [InlineData(10, 49, true)]
+    [InlineData(10, 50, false)]
+    [InlineData(2, 89, true)]
+    [InlineData(2, 90, false)]
+    [InlineData(3, 60, true)]
+    public void IsAtRisk(int? daysLeft, int progress, bool expected) =>
+        Assert.Equal(expected, RiskRules.IsAtRisk(daysLeft is { } d ? Now.AddDays(d) : null, Now, progress));
+
+    [Fact]
+    public void LastMonths_Returns12MonthsEndingThisMonth()
+    {
+        var m = RiskRules.LastMonths(new DateTime(2026, 3, 15, 0, 0, 0, DateTimeKind.Utc), 12);
+        Assert.Equal(12, m.Count);
+        Assert.Equal(new DateTime(2025, 4, 1, 0, 0, 0, DateTimeKind.Utc), m[0]);
+        Assert.Equal(new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), m[^1]);
+    }
+}

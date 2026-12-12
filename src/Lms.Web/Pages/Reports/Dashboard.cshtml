@@ -1,0 +1,38 @@
+@page
+@model DashboardModel
+@inject TenantTime Time
+@{ ViewData["Title"] = "Bảng điều khiển đào tạo"; var d = Model.D; var max = Math.Max(1, d.Trend.Max(t => t.Completions)); var delta = d.CompletionsLast30 - d.CompletionsPrev30; }
+<div class="lms-page-header"><h1>Bảng điều khiển đào tạo</h1></div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="lms-stat success"><i class="bi bi-shield-check"></i><div><div class="lms-stat-value">@d.ComplianceRate.ToString("0.#")%</div><div class="lms-stat-label">Tỷ lệ tuân thủ đào tạo bắt buộc</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat danger"><i class="bi bi-exclamation-octagon"></i><div><div class="lms-stat-value">@d.Overdue</div><div class="lms-stat-label">Đang quá hạn</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat warning"><i class="bi bi-hourglass-split"></i><div><div class="lms-stat-value">@d.AtRisk</div><div class="lms-stat-label">Nguy cơ quá hạn (14 ngày tới)</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat"><i class="bi bi-people"></i><div><div class="lms-stat-value">@d.ActiveUsers</div><div class="lms-stat-label">Người dùng đang hoạt động</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat"><i class="bi bi-check2-circle"></i><div><div class="lms-stat-value">@d.CompletionsLast30 <small class="fs-6 @(delta >= 0 ? "text-success" : "text-danger")">@(delta >= 0 ? "▲" : "▼") @Math.Abs(delta)</small></div><div class="lms-stat-label">Lượt hoàn thành khoá 30 ngày (so với 30 ngày trước)</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="lms-stat"><i class="bi bi-arrow-repeat"></i><div><div class="lms-stat-value">@d.CyclesExpiring30</div><div class="lms-stat-label">Kết quả học hết hiệu lực trong 30 ngày</div></div></div></div>
+</div>
+<div class="row g-4 mb-4">
+    <div class="col-xl-7"><div class="card"><div class="card-header">Lượt hoàn thành khoá học theo tháng</div><div class="card-body">
+        <div class="d-flex align-items-end gap-2" style="height:180px">
+        @foreach (var t in d.Trend)
+        {
+            <div class="flex-fill text-center small" title="@t.Month.ToString("MM/yyyy"): @t.Completions"><div class="small text-muted">@t.Completions</div><div class="bg-primary rounded-top" style="height:@(t.Completions * 140 / max)px;min-height:@(t.Completions > 0 ? 3 : 0)px"></div><div class="text-muted" style="font-size:.7rem">@t.Month.ToString("MM")</div></div>
+        }</div></div></div></div>
+    <div class="col-xl-5"><div class="card h-100"><div class="card-header">Rủi ro theo phòng ban</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Phòng ban</th><th class="text-end">Nguy cơ</th><th class="text-end">Quá hạn</th></tr></thead><tbody>
+        @if (d.DepartmentRisks.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-3">Không có rủi ro.</td></tr> }
+        @foreach (var r in d.DepartmentRisks) { <tr><td>@r.Department</td><td class="text-end">@r.AtRisk</td><td class="text-end text-danger">@r.Overdue</td></tr> }</tbody></table></div></div></div>
+</div>
+<div class="row g-4">
+    <div class="col-xl-6"><div class="card"><div class="card-header">So sánh tuân thủ giữa các phòng ban</div><div class="card-body">
+        @foreach (var g in d.Departments)
+        {
+            <div class="mb-2"><div class="d-flex justify-content-between small"><span>@g.Name</span><span>@g.Rate.ToString("0.#")% <span class="text-muted">(@g.Total)</span></span></div>
+                <div class="progress" style="height:8px"><div class="progress-bar @(g.Rate >= 90 ? "bg-success" : g.Rate >= 70 ? "bg-warning" : "bg-danger")" style="width:@((int)Math.Min(100, g.Rate))%"></div></div></div>
+        }
+        @if (d.Departments.Count == 0) { <div class="text-muted">Chưa có đợt giao bắt buộc.</div> }</div></div></div>
+    <div class="col-xl-6"><div class="card"><div class="card-header">Nhân viên có nguy cơ quá hạn (sắp đến hạn, tiến độ thấp)</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Nhân viên</th><th>Nội dung</th><th>Hạn</th><th class="text-end">Tiến độ</th></tr></thead><tbody>
+        @if (d.AtRiskRows.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-3">Không có.</td></tr> }
+        @foreach (var r in d.AtRiskRows) { <tr><td>@r.FullName<div class="small text-muted">@r.Department</div></td><td class="small">@r.AssignmentTitle</td><td class="small">@Time.Date(r.DueAt)</td><td class="text-end">@r.ProgressPercent%</td></tr> }</tbody></table></div></div></div>
+</div>
