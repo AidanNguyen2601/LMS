@@ -1,0 +1,15 @@
+@page
+@model RecommendationsModel
+@{ ViewData["Title"] = "Gợi ý cho bạn"; }
+<div class="lms-page-header"><div><h1>Gợi ý cho bạn</h1><p class="text-muted mb-0">Khoá học phù hợp dựa trên năng lực chức danh yêu cầu, đồng nghiệp cùng chức danh và chủ đề bạn đã học</p></div></div>
+@if (Model.Items.Count == 0) { <div class="alert alert-light border">Chưa có gợi ý. Hãy xem <a asp-page="Competencies">năng lực của bạn</a> hoặc <a asp-page="Catalog">thư viện khoá học</a>.</div> }
+<div class="row g-3">
+@foreach (var r in Model.Items)
+{
+    <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <a class="fw-medium text-decoration-none" asp-page="Course" asp-route-id="@r.CourseId">@r.Title</a>
+        @if (!string.IsNullOrEmpty(r.Summary)) { <p class="small text-muted mb-2">@r.Summary</p> }
+        <ul class="small mb-0">@foreach (var why in r.Reasons) { <li>@why</li> }</ul>
+    </div></div></div>
+}
+</div>

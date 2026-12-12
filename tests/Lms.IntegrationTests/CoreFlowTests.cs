@@ -1822,3 +1822,45 @@ public class SurveyTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class RecommendationTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Recommends_ByCompetencyGap_AndExcludesAlreadyTaken()
+    {
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        await using var s = f.Scope();
+        var rec = s.ServiceProvider.GetRequiredService<RecommendationService>();
+        var comp = s.ServiceProvider.GetRequiredService<CompetencyService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var course = await db.Set<Lms.Modules.Learning.Domain.Course>().Where(c => c.Status == Lms.Modules.Learning.Domain.CourseStatus.Published && c.Visibility == Lms.Modules.Learning.Domain.CourseVisibility.Catalog && c.SelfEnrollAllowed).OrderBy(c => c.Title).FirstAsync();
+        var jt = new Lms.Modules.Organization.Domain.JobTitle { Code = "TEST-REC", Name = "Chức danh gợi ý kiểm thử" };
+        db.Add(jt); await db.SaveChangesAsync();
+        var uRow = await db.Set<Lms.Modules.Organization.Domain.User>().SingleAsync(u => u.Id == cuong.Id);
+        var oldJt = uRow.JobTitleId; uRow.JobTitleId = jt.Id; await db.SaveChangesAsync();
+        var enrollments = db.Set<Lms.Modules.Learning.Domain.Enrollment>().Where(e => e.UserId == cuong.Id && e.CourseId == course.Id);
+        var had = await enrollments.AnyAsync();
+        Competency? c = null;
+        try
+        {
+            if (had) { Assert.DoesNotContain(await rec.ForUserAsync(cuong.Id), r => r.CourseId == course.Id); return; }   // đã ghi danh thì không gợi ý
+            c = await comp.SaveAsync(null, new CompetencyInput { Code = "TEST-REC", Name = "Năng lực gợi ý" });
+            await comp.SetCourseLinksAsync(c.Id, new Dictionary<Guid, int> { [course.Id] = 3 });
+            await comp.SaveMatrixAsync(new Dictionary<(Guid, Guid), int> { [(jt.Id, c.Id)] = 3 });
+            var r = (await rec.ForUserAsync(cuong.Id)).Single(x => x.CourseId == course.Id);
+            Assert.True(r.Score >= 100);
+            Assert.Contains(r.Reasons, x => x.Contains("Năng lực gợi ý"));
+            // Ghi danh rồi thì không gợi ý nữa
+            await s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.EnrollmentService>().EnrollManyAsync(course.Id, [cuong.Id], Lms.Modules.Learning.Domain.EnrollmentSource.Admin, null);
+            Assert.DoesNotContain(await rec.ForUserAsync(cuong.Id), x => x.CourseId == course.Id);
+        }
+        finally
+        {
+            db.RemoveRange(db.Set<Lms.Modules.Learning.Domain.Enrollment>().Where(e => e.UserId == cuong.Id && e.CourseId == course.Id && e.Status == Lms.Modules.Learning.Domain.EnrollmentStatus.NotStarted && !had));
+            if (c is not null) { db.RemoveRange(db.Set<JobTitleCompetency>().Where(x => x.CompetencyId == c.Id)); db.RemoveRange(db.Set<CompetencyCourse>().Where(x => x.CompetencyId == c.Id)); db.RemoveRange(db.Set<Competency>().Where(x => x.Id == c.Id)); }
+            uRow.JobTitleId = oldJt; await db.SaveChangesAsync();
+            db.Remove(await db.Set<Lms.Modules.Organization.Domain.JobTitle>().SingleAsync(j => j.Id == jt.Id)); await db.SaveChangesAsync();
+        }
+    }
+}

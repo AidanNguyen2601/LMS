@@ -724,3 +724,16 @@ public class SurveyRulesTests
         Assert.Null(R(text, null, "ok", null));
     }
 }
+
+public class RecommendationRulesTests
+{
+    [Fact]
+    public void Scores_GapDominatesPeersDominateCategory()
+    {
+        Assert.Equal(100, RecommendationRules.GapScore(3, 3));
+        Assert.Equal(102, RecommendationRules.GapScore(4, 2));
+        Assert.Equal(30, RecommendationRules.PeerScore(3));
+        Assert.Equal(50, RecommendationRules.PeerScore(99));            // có trần để không át khoảng cách năng lực
+        Assert.True(RecommendationRules.GapScore(1, 1) > RecommendationRules.PeerScore(99) + RecommendationRules.CategoryBonus);
+    }
+}

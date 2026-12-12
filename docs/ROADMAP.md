@@ -51,6 +51,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Khung năng lực (năng lực cấp 1–5, ma trận theo chức danh, quản lý đánh giá, khoảng cách, gợi ý khoá học nâng cấp) | ✅ | *Khung năng lực*, *Ma trận năng lực*, *Năng lực của tôi*, *Năng lực nhân viên*; cấp hiện tại = cao nhất giữa đánh giá và khoá đã hoàn thành |
 | Kế hoạch phát triển cá nhân (IDP: mục tiêu theo năm, thêm từ khoảng cách năng lực, quản lý duyệt, tiến độ tự cập nhật theo khoá học) | ✅ | Trang *Kế hoạch phát triển*. Kế hoạch kế nhiệm ⬜ (chưa làm) |
 | Khảo sát độc lập và đo mức độ gắn kết (ẩn danh thật sự, theo phòng ban, chỉ số gắn kết 0–100, che nhóm dưới 5 người, tự đóng, xuất CSV) | ✅ | *Khảo sát & gắn kết* (cần quyền quản lý đào tạo) và *Khảo sát* của học viên |
+| Gợi ý khoá học theo luật (khoảng cách năng lực, đồng nghiệp cùng chức danh, cùng chủ đề đã học) | ✅ | Trang *Gợi ý cho bạn*, API `GET /api/v1/me/recommendations`; chưa dùng AI/học máy |
 | Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ✅ (code theo tài liệu API + test với JSON mẫu; chưa thử tài khoản thật) |
 | Gamification: điểm, huy hiệu, bảng xếp hạng | ✅ | |
 | Webhook gửi sự kiện ra ngoài (người dùng mới, hoàn thành khoá/lộ trình, đạt thi, cấp chứng chỉ; ký HMAC-SHA256, thử lại 6 lần lùi dần, tự tắt khi lỗi liên tiếp) | ✅ | *Webhook* trong menu Hệ thống; đã gửi thật qua HTTP tới chính ứng dụng; chưa thử với ERP thật |

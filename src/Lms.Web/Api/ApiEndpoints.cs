@@ -197,6 +197,8 @@ public static class ApiEndpoints
         { await s.CheckInAsync(u.RequireUserId(), id, r.Code, ct); return Results.NoContent(); });
         me.MapPost("/me/sessions/{id:guid}/rating", async (Guid id, SessionRatingRequest r, ICurrentUser u, SessionService s, CancellationToken ct) =>
         { await s.RateAsync(u.RequireUserId(), id, r.Rating, r.InstructorRating, r.Feedback, ct); return Results.NoContent(); });
+        me.MapGet("/me/recommendations", async (ICurrentUser u, RecommendationService s, CancellationToken ct) =>
+            (await s.ForUserAsync(u.RequireUserId(), 12, ct)).Select(r => new { r.CourseId, r.Title, r.Summary, r.Score, r.Reasons }));
         me.MapGet("/notifications", async (ICurrentUser u, NotificationService s, CancellationToken ct) =>
             (await s.RecentAsync(u.RequireUserId(), 50, ct)).Select(n => new { n.Id, n.Title, n.Message, n.Link, n.IsRead, n.CreatedAt }));
         me.MapPost("/notifications/read", async (ReadRequest r, ICurrentUser u, NotificationService s, CancellationToken ct) =>
