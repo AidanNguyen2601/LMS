@@ -277,3 +277,19 @@ public class EditorImageTests
     [InlineData("0123456789abcdef_img.png", false)]
     public void IsValidName(string name, bool ok) => Assert.Equal(ok, Lms.Modules.Learning.Application.EditorImageService.IsValidName(name));
 }
+
+public class EditorImageCleanupTests
+{
+    private static readonly DateTime Now = new(2026, 6, 20, 0, 0, 0, DateTimeKind.Utc);
+    private const string Used = "0123456789abcdef0123456789abcdef_img.png", Orphan = "fedcba9876543210fedcba9876543210_img.jpg", Fresh = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_img.gif";
+
+    [Fact]
+    public void FindsOnlyOldUnreferencedImages()
+    {
+        var html = $"<p>x</p><img src=\"/files/editor/{Guid.NewGuid()}/{Used}\" alt=\"a\">";
+        var refs = EditorImageCleanup.ReferencedNames([html, null, "<p>không ảnh</p>"]);
+        Assert.Contains(Used, refs);
+        var files = new[] { (Used, Now.AddDays(-30)), (Orphan, Now.AddDays(-30)), (Fresh, Now.AddDays(-1)), ("khong-hop-le.txt", Now.AddDays(-99)) };
+        Assert.Equal([Orphan], EditorImageCleanup.FindUnused(files, refs, Now));   // ảnh mới tải (<7 ngày) và file lạ không bị xoá
+    }
+}

@@ -55,6 +55,8 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IConfigurat
                 await scope.ServiceProvider.GetRequiredService<ProctoringService>().PurgeOldSnapshotsAsync(retention, ct);
                 // Dọn file tạm của lượt tải lên bị bỏ dở quá 24 giờ
                 scope.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.ChunkedUploadService>().CleanupStale(DateTime.UtcNow);
+                // Dọn ảnh trình soạn thảo không còn nội dung nào dùng (quá 7 ngày)
+                await Lms.Modules.Learning.Application.EditorImageCleanup.RunAsync(scope.ServiceProvider.GetRequiredService<DbContext>(), scope.ServiceProvider.GetRequiredService<Lms.SharedKernel.Abstractions.IFileStorage>(), tenantId, DateTime.UtcNow, ct);
                 var summary = await scope.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(ct);
                 if (submitted + summary.Synced + summary.Renewed + summary.Reminders + summary.SessionReminders > 0)
                     logger.LogInformation("Tenant {Tenant}: giao mới {Synced}, đào tạo lại {Renewed}, nhắc {Reminders}, nhắc lớp {Sessions}, tự nộp bài {Submitted}",

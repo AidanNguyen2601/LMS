@@ -10,7 +10,7 @@ namespace Lms.Web.Pages.Admin;
 
 [HasPermission(Permissions.SettingsManage)]
 public sealed class SettingsModel(TenantService tenants, AuthService auth, ITenantSettings settings, IAuthenticationSchemeProvider schemes,
-    Lms.Modules.Organization.Application.Scim.ScimService scim, SamlSettingsService saml, RoleService roles, IAppUrls urls) : LmsPageModel
+    Lms.Modules.Organization.Application.Scim.ScimService scim, SamlSettingsService saml, RoleService roles, UserContextCache userCache, IAppUrls urls) : LmsPageModel
 {
     private static readonly string[] EditableKeys =
     [
@@ -49,7 +49,8 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
             if (mode == "roles" && chosen.Length == 0) throw new Lms.SharedKernel.Errors.ValidationException("Chọn ít nhất một vai trò cần bắt buộc 2FA.");
             await settings.SetAsync(SettingKeys.Require2fa, mode, Ct);
             await settings.SetAsync(SettingKeys.Require2faRoles, string.Join(',', chosen), Ct);
-        }, "Đã lưu chính sách xác thực 2 lớp. Người dùng chưa bật sẽ được yêu cầu cài đặt ở lần truy cập tiếp theo (trong vài phút).", () => RedirectToPage());
+            userCache.InvalidateAll();
+        }, "Đã lưu chính sách xác thực 2 lớp. Người dùng chưa bật sẽ được yêu cầu cài đặt ngay ở lần truy cập tiếp theo.", () => RedirectToPage());
 
     public Task<IActionResult> OnPostSamlSaveAsync(string entityId, string ssoUrl, string certificate) =>
         RunAndRedirectAsync(() => saml.SaveAsync(entityId, ssoUrl, certificate, allowHttp: false, Ct), "Đã lưu cấu hình SAML.", () => RedirectToPage());

@@ -90,10 +90,13 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
                     r.Item.EstimatedCost - r.Actual, r.AssignmentTitle, r.Assigned, r.Completed, r.CostPerCompletion, PlanLabels.Of(r.Item.Status),
                 }))
             .AddSheet("Theo quý", ["Quý", "Dự toán", "Thực chi"], s.ByQuarter.Select(q => new object?[] { $"Quý {q.Quarter}", q.Estimated, q.Actual }))
-            .AddSheet("Chi phí", ["Ngày", "Nội dung", "Hạng mục", "Loại", "Nhà cung cấp", "Số hoá đơn", "Số tiền"],
+            .AddSheet("Phân bổ phòng ban", ["Phòng ban", "Phân bổ", "Đã chi", "Còn lại", "% sử dụng"],
+                (d.Allocations ?? []).Select(a => new object?[] { a.DepartmentName, a.Allocated, a.Spent, a.Remaining, a.UsedPercent })
+                    .Append(["(Chưa phân bổ)", d.Unallocated, null, null, null]).Append(["(Chi phí không gắn phòng ban)", null, d.UnattributedSpent, null, null]))
+            .AddSheet("Chi phí", ["Ngày", "Nội dung", "Hạng mục", "Phòng ban", "Loại", "Nhà cung cấp", "Số hoá đơn", "Số tiền"],
                 d.Expenses.OrderBy(e => e.SpentOn).Select(e => new object?[]
                 {
-                    e.SpentOn, e.Description, d.Items.FirstOrDefault(r => r.Item.Id == e.ItemId)?.Item.Title ?? "(chung)", PlanLabels.Of(e.Category), e.Vendor, e.InvoiceNo, e.Amount,
+                    e.SpentOn, e.Description, d.Items.FirstOrDefault(r => r.Item.Id == e.ItemId)?.Item.Title ?? "(chung)", (d.Allocations ?? []).FirstOrDefault(a => a.DepartmentId == e.DepartmentId)?.DepartmentName, PlanLabels.Of(e.Category), e.Vendor, e.InvoiceNo, e.Amount,
                 }))
             .ToBytes();
     }
@@ -119,6 +122,10 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
                     s.ByQuarter.Select(q => (IReadOnlyList<string>)[$"Quý {q.Quarter}", M(q.Estimated), M(q.Actual), M(q.Estimated - q.Actual)]).ToList()),
                 new PdfTable("Thực chi theo loại", [new("Loại chi phí", 3), new("Số tiền", 2, true), new("Tỷ trọng", 1, true)],
                     s.ByCategory.Select(kv => (IReadOnlyList<string>)[PlanLabels.Of(kv.Key), M(kv.Value), s.Actual == 0 ? "" : Pct(Math.Round(kv.Value * 100m / s.Actual, 1))]).ToList()),
+                .. (d.Allocations is { Count: > 0 } al
+                    ? new[] { new PdfTable("Phân bổ ngân sách theo phòng ban", [new("Phòng ban", 3), new("Phân bổ", 2, true), new("Đã chi", 2, true), new("Còn lại", 2, true), new("Sử dụng", 1, true)],
+                        al.Select(a => (IReadOnlyList<string>)[a.DepartmentName, M(a.Allocated), M(a.Spent), M(a.Remaining), Pct(a.UsedPercent)]).ToList()) }
+                    : Array.Empty<PdfTable>()),
             ], Accent));
     }
 

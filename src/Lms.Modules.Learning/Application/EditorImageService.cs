@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Lms.Modules.Organization.Application;
 using Lms.SharedKernel.Abstractions;
 using Lms.SharedKernel.Errors;
+using Microsoft.EntityFrameworkCore;
 
 namespace Lms.Modules.Learning.Application;
 
@@ -33,5 +34,38 @@ public static partial class EditorImageService
         ms.Position = 0;
         var key = await storage.SaveAsync(ms, Folder(tenantId), "img" + ext, ct);
         return $"/files/editor/{tenantId}/{Path.GetFileName(key)}";
+    }
+}
+
+/// <summary>
+/// Dọn ảnh trình soạn thảo không còn được nội dung nào dùng (người soạn đổi ý, xoá ảnh khỏi bài giảng, xoá khoá học...).
+/// Chỉ xoá ảnh cũ hơn MinAge để không xoá nhầm ảnh vừa tải lên khi bài giảng chưa kịp lưu.
+/// </summary>
+public static partial class EditorImageCleanup
+{
+    public static readonly TimeSpan MinAge = TimeSpan.FromDays(7);
+
+    [GeneratedRegex(@"[0-9a-f]{32}_img\.(png|jpg|gif|webp)")]
+    private static partial Regex NameInText();
+
+    /// <summary>Tên file ảnh có mặt trong các đoạn nội dung (HTML).</summary>
+    public static HashSet<string> ReferencedNames(IEnumerable<string?> contents) =>
+        contents.Where(c => !string.IsNullOrEmpty(c)).SelectMany(c => NameInText().Matches(c!).Select(m => m.Value)).ToHashSet();
+
+    /// <summary>Ảnh quá tuổi và không được tham chiếu.</summary>
+    public static List<string> FindUnused(IEnumerable<(string Name, DateTime LastWriteUtc)> files, ISet<string> referenced, DateTime nowUtc) =>
+        files.Where(f => EditorImageService.IsValidName(f.Name) && nowUtc - f.LastWriteUtc >= MinAge && !referenced.Contains(f.Name)).Select(f => f.Name).ToList();
+
+    public static async Task<int> RunAsync(Microsoft.EntityFrameworkCore.DbContext db, IFileStorage storage, Guid tenantId, DateTime nowUtc, CancellationToken ct = default)
+    {
+        var dir = storage.GetPhysicalPath(EditorImageService.Folder(tenantId));
+        if (!Directory.Exists(dir)) return 0;
+        var files = new DirectoryInfo(dir).EnumerateFiles().Select(f => (f.Name, f.LastWriteTimeUtc)).ToList();
+        if (!files.Any(f => nowUtc - f.LastWriteTimeUtc >= MinAge)) return 0;   // chưa có ảnh nào đủ tuổi → khỏi truy vấn
+        var contents = await db.Set<Domain.Course>().Where(c => c.Description != null && c.Description.Contains("_img.")).Select(c => c.Description)
+            .Concat(db.Set<Domain.Lesson>().Where(l => l.Body != null && l.Body.Contains("_img.")).Select(l => l.Body)).ToListAsync(ct);
+        var unused = FindUnused(files, ReferencedNames(contents), nowUtc);
+        foreach (var name in unused) await storage.DeleteAsync($"{EditorImageService.Folder(tenantId)}/{name}", ct);
+        return unused.Count;
     }
 }

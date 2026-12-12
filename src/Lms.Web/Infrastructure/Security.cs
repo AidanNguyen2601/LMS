@@ -74,7 +74,8 @@ public static class EndpointPermissionExtensions
 /// <summary>Cache quyền/trạng thái người dùng 2 phút để không truy vấn DB mỗi request.</summary>
 public sealed class UserContextCache(IMemoryCache cache, IServiceScopeFactory scopes)
 {
-    private static string Key(Guid id) => $"usrctx:{id}";
+    private int _epoch;   // tăng khi đổi chính sách cấp doanh nghiệp (vd. bắt buộc 2FA) để mọi bản cache cũ bị bỏ ngay
+    private string Key(Guid id) => $"usrctx:{_epoch}:{id}";
 
     public async Task<UserSecurityContext?> GetAsync(Guid userId, CancellationToken ct)
     {
@@ -86,6 +87,9 @@ public sealed class UserContextCache(IMemoryCache cache, IServiceScopeFactory sc
     }
 
     public void Invalidate(Guid userId) => cache.Remove(Key(userId));
+
+    /// <summary>Bỏ toàn bộ cache quyền/chính sách (bản cũ tự hết hạn sau 2 phút).</summary>
+    public void InvalidateAll() => Interlocked.Increment(ref _epoch);
 }
 
 /// <summary>Sau khi xác thực: nạp quyền vào RequestContext; đăng xuất nếu tài khoản bị khoá/đổi mật khẩu/đổi quyền (SecurityStamp).</summary>
@@ -94,6 +98,10 @@ public sealed class UserContextMiddleware(RequestDelegate next)
 
     private static readonly string[] ExemptPrefixes = ["/Account", "/language", "/Error", "/health", "/files/logo", "/api/v1/auth", "/lib", "/css", "/js"];
     private static bool TwoFactorExempt(PathString path) => ExemptPrefixes.Any(p => path.StartsWithSegments(p));
+
+    /// <summary>Quản trị cấu hình vẫn vào được trang Cấu hình khi chưa bật 2FA để chỉnh lại chính sách nếu lỡ khoá mình (và cài đặt 2FA cho chính mình).</summary>
+    private static bool CanReachSettings(PathString path, UserSecurityContext sec) =>
+        path.StartsWithSegments("/Admin/Settings") && sec.Permissions.Contains(Lms.SharedKernel.Security.Permissions.SettingsManage);
     public async Task InvokeAsync(HttpContext http, RequestContext ctx, UserContextCache cache)
     {
         if (http.User.Identity?.IsAuthenticated == true && http.User.GetUserId() is { } userId)
@@ -110,7 +118,7 @@ public sealed class UserContextMiddleware(RequestDelegate next)
                 await http.SignOutAsync(AuthSchemes.Cookie);
                 http.User = new ClaimsPrincipal(new ClaimsIdentity());
             }
-            else if (sec.TwoFactorRequired && !TwoFactorExempt(http.Request.Path))
+            else if (sec.TwoFactorRequired && !TwoFactorExempt(http.Request.Path) && !CanReachSettings(http.Request.Path, sec))
             {
                 // Doanh nghiệp bắt buộc 2FA nhưng người dùng chưa bật: chỉ cho vào trang cài đặt 2FA
                 ctx.SetUser(sec);

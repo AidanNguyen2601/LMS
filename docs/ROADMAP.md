@@ -11,7 +11,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Video tải lên / link, đo % xem, chống tua | ✅ | YouTube/Vimeo nhúng không đo được % |
 | Tài liệu PDF xem trực tiếp; Word/PowerPoint/Excel xem trực tiếp (chuyển PDF bằng LibreOffice, hàng đợi nền) | ✅ | Đã thử 3 định dạng có tiếng Việt; file lớn >100 MB chỉ tải về; xem Excel nhiều cột có thể bị chia trang |
 | Lộ trình học, tiến độ, chứng chỉ lộ trình | ✅ | Lộ trình tuần tự khoá cứng (khoá chỉ ghi danh qua lộ trình; khoá được giao trực tiếp không bị khoá) |
-| Trình soạn thảo rich text (WYSIWYG) | ✅ | Bài đọc + mô tả khoá học; lọc HTML phía máy chủ (HtmlSanitizer). Chèn ảnh (tải lên ≤5 MB, kiểm tra nội dung, lưu theo doanh nghiệp) và bảng (Tab chuyển ô) ✅; chưa thu gọn/đổi kích thước ảnh, chưa dọn ảnh không còn dùng |
+| Trình soạn thảo rich text (WYSIWYG) | ✅ | Bài đọc + mô tả khoá học; lọc HTML phía máy chủ (HtmlSanitizer). Chèn ảnh (tải lên ≤5 MB, kiểm tra nội dung, lưu theo doanh nghiệp) và bảng (Tab chuyển ô) ✅; tự thu nhỏ ảnh PNG/JPEG >1600 px hoặc >1 MB trước khi tải lên (trình duyệt); tự xoá ảnh không còn nội dung nào dùng sau 7 ngày (job nền) |
 | Upload file lớn theo từng phần (có tiến trình, thử lại, nối tiếp) và chuyển video sang HLS (ffmpeg, hàng đợi nền, phát bằng hls.js, tự quay về file gốc khi chưa xong/lỗi) | ✅ | Chỉ một mức chất lượng 720p (nhiều mức ABR ⬜); chưa thử phát hls.js trên trình duyệt thật; SCORM/gói zip chưa dùng upload chia nhỏ ⬜ |
 
 ## Thi & đánh giá
@@ -31,7 +31,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Nhắc hạn / quá hạn / báo quản lý, chống trùng | ✅ | Mẫu email theo doanh nghiệp (*Mẫu email*), gửi thử |
 | Đào tạo lại định kỳ, gia hạn, miễn | ✅ | Áp dụng cả khoá học và lộ trình (chứng chỉ lộ trình mới mỗi chu kỳ) |
 | Báo cáo tuân thủ, nhóm, thống kê khoá; xuất CSV/Excel/PDF; tuân thủ theo kỳ (tháng/quý) | ✅ | Theo kỳ tính lại từ dữ liệu giao; đào tạo lại chỉ chu kỳ hiện tại |
-| Kế hoạch & ngân sách đào tạo năm (duyệt, dự toán, chi phí thực tế, theo quý/loại, chi phí/học viên, xuất Excel/PDF) | ✅ | Phân bổ ngân sách theo phòng ban con ✅ (khoá cùng ngân sách; chi phí gắn phòng ban, theo dõi còn lại/vượt); nhập chi phí từ CSV/Excel ✅ (tất cả hoặc không, báo lỗi theo dòng, ≤2.000 dòng); xuất Excel/PDF chưa có cột phòng ban |
+| Kế hoạch & ngân sách đào tạo năm (duyệt, dự toán, chi phí thực tế, theo quý/loại, chi phí/học viên, xuất Excel/PDF) | ✅ | Phân bổ ngân sách theo phòng ban con ✅ (khoá cùng ngân sách; chi phí gắn phòng ban, theo dõi còn lại/vượt); nhập chi phí từ CSV/Excel ✅ (tất cả hoặc không, báo lỗi theo dòng, ≤2.000 dòng); xuất Excel/PDF có phân bổ và cột phòng ban |
 | Đánh giá sau đào tạo (Kirkpatrick 4 cấp: phiếu học viên, điểm thi trước/sau, quản lý đánh giá áp dụng sau N ngày, chỉ số kết quả) | ✅ | Nhắc lại phiếu chưa trả lời ✅ (sau 3 ngày, lặp 3 ngày, tối đa 2 lần); ROI (cấp 5) ⬜ |
 
 ## Nền tảng & tích hợp

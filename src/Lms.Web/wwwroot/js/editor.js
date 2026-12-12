@@ -16,6 +16,23 @@
         .map(p => '<p>' + p.trim().split('\n').map(esc).join('<br>') + '</p>').join('');
 
 
+    // Thu nhỏ ảnh PNG/JPEG quá lớn (cạnh dài > 1600 px) trước khi tải lên để tiết kiệm dung lượng; chỉ dùng bản nhỏ khi thật sự nhẹ hơn
+    async function shrink(file) {
+        const MAX = 1600;
+        if (!/^image\/(png|jpeg)$/.test(file.type) || !window.createImageBitmap) return file;
+        try {
+            const bmp = await createImageBitmap(file);
+            const scale = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+            if (scale === 1 && file.size < 1024 * 1024) { bmp.close && bmp.close(); return file; }
+            const c = document.createElement('canvas');
+            c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+            c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+            bmp.close && bmp.close();
+            const out = await new Promise(r => c.toBlob(r, file.type, 0.85));
+            return out && out.size < file.size ? out : file;
+        } catch (e) { return file; }
+    }
+
     // Chọn ảnh → tải lên máy chủ (lưu theo doanh nghiệp, kiểm tra nội dung file) → chèn vào vị trí con trỏ
     function pickImage(area) {
         const sel = window.getSelection();
@@ -23,8 +40,9 @@
         const input = document.createElement('input');
         input.type = 'file'; input.accept = 'image/png,image/jpeg,image/gif,image/webp';
         input.addEventListener('change', async () => {
-            const file = input.files && input.files[0];
+            let file = input.files && input.files[0];
             if (!file) return;
+            file = await shrink(file);
             if (file.size > 5 * 1024 * 1024) { alert('Ảnh tối đa 5 MB.'); return; }
             try {
                 const res = await fetch('/api/v1/admin/editor-images', {

@@ -88,7 +88,7 @@
     }
 </div></div>
 <div class="card mt-4" id="twofactor"><div class="card-header">Bắt buộc xác thực 2 lớp (2FA)</div><div class="card-body">
-    <p class="text-muted small">Người dùng đăng nhập bằng mật khẩu mà chưa bật 2FA sẽ bị chuyển tới trang cài đặt 2FA cho tới khi hoàn tất. Tài khoản SSO không áp dụng (IdP tự lo xác thực nhiều lớp). Người mất điện thoại được quản trị viên đặt lại 2FA ở trang Người dùng.</p>
+    <p class="text-muted small">Người dùng đăng nhập bằng mật khẩu mà chưa bật 2FA sẽ bị chuyển tới trang cài đặt 2FA cho tới khi hoàn tất. Tài khoản SSO không áp dụng (IdP tự lo xác thực nhiều lớp). Người mất điện thoại được quản trị viên đặt lại 2FA ở trang Người dùng. <strong>Nên bật 2FA cho chính tài khoản quản trị trước khi áp dụng.</strong> Quản trị viên chưa bật vẫn vào được trang Cấu hình này để chỉnh lại chính sách.</p>
     <form method="post" asp-page-handler="TwoFactorPolicy" class="vstack gap-2">
         <label class="form-check"><input class="form-check-input" type="radio" name="mode" value="off" checked="@(Model.TwoFactorMode == "off")" /> <span class="form-check-label">Không bắt buộc</span></label>
         <label class="form-check"><input class="form-check-input" type="radio" name="mode" value="all" checked="@(Model.TwoFactorMode == "all")" /> <span class="form-check-label">Bắt buộc với mọi người dùng</span></label>
