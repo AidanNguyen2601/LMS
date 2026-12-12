@@ -20,6 +20,7 @@ public static class NavMenu
             new("Lớp trực tuyến", "/Learn/Sessions", "camera-video"),
             new("Phiếu đánh giá", "/Learn/Evaluations", "ui-checks"),
             new("Năng lực của tôi", "/Learn/Competencies", "bullseye"),
+            new("Kế hoạch phát triển", "/Learn/Development", "signpost-2"),
             new("Đề xuất đào tạo", "/Learn/Requests", "send-plus"),
             new("Bảng xếp hạng", "/Learn/Leaderboard", "trophy"),
         ]),

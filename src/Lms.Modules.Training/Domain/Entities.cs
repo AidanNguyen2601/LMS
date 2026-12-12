@@ -362,3 +362,34 @@ public sealed class UserCompetency : TenantEntity
     public DateTime AssessedAt { get; set; }
     public string? Note { get; set; }
 }
+
+// ---------- Kế hoạch phát triển cá nhân (IDP) ----------
+
+public enum DevelopmentPlanStatus { Draft = 0, Submitted = 1, Approved = 2, Rejected = 3 }
+public enum DevelopmentGoalStatus { Planned = 0, InProgress = 1, Done = 2, Cancelled = 3 }
+
+/// <summary>Kế hoạch phát triển cá nhân theo năm: nhân viên đặt mục tiêu, quản lý duyệt, theo dõi tiến độ.</summary>
+public sealed class DevelopmentPlan : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public int Year { get; set; }
+    public DevelopmentPlanStatus Status { get; set; } = DevelopmentPlanStatus.Draft;
+    public DateTime? SubmittedAt { get; set; }
+    public Guid? DecidedBy { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public string? DecisionNote { get; set; }
+    public List<DevelopmentGoal> Goals { get; set; } = [];
+}
+
+public sealed class DevelopmentGoal : TenantEntity
+{
+    public Guid PlanId { get; set; }
+    public string Title { get; set; } = "";
+    public Guid? CompetencyId { get; set; }
+    /// <summary>Khoá học thực hiện mục tiêu: hoàn thành khoá thì mục tiêu tự tính là hoàn thành.</summary>
+    public Guid? CourseId { get; set; }
+    public DateOnly? TargetDate { get; set; }
+    public DevelopmentGoalStatus Status { get; set; } = DevelopmentGoalStatus.Planned;
+    public string? Note { get; set; }
+    public int SortOrder { get; set; }
+}

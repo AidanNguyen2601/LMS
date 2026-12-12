@@ -1697,3 +1697,59 @@ public class CompetencyTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class DevelopmentPlanTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Idp_Goals_FromGaps_Submit_Approve_AutoProgress()
+    {
+        var em = await f.DemoUserAsync("em@demo.vn");
+        var boss = await f.DemoUserAsync("truongphong.it@demo.vn");
+        var other = await f.DemoUserAsync("binh@demo.vn");
+        await using var s = f.Scope();
+        var svc = s.ServiceProvider.GetRequiredService<DevelopmentPlanService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var row = await db.Set<Lms.Modules.Organization.Domain.User>().SingleAsync(u => u.Id == em.Id);
+        var oldMgr = row.ManagerId; row.ManagerId = boss.Id; await db.SaveChangesAsync();
+        var course = await db.Set<Lms.Modules.Learning.Domain.Course>().Where(c => c.Status == Lms.Modules.Learning.Domain.CourseStatus.Published).OrderBy(c => c.Title).FirstAsync();
+        var year = 2033;
+        try
+        {
+            var plan = await svc.GetOrCreateAsync(em.Id, year);
+            Assert.Equal(plan.Id, (await svc.GetOrCreateAsync(em.Id, year)).Id);                   // không tạo trùng
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SubmitAsync(em.Id, plan.Id));  // chưa có mục tiêu
+            await Assert.ThrowsAsync<NotFoundException>(() => svc.AddGoalAsync(other.Id, plan.Id, new GoalInput { Title = "x" }));   // không sửa kế hoạch của người khác
+            var g1 = await svc.AddGoalAsync(em.Id, plan.Id, new GoalInput { Title = "Học khoá bảo mật", CourseId = course.Id });
+            await svc.AddGoalAsync(em.Id, plan.Id, new GoalInput { Title = "Đọc sách" });
+            await svc.SubmitAsync(em.Id, plan.Id);
+            await Assert.ThrowsAsync<ValidationException>(() => svc.AddGoalAsync(em.Id, plan.Id, new GoalInput { Title = "Sau khi gửi" }));   // khoá khi chờ duyệt
+            Assert.Contains(await svc.PendingForAsync(boss.Id, false), v => v.Plan.Id == plan.Id);
+            Assert.DoesNotContain(await svc.PendingForAsync(other.Id, false), v => v.Plan.Id == plan.Id);
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.DecideAsync(other.Id, false, plan.Id, true, null));
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.DecideAsync(em.Id, true, plan.Id, true, null));
+            await Assert.ThrowsAsync<ValidationException>(() => svc.DecideAsync(boss.Id, false, plan.Id, false, ""));
+            await svc.DecideAsync(boss.Id, false, plan.Id, false, "Thêm mục tiêu kỹ năng mềm");           // trả lại
+            await svc.AddGoalAsync(em.Id, plan.Id, new GoalInput { Title = "Kỹ năng thuyết trình" });       // sửa được và về Nháp
+            await svc.SubmitAsync(em.Id, plan.Id);
+            await svc.DecideAsync(boss.Id, false, plan.Id, true, null);
+            Assert.Equal(DevelopmentPlanStatus.Approved, (await svc.ViewAsync(plan.Id)).Plan.Status);
+
+            // Tiến độ: tự cập nhật theo khoá học; cập nhật tay vẫn được sau khi duyệt
+            await svc.UpdateProgressAsync(em.Id, plan.Id, g1.Id, DevelopmentGoalStatus.InProgress, "Đang học");
+            Assert.Equal(DevelopmentGoalStatus.InProgress, (await svc.ViewAsync(plan.Id)).Goals.Single(g => g.Goal.Id == g1.Id).EffectiveStatus);
+            db.Add(new Lms.Modules.Learning.Domain.CourseCompletion { UserId = em.Id, CourseId = course.Id, EnrollmentId = Guid.NewGuid(), CompletedAt = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+            var v = await svc.ViewAsync(plan.Id);
+            Assert.Equal(DevelopmentGoalStatus.Done, v.Goals.Single(g => g.Goal.Id == g1.Id).EffectiveStatus);
+            Assert.Equal(1, v.Done); Assert.Equal(3, v.Active);
+        }
+        finally
+        {
+            db.RemoveRange(db.Set<Lms.Modules.Learning.Domain.CourseCompletion>().Where(c => c.UserId == em.Id && c.CourseId == course.Id && c.CompletedAt > DateTime.UtcNow.AddMinutes(-5) && c.Score == null && c.CertificateId == null));
+            db.RemoveRange(db.Set<DevelopmentPlan>().Where(p => p.UserId == em.Id && p.Year == year));
+            row.ManagerId = oldMgr; await db.SaveChangesAsync();
+        }
+    }
+}

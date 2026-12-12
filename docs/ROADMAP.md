@@ -49,6 +49,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Lớp học tập trung (ILT): học viên tự đăng ký, sức chứa, danh sách chờ tự lấp chỗ, quản lý duyệt đăng ký, điểm danh QR đổi mỗi phút, đánh giá lớp và giảng viên | ✅ | Tab *Lớp mở đăng ký* ở *Lớp học*; màn hình QR ở trang sửa lớp; API `/api/v1/me/sessions/...` |
 | Giảng viên và đối tác đào tạo (hồ sơ nội bộ/bên ngoài, đơn giá giờ giảng, chống trùng lịch, giờ dạy, chi phí, điểm đánh giá, ghi chi phí giảng vào kế hoạch ngân sách) | ✅ | Trang *Giảng viên*; chọn hồ sơ khi tạo lớp |
 | Khung năng lực (năng lực cấp 1–5, ma trận theo chức danh, quản lý đánh giá, khoảng cách, gợi ý khoá học nâng cấp) | ✅ | *Khung năng lực*, *Ma trận năng lực*, *Năng lực của tôi*, *Năng lực nhân viên*; cấp hiện tại = cao nhất giữa đánh giá và khoá đã hoàn thành |
+| Kế hoạch phát triển cá nhân (IDP: mục tiêu theo năm, thêm từ khoảng cách năng lực, quản lý duyệt, tiến độ tự cập nhật theo khoá học) | ✅ | Trang *Kế hoạch phát triển*. Kế hoạch kế nhiệm ⬜ (chưa làm) |
 | Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ✅ (code theo tài liệu API + test với JSON mẫu; chưa thử tài khoản thật) |
 | Gamification: điểm, huy hiệu, bảng xếp hạng | ✅ | |
 | Webhook gửi sự kiện ra ngoài (người dùng mới, hoàn thành khoá/lộ trình, đạt thi, cấp chứng chỉ; ký HMAC-SHA256, thử lại 6 lần lùi dần, tự tắt khi lỗi liên tiếp) | ✅ | *Webhook* trong menu Hệ thống; đã gửi thật qua HTTP tới chính ứng dụng; chưa thử với ERP thật |

@@ -267,3 +267,24 @@ internal sealed class UserCompetencyConfig : IEntityTypeConfiguration<UserCompet
         b.HasIndex(x => new { x.TenantId, x.UserId, x.CompetencyId }).IsUnique();
     }
 }
+
+internal sealed class DevelopmentPlanConfig : IEntityTypeConfiguration<DevelopmentPlan>
+{
+    public void Configure(EntityTypeBuilder<DevelopmentPlan> b)
+    {
+        b.ToTable("development_plans", Schema.Name);
+        b.Property(x => x.DecisionNote).HasMaxLength(500);
+        b.HasIndex(x => new { x.TenantId, x.UserId, x.Year }).IsUnique();
+        b.HasMany(x => x.Goals).WithOne().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class DevelopmentGoalConfig : IEntityTypeConfiguration<DevelopmentGoal>
+{
+    public void Configure(EntityTypeBuilder<DevelopmentGoal> b)
+    {
+        b.ToTable("development_goals", Schema.Name);
+        b.Property(x => x.Title).HasMaxLength(300);
+        b.Property(x => x.Note).HasMaxLength(500);
+    }
+}

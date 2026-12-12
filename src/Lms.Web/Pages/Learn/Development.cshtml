@@ -1,0 +1,75 @@
+@page
+@model DevelopmentModel
+@using Lms.Modules.Training.Domain
+@{ ViewData["Title"] = "Kế hoạch phát triển cá nhân"; var approve = Model.Tab == "approve"; var p = Model.Mine.Plan; var editable = p.Status is DevelopmentPlanStatus.Draft or DevelopmentPlanStatus.Rejected; }
+@functions {
+    static string Name(DevelopmentGoalStatus s) => s switch { DevelopmentGoalStatus.Planned => "Dự kiến", DevelopmentGoalStatus.InProgress => "Đang thực hiện", DevelopmentGoalStatus.Done => "Hoàn thành", _ => "Huỷ" };
+    static string Color(DevelopmentGoalStatus s) => s switch { DevelopmentGoalStatus.Done => "success", DevelopmentGoalStatus.InProgress => "primary", DevelopmentGoalStatus.Cancelled => "secondary", _ => "light text-dark border" };
+}
+<div class="lms-page-header"><div><h1>Kế hoạch phát triển cá nhân</h1><p class="text-muted mb-0">Mục tiêu học tập và phát triển năng lực của bạn trong năm</p></div></div>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(approve ? "" : "active")" href="?year=@Model.CurrentYear">Kế hoạch của tôi</a></li>
+    <li class="nav-item"><a class="nav-link @(approve ? "active" : "")" href="?tab=approve">Chờ tôi duyệt @if (Model.Pending.Count > 0) { <span class="badge text-bg-warning">@Model.Pending.Count</span> }</a></li>
+</ul>
+@if (!approve)
+{
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+        <a class="btn btn-sm btn-outline-secondary" href="?year=@(Model.CurrentYear - 1)">‹</a><strong>Năm @Model.CurrentYear</strong><a class="btn btn-sm btn-outline-secondary" href="?year=@(Model.CurrentYear + 1)">›</a>
+        <span class="ms-2">@switch (p.Status) { case DevelopmentPlanStatus.Draft: @Labels.Badge("Nháp", "secondary"); break; case DevelopmentPlanStatus.Submitted: @Labels.Badge("Chờ duyệt", "warning"); break; case DevelopmentPlanStatus.Approved: @Labels.Badge("Đã duyệt", "success"); break; default: @Labels.Badge("Cần chỉnh sửa", "danger"); break; }</span>
+        <span class="small text-muted">Hoàn thành @Model.Mine.Done / @Model.Mine.Active mục tiêu</span>
+    </div>
+    @if (!string.IsNullOrEmpty(p.DecisionNote)) { <div class="alert alert-@(p.Status == DevelopmentPlanStatus.Rejected ? "warning" : "light border")">Ghi chú của quản lý: @p.DecisionNote</div> }
+    <div class="row g-4">
+        <div class="col-lg-7"><div class="card"><div class="list-group list-group-flush">
+            @if (Model.Mine.Goals.Count == 0) { <div class="list-group-item text-muted">Chưa có mục tiêu nào cho năm này.</div> }
+            @foreach (var g in Model.Mine.Goals)
+            {
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between gap-2"><div><div class="fw-medium">@g.Goal.Title</div>
+                        <div class="small text-muted">@(g.CompetencyName is { } cn ? "Năng lực: " + cn + " · " : "")@(g.CourseTitle is { } ct ? "Khoá: " + ct + " · " : "")@(g.Goal.TargetDate is { } td ? "Hạn " + td.ToString("dd/MM/yyyy") : "")</div></div>
+                        <span class="badge text-bg-@Color(g.EffectiveStatus) align-self-start">@Name(g.EffectiveStatus)</span></div>
+                    @if (g.CourseCompleted) { <div class="small text-success">Đã hoàn thành khoá học liên quan.</div> }
+                    <form method="post" asp-page-handler="Progress" asp-route-planId="@p.Id" asp-route-goalId="@g.Goal.Id" asp-route-year="@Model.CurrentYear" class="row g-2 mt-1">
+                        <div class="col-auto"><select class="form-select form-select-sm" name="status">@foreach (var s in Enum.GetValues<DevelopmentGoalStatus>()) { <option value="@s" selected="@(s == g.Goal.Status)">@Name(s)</option> }</select></div>
+                        <div class="col"><input class="form-control form-control-sm" name="note" value="@g.Goal.Note" maxlength="500" placeholder="Ghi chú tiến độ" /></div>
+                        <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Cập nhật</button></div>
+                        @if (editable) { <div class="col-auto"><button class="btn btn-sm btn-outline-danger" formaction="?handler=Remove&planId=@p.Id&goalId=@g.Goal.Id&year=@Model.CurrentYear" onclick="return confirm('Xoá mục tiêu này?')">Xoá</button></div> }
+                    </form>
+                </div>
+            }
+        </div>
+        @if (editable)
+        {
+            <div class="card-body d-flex gap-2 flex-wrap">
+                <form method="post" asp-page-handler="FromGaps" asp-route-planId="@p.Id" asp-route-year="@Model.CurrentYear"><button class="btn btn-sm btn-outline-primary">Thêm từ khoảng cách năng lực</button></form>
+                <form method="post" asp-page-handler="Submit" asp-route-planId="@p.Id" asp-route-year="@Model.CurrentYear"><button class="btn btn-sm btn-primary">Gửi quản lý duyệt</button></form>
+            </div>
+        }</div></div>
+        @if (editable)
+        {
+            <div class="col-lg-5"><div class="card"><div class="card-body">
+                <h2 class="h6 text-uppercase text-muted mb-3">Thêm mục tiêu</h2>
+                <form method="post" asp-page-handler="Add" asp-route-planId="@p.Id" asp-route-year="@Model.CurrentYear" class="vstack gap-2">
+                    <input class="form-control" asp-for="Input.Title" maxlength="300" placeholder="Mục tiêu (VD: Đạt chứng chỉ PMP)" required />
+                    <select class="form-select" asp-for="Input.CourseId"><option value="">— Khoá học liên quan (nếu có) —</option>@foreach (var c in Model.Courses) { <option value="@c.Id">@c.Title</option> }</select>
+                    <input class="form-control" type="date" asp-for="Input.TargetDate" />
+                    <input class="form-control" asp-for="Input.Note" maxlength="500" placeholder="Ghi chú" />
+                    <button class="btn btn-primary">Thêm</button>
+                </form></div></div></div>
+        }
+    </div>
+}
+else
+{
+    @if (Model.Pending.Count == 0) { <div class="alert alert-light border">Không có kế hoạch nào chờ bạn duyệt.</div> }
+    @foreach (var v in Model.Pending)
+    {
+        <div class="card mb-3"><div class="card-body">
+            <div class="fw-medium">@v.OwnerName · năm @v.Plan.Year</div>
+            <ul class="small mt-2">@foreach (var g in v.Goals) { <li>@g.Goal.Title@(g.CourseTitle is { } t ? " — " + t : "")@(g.Goal.TargetDate is { } td ? " (hạn " + td.ToString("dd/MM/yyyy") + ")" : "")</li> }</ul>
+            <form method="post" asp-page-handler="Decide" asp-route-planId="@v.Plan.Id" class="row g-2 align-items-end">
+                <div class="col"><input class="form-control form-control-sm" name="note" maxlength="500" placeholder="Ghi chú (bắt buộc khi yêu cầu chỉnh sửa)" /></div>
+                <div class="col-auto d-flex gap-2"><button class="btn btn-sm btn-success" name="approve" value="true">Duyệt</button><button class="btn btn-sm btn-outline-danger" name="approve" value="false">Yêu cầu chỉnh sửa</button></div>
+            </form></div></div>
+    }
+}
