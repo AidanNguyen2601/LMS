@@ -46,6 +46,9 @@ public sealed class LessonModel(CourseAdminService courses, PackageService packa
             () => RedirectToPage(new { courseId = CourseId, id }));
     }
 
+    public Task<IActionResult> OnPostRetryPreviewAsync(Guid id) =>
+        RunAndRedirectAsync(() => courses.RetryPreviewAsync(CourseId, id, Ct), "Đã xếp hàng chuyển đổi lại.", () => RedirectToPage(new { courseId = CourseId, id }));
+
     public Task<IActionResult> OnPostRetryHlsAsync(Guid id) =>
         RunAndRedirectAsync(() => courses.RetryHlsAsync(CourseId, id, Ct), "Đã xếp hàng chuyển mã lại.", () => RedirectToPage(new { courseId = CourseId, id }));
 

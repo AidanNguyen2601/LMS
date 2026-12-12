@@ -74,6 +74,11 @@ Bus chạy trong tiến trình, cùng scope/DbContext; lỗi handler được lo
 - Audit log tự động cho thêm/sửa/xoá (ẩn trường nhạy cảm), xem ở *Nhật ký thao tác*.
 - Bí mật chỉ qua biến môi trường/`.env`; cổng chỉ mở trên `127.0.0.1`.
 
+## Xử lý nền (hàng đợi)
+
+- `LmsBackgroundWorker` (mỗi `Jobs:IntervalSeconds`, theo từng doanh nghiệp): đồng bộ giao đào tạo, nhắc hạn, đào tạo lại, nộp bài quá giờ, nhắc đánh giá cấp 3, **tự điểm danh lớp Zoom/Teams đã kết thúc**, xoá ảnh camera thi quá hạn, dọn file tải lên dở.
+- `VideoTranscodeWorker` và `DocumentPreviewWorker` (hosted service riêng, mỗi lần một việc): lấy bài có trạng thái `Pending` ở mọi doanh nghiệp (truy vấn liên tenant có chủ đích rồi đặt tenant theo bài), chạy ffmpeg (video → HLS) hoặc LibreOffice (Word/PowerPoint/Excel → PDF), ghi `Ready/Failed`. Khởi động lại thì việc dở được xếp hàng lại; file bị thay giữa chừng thì bỏ kết quả. Thiếu ffmpeg/LibreOffice → tự tắt, ứng dụng phát/cho tải file gốc.
+
 ## Lưu trữ
 
 - PostgreSQL: dữ liệu nghiệp vụ (JSON CMI SCORM, xAPI statement dạng `jsonb`).

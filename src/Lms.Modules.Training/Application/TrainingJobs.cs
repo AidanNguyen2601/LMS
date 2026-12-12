@@ -9,11 +9,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Training.Application;
 
-public sealed record JobRunSummary(int Synced, int Renewed, int Reminders, int SessionReminders, int Evaluations = 0);
+public sealed record JobRunSummary(int Synced, int Renewed, int Reminders, int SessionReminders, int Evaluations = 0, int AttendanceImports = 0);
 
 /// <summary>Việc chạy nền theo từng doanh nghiệp (gọi từ worker ở Infrastructure, đã đặt tenant).</summary>
 public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService assignments, EnrollmentService enrollments, UserDirectory directory,
-    INotificationService notifications, ITenantContext tenantContext, EvaluationService evaluations, ILogger<TrainingJobs> logger)
+    INotificationService notifications, ITenantContext tenantContext, EvaluationService evaluations, SessionService sessionService, ILogger<TrainingJobs> logger)
 {
     public static readonly TimeSpan SyncInterval = TimeSpan.FromHours(1);
 
@@ -27,7 +27,8 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
         var reminders = await SendRemindersAsync(ct);
         var sessions = await SessionRemindersAsync(ct);
         var evaluationNotices = await evaluations.NotifyDueAsync(ct);
-        return new JobRunSummary(synced, renewed, reminders, sessions, evaluationNotices);
+        var imports = await AutoImportAttendanceAsync(ct);
+        return new JobRunSummary(synced, renewed, reminders, sessions, evaluationNotices, imports);
     }
 
     private async Task<int> AutoSyncAsync(CancellationToken ct)
@@ -120,6 +121,30 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
         }
         await db.SaveChangesAsync(ct);
         return sent;
+    }
+
+    /// <summary>Lớp Zoom/Teams đã kết thúc → tự lấy báo cáo tham dự và điểm danh (thử lại mỗi 20 phút trong 48 giờ nếu báo cáo chưa sẵn sàng).</summary>
+    private async Task<int> AutoImportAttendanceAsync(CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var candidates = await db.Set<VirtualSession>().Where(s => s.Provider != SessionProvider.Manual && s.ExternalId != null && s.Status != SessionStatus.Cancelled
+            && s.AttendanceImportedAt == null && s.StartAt > now.AddDays(-3) && s.StartAt < now && s.Attendees.Any())
+            .Select(s => new { s.Id, s.StartAt, s.DurationMinutes, s.AttendanceImportAttemptAt, s.Title, s.InstructorId }).ToListAsync(ct);
+        var done = 0;
+        foreach (var c in candidates.Where(c => AttendanceCalculator.ShouldAutoImport(c.StartAt, c.DurationMinutes, null, c.AttendanceImportAttemptAt, now)))
+        {
+            try
+            {
+                var r = await sessionService.ImportAttendanceAsync(c.Id, 50, ct);
+                done++;
+                if (c.InstructorId is { } instructor)
+                    await notifications.NotifyAsync(instructor, "Đã điểm danh tự động", $"Lớp \"{c.Title}\": {r.Present} học viên có mặt đủ {r.MinPercent}% thời lượng, {r.BelowThreshold} chưa đủ, {r.NoShow} không vào họp.",
+                        $"/Admin/Sessions/Edit?id={c.Id}", false, ct);
+            }
+            catch (Lms.SharedKernel.Errors.ValidationException) { /* báo cáo chưa sẵn sàng: thử lại ở lượt sau */ }
+            catch (Exception ex) { logger.LogWarning(ex, "Tự điểm danh lớp {Id} lỗi", c.Id); }
+        }
+        return done;
     }
 
     private async Task<int> SessionRemindersAsync(CancellationToken ct)

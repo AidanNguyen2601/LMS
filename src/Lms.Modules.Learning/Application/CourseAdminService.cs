@@ -9,11 +9,15 @@ using Microsoft.EntityFrameworkCore;
 namespace Lms.Modules.Learning.Application;
 
 /// <summary>Soạn khoá học: thông tin, chương, bài giảng, xuất bản; danh mục khoá học.</summary>
-public sealed class CourseAdminService(DbContext db, IFileStorage storage, IClock clock, ICurrentUser user, IHtmlSanitizer sanitizer, IVideoTranscoder transcoder)
+public sealed class CourseAdminService(DbContext db, IFileStorage storage, IClock clock, ICurrentUser user, IHtmlSanitizer sanitizer, IVideoTranscoder transcoder, IDocumentConverter documents)
 {
     public const long MaxUploadBytes = 2L * 1024 * 1024 * 1024; // 2 GB / file
     /// <summary>Định dạng video được chuyển sang HLS (khi máy chủ có ffmpeg).</summary>
     public static readonly HashSet<string> HlsVideoExtensions = [".mp4", ".webm", ".mov", ".mkv"];
+    /// <summary>Tài liệu Office được tạo bản PDF để xem trực tiếp (khi máy chủ có LibreOffice).</summary>
+    public static readonly HashSet<string> OfficeExtensions = [".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx"];
+    /// <summary>Quá cỡ này thì không chuyển PDF (LibreOffice chậm/ngốn RAM); học viên vẫn tải file gốc.</summary>
+    public const long MaxPreviewSourceBytes = 100L * 1024 * 1024;
     public static readonly HashSet<string> AllowedExtensions =
         [".mp4", ".webm", ".mp3", ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".zip", ".txt"];
 
@@ -241,15 +245,32 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
         var lesson = course.Lessons.FirstOrDefault(l => l.Id == lessonId) ?? throw new NotFoundException("bài giảng");
         var old = lesson.FileKey;
         var oldHls = lesson.HlsKey;
+        var oldPreview = lesson.PreviewKey;
         lesson.FileKey = await storage.SaveAsync(content, $"{course.TenantId}/lessons/{courseId}", fileName, ct);
         lesson.FileName = Path.GetFileName(fileName);
         // Video tải lên → xếp hàng chuyển HLS (nếu có ffmpeg); trong lúc chờ/lỗi học viên vẫn xem được file gốc
         lesson.HlsKey = null; lesson.HlsError = null;
         lesson.HlsStatus = lesson.Type == LessonType.Video && HlsVideoExtensions.Contains(ext) && transcoder.IsAvailable ? HlsStatus.Pending : HlsStatus.None;
+        // Tài liệu Office → xếp hàng tạo bản PDF để xem trực tiếp; trong lúc chờ/lỗi học viên tải file gốc
+        lesson.PreviewKey = null; lesson.PreviewError = null;
+        lesson.PreviewStatus = lesson.Type == LessonType.Document && OfficeExtensions.Contains(ext) && length <= MaxPreviewSourceBytes && documents.IsAvailable ? PreviewStatus.Pending : PreviewStatus.None;
         await db.SaveChangesAsync(ct);
         if (oldHls is not null) await storage.DeleteFolderAsync(oldHls, ct);
+        if (oldPreview is not null) await storage.DeleteFolderAsync(Path.GetDirectoryName(oldPreview)!.Replace('\\', '/'), ct);
         // Không xoá file cũ nếu bản sao khoá học khác còn dùng
         if (old is not null && !await db.Set<Lesson>().AnyAsync(l => l.FileKey == old, ct)) await storage.DeleteAsync(old, ct);
+    }
+
+    /// <summary>Tạo lại bản PDF xem trước cho tài liệu Office (sau lỗi, hoặc khi vừa cài LibreOffice).</summary>
+    public async Task RetryPreviewAsync(Guid courseId, Guid lessonId, CancellationToken ct = default)
+    {
+        var lesson = await db.Set<Lesson>().FirstOrDefaultAsync(l => l.Id == lessonId && l.CourseId == courseId, ct) ?? throw new NotFoundException("bài giảng");
+        if (lesson.FileKey is null || lesson.Type != LessonType.Document || !OfficeExtensions.Contains(Path.GetExtension(lesson.FileName ?? "").ToLowerInvariant()))
+            throw new ValidationException("Bài này không có tài liệu Office để tạo bản xem trước.");
+        if (!documents.IsAvailable) throw new ValidationException("Máy chủ chưa cài LibreOffice nên chưa xem trực tiếp được.");
+        if (lesson.PreviewStatus == PreviewStatus.Processing) throw new ValidationException("Tài liệu đang được chuyển đổi.");
+        lesson.PreviewStatus = PreviewStatus.Pending; lesson.PreviewError = null;
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>Chuyển mã lại video (sau lỗi, hoặc khi vừa cài ffmpeg).</summary>
@@ -276,6 +297,7 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
         await db.SaveChangesAsync(ct);
         if (lesson.FileKey is { } key && !await db.Set<Lesson>().AnyAsync(l => l.FileKey == key, ct)) await storage.DeleteAsync(key, ct);
         if (lesson.HlsKey is { } hls) await storage.DeleteFolderAsync(hls, ct);
+        if (lesson.PreviewKey is { } pv) await storage.DeleteFolderAsync(Path.GetDirectoryName(pv)!.Replace('\\', '/'), ct);
     }
 
     public async Task MoveLessonAsync(Guid courseId, Guid lessonId, int direction, CancellationToken ct = default)

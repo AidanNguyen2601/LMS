@@ -51,6 +51,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - Danh mục, khoá học (mã, cấp độ, thời lượng, ảnh bìa, công khai/chỉ người được giao, tự đăng ký, học tuần tự)
 - Chương → bài giảng 7 loại: **Video** (tải lên MP4 hoặc link mp4/YouTube/Vimeo, đo % đã xem, chống tua), **Tài liệu** (PDF xem trực tiếp, Word/PPT tải về), **Bài đọc**, **SCORM 1.2/2004/xAPI**, **Bài thi**, **Lớp trực tuyến**, **Liên kết ngoài**
 - Sắp xếp, nhân bản khoá học, xuất bản có kiểm tra thiếu nội dung, lưu trữ
+- **Xem trực tiếp Word/PowerPoint/Excel**: tài liệu Office tải lên tự chuyển sang PDF (LibreOffice, chạy nền, file ≤ 100 MB) để xem ngay trên trình duyệt; chưa xong/lỗi thì học viên tải file gốc. Tắt bằng `OFFICE_PREVIEW_ENABLED=false`
 - **Tải file lớn theo từng phần** (video/tài liệu đến 2 GB): thanh tiến trình, tốc độ, thời gian còn lại, tự thử lại và nối tiếp khi mạng đứt
 - **Video HLS**: video tải lên tự chuyển sang HLS (ffmpeg, chạy nền, tối đa 720p) để tua nhanh và hợp mạng yếu; chưa xong hoặc lỗi thì phát file gốc. Trạng thái và nút *Chuyển mã lại* ở trang sửa bài giảng. Tắt bằng `VIDEO_HLS_ENABLED=false`
 - **Lộ trình học** (chuỗi khoá học, có thể **khoá cứng tuần tự**), tiến độ khoá/lộ trình tự tính, bảng điểm (transcript), học viên xem thử bài "Xem thử"
@@ -80,7 +81,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **Phân quyền** theo tính năng (16 quyền, gồm *Lập kế hoạch đào tạo* và *Duyệt kế hoạch*), 5 vai trò mẫu, vai trò tuỳ chỉnh
 - **SSO** Microsoft Entra ID (Azure AD) & Google (OpenID Connect), giới hạn theo tên miền email, tự tạo tài khoản
 - **SCORM 1.2/2004** runtime + **xAPI** (LRS tối giản)
-- **Zoom / Microsoft Teams**: tạo phòng họp tự động, mời học viên, điểm danh → hoàn thành bài
+- **Zoom / Microsoft Teams**: tạo phòng họp tự động, mời học viên, **tự lấy điểm danh từ báo cáo tham dự** (khớp theo email, đủ % thời lượng — mặc định 50% — thì được tính hoàn thành bài; chạy tự động ~15 phút sau khi lớp kết thúc, hoặc bấm *Lấy điểm danh* ở trang lớp học), điểm danh tay vẫn dùng được
 - **Gamification**: điểm theo bài/khoá/thi/lộ trình (cấu hình được), huy hiệu, bảng xếp hạng
 - Thông báo trong ứng dụng + email; nhật ký thao tác (audit log); REST API `/api/v1` cho app mobile
 
@@ -99,8 +100,10 @@ Tất cả cấu hình qua file `.env` (Docker) hoặc `appsettings.json` / User
 > SSO yêu cầu `APP_BASE_URL` là địa chỉ thật người dùng truy cập (HTTPS khi đưa lên Internet).
 
 **Zoom:** marketplace.zoom.us → Server-to-Server OAuth app, scope `meeting:write:meeting:admin` (hoặc `meeting:write:admin`) → điền `ZOOM_ACCOUNT_ID/CLIENT_ID/CLIENT_SECRET`.
+  Muốn **tự lấy điểm danh**: thêm scope `report:read:admin` (granular: `report:read:list_meeting_participants:admin`) — báo cáo tham dự cần tài khoản Zoom Pro trở lên; học viên phải đăng nhập Zoom bằng email trùng email trong LMS.
 
 **Microsoft Teams:** App registration có quyền ứng dụng `OnlineMeetings.ReadWrite.All` (admin consent) + PowerShell `New-CsApplicationAccessPolicy` cấp cho tài khoản tổ chức họp → điền `TEAMS_*` (`TEAMS_ORGANIZER_USER_ID` = Object ID hoặc UPN).
+  Muốn **tự lấy điểm danh**: thêm quyền ứng dụng `OnlineMeetingArtifact.Read.All` (admin consent). Teams chỉ có báo cáo khi buổi họp bật "Báo cáo tham dự" (mặc định bật).
 
 ## 5. REST API (app mobile, tích hợp)
 
@@ -139,6 +142,8 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 13. `admin@demo.vn` → *Đánh giá sau đào tạo* → *Tạo mẫu phiếu chuẩn* → mở một khoá học → chọn phiếu cấp 1/cấp 3 → học viên hoàn thành khoá sẽ thấy *Đánh giá khoá học* (trang khoá học, *Phiếu đánh giá*) → xem báo cáo 4 cấp.
 14. `admin@demo.vn` → *Đề thi* → sửa đề → bật *Giám sát khi thi* (toàn màn hình, camera, tự nộp sau 2 lần) → học viên vào thi: tick đồng ý, bấm *Vào làm bài* (cấp quyền camera) → thử chuyển tab → xem *Kết quả thi → biểu tượng khiên*.
 15. `admin@demo.vn` → Khoá học → bài *Video* → tải một file MP4 lớn (thanh tiến trình, thử ngắt mạng giữa chừng) → trạng thái HLS chuyển *Chờ → Đang chuyển mã → Đã chuyển HLS* → học viên mở bài, video phát bằng HLS.
+16. `admin@demo.vn` → bài *Tài liệu* → tải một file .docx/.pptx/.xlsx → trạng thái *Chờ → Đang chuyển đổi → Sẵn sàng (PDF)* → học viên mở bài thấy tài liệu hiển thị ngay.
+17. `admin@demo.vn` → *Lớp học trực tuyến* → mở lớp Zoom/Teams đã kết thúc → *Lấy điểm danh* (cần cấu hình Zoom/Teams thật) → xem số có mặt/chưa đủ/không khớp email.
 
 ## 7. Đưa lên Internet (HTTPS)
 
@@ -188,6 +193,8 @@ Thử bản sao lưu có dùng được không (không ảnh hưởng dữ liệ
 
 | Hiện tượng | Cách xử lý |
 |---|---|
+| Image Docker quá nặng | Image gồm ffmpeg (video HLS) + LibreOffice (xem trực tiếp Office) nên khoảng 1,5 GB. Muốn nhẹ hơn: đặt `INSTALL_FFMPEG=false` và/hoặc `INSTALL_LIBREOFFICE=false` trong `.env` rồi `docker compose build --no-cache web`; ứng dụng tự nhận biết và tắt tính năng tương ứng |
+| Tài liệu Office báo lỗi chuyển đổi | Mở bài giảng → *Chuyển đổi lại*. File có mật khẩu/hỏng không chuyển được (vẫn tải về được). Lưu ý: tài liệu Office do người có quyền Khoá học tải lên được mở bằng LibreOffice trong container web (macro không chạy); chỉ cấp quyền tải tài liệu cho người tin cậy |
 | `lms-web` tự tắt | `docker compose logs web --tail 80` |
 | Báo thiếu `POSTGRES_PASSWORD` | Chưa tạo file `.env` từ `.env.example` |
 | Cổng 8090 đã dùng | Trong `.env` đặt `WEB_PORT=8091` và `APP_BASE_URL=http://127.0.0.1:8091`, rồi `docker compose up -d` |

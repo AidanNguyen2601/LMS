@@ -42,6 +42,27 @@ public sealed class ZoomMeetingProvider(IHttpClientFactory http, IConfiguration 
         using var res = await client.DeleteAsync($"https://api.zoom.us/v2/meetings/{Uri.EscapeDataString(externalId)}", ct);
     }
 
+    /// <summary>
+    /// Báo cáo người tham dự (cần thêm scope report:read:admin cho app Server-to-Server; tài khoản Zoom Pro trở lên). Có phân trang next_page_token.
+    /// 404/3001 = họp chưa kết thúc hoặc chưa có báo cáo → null.
+    /// </summary>
+    public async Task<IReadOnlyList<ParticipantRecord>?> GetParticipantsAsync(string externalId, CancellationToken ct)
+    {
+        var client = await ClientAsync(ct);
+        var all = new List<ParticipantRecord>();
+        string? next = null;
+        do
+        {
+            var url = $"https://api.zoom.us/v2/report/meetings/{Uri.EscapeDataString(externalId)}/participants?page_size=300" + (string.IsNullOrEmpty(next) ? "" : $"&next_page_token={Uri.EscapeDataString(next)}");
+            using var res = await client.GetAsync(url, ct);
+            var json = await res.Content.ReadAsStringAsync(ct);
+            if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+            if (!res.IsSuccessStatusCode) throw new SharedKernel.Errors.AppException($"Zoom từ chối trả báo cáo tham dự: {(int)res.StatusCode} {json}. Kiểm tra app đã có scope report:read:admin.");
+            all.AddRange(MeetingParsers.ZoomParticipants(json, out next));
+        } while (!string.IsNullOrEmpty(next));
+        return all;
+    }
+
     private async Task<HttpClient> ClientAsync(CancellationToken ct)
     {
         var client = http.CreateClient("zoom");
@@ -110,6 +131,31 @@ public sealed class TeamsMeetingProvider(IHttpClientFactory http, IConfiguration
         using var res = await client.DeleteAsync($"https://graph.microsoft.com/v1.0/users/{Uri.EscapeDataString(Organizer!)}/onlineMeetings/{Uri.EscapeDataString(externalId)}", ct);
     }
 
+    /// <summary>
+    /// Báo cáo tham dự của Teams (quyền ứng dụng OnlineMeetingArtifact.Read.All + Application Access Policy). Họp có thể có nhiều báo cáo (họp lại) → gộp.
+    /// Chưa có báo cáo → null.
+    /// </summary>
+    public async Task<IReadOnlyList<ParticipantRecord>?> GetParticipantsAsync(string externalId, CancellationToken ct)
+    {
+        var client = await ClientAsync(ct);
+        var baseUrl = $"https://graph.microsoft.com/v1.0/users/{Uri.EscapeDataString(Organizer!)}/onlineMeetings/{Uri.EscapeDataString(externalId)}/attendanceReports";
+        using var list = await client.GetAsync(baseUrl, ct);
+        var listJson = await list.Content.ReadAsStringAsync(ct);
+        if (list.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        if (!list.IsSuccessStatusCode) throw new SharedKernel.Errors.AppException($"Teams từ chối trả báo cáo tham dự: {(int)list.StatusCode} {listJson}. Kiểm tra app đã có quyền OnlineMeetingArtifact.Read.All.");
+        var ids = MeetingParsers.TeamsReportIds(listJson);
+        if (ids.Count == 0) return null;
+        var all = new List<ParticipantRecord>();
+        foreach (var id in ids)
+        {
+            using var res = await client.GetAsync($"{baseUrl}/{Uri.EscapeDataString(id)}?$expand=attendanceRecords", ct);
+            var json = await res.Content.ReadAsStringAsync(ct);
+            if (!res.IsSuccessStatusCode) throw new SharedKernel.Errors.AppException($"Teams không trả chi tiết báo cáo tham dự: {(int)res.StatusCode}");
+            all.AddRange(MeetingParsers.TeamsAttendance(json));
+        }
+        return all;
+    }
+
     private async Task<HttpClient> ClientAsync(CancellationToken ct)
     {
         var client = http.CreateClient("graph");
@@ -149,4 +195,46 @@ public sealed class ManualMeetingProvider : IVirtualMeetingProvider
     public Task<MeetingInfo> CreateMeetingAsync(MeetingRequest request, CancellationToken ct) =>
         throw new SharedKernel.Errors.ValidationException("Lớp thủ công: hãy dán link tham gia.");
     public Task CancelMeetingAsync(string externalId, CancellationToken ct) => Task.CompletedTask;
+    public Task<IReadOnlyList<ParticipantRecord>?> GetParticipantsAsync(string externalId, CancellationToken ct) => Task.FromResult<IReadOnlyList<ParticipantRecord>?>(null);
+}
+
+/// <summary>Đọc JSON báo cáo tham dự của Zoom/Teams (thuần — xem tests, dựng theo tài liệu API của từng bên).</summary>
+internal static class MeetingParsers
+{
+    /// <summary>Zoom GET /report/meetings/{id}/participants → participants[]: name, user_email, duration (giây); next_page_token.</summary>
+    public static List<ParticipantRecord> ZoomParticipants(string json, out string? nextPageToken)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        nextPageToken = root.TryGetProperty("next_page_token", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+        var list = new List<ParticipantRecord>();
+        if (!root.TryGetProperty("participants", out var arr) || arr.ValueKind != JsonValueKind.Array) return list;
+        foreach (var p in arr.EnumerateArray())
+            list.Add(new ParticipantRecord(Str(p, "user_email"), Str(p, "name"), p.TryGetProperty("duration", out var d) && d.TryGetInt32(out var sec) ? sec : 0));
+        return list;
+    }
+
+    /// <summary>Graph GET .../attendanceReports → value[].id</summary>
+    public static List<string> TeamsReportIds(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.Array
+            ? v.EnumerateArray().Select(x => Str(x, "id")).Where(x => !string.IsNullOrEmpty(x)).Select(x => x!).ToList() : [];
+    }
+
+    /// <summary>Graph attendanceReport?$expand=attendanceRecords → attendanceRecords[]: emailAddress, totalAttendanceInSeconds, identity.displayName</summary>
+    public static List<ParticipantRecord> TeamsAttendance(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var list = new List<ParticipantRecord>();
+        if (!doc.RootElement.TryGetProperty("attendanceRecords", out var arr) || arr.ValueKind != JsonValueKind.Array) return list;
+        foreach (var r in arr.EnumerateArray())
+        {
+            var name = r.TryGetProperty("identity", out var id) && id.ValueKind == JsonValueKind.Object ? Str(id, "displayName") : null;
+            list.Add(new ParticipantRecord(Str(r, "emailAddress"), name, r.TryGetProperty("totalAttendanceInSeconds", out var t) && t.TryGetInt32(out var sec) ? sec : 0));
+        }
+        return list;
+    }
+
+    private static string? Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 }

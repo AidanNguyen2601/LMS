@@ -57,6 +57,9 @@ internal sealed class LessonConfig : IEntityTypeConfiguration<Lesson>
         b.Property(x => x.HlsKey).HasMaxLength(500);
         b.Property(x => x.HlsError).HasMaxLength(500);
         b.HasIndex(x => x.HlsStatus).HasFilter("\"HlsStatus\" IN (1, 2)");
+        b.Property(x => x.PreviewKey).HasMaxLength(500);
+        b.Property(x => x.PreviewError).HasMaxLength(500);
+        b.HasIndex(x => x.PreviewStatus).HasFilter("\"PreviewStatus\" IN (1, 2)");
         b.Property(x => x.FileName).HasMaxLength(300);
         b.HasIndex(x => x.SectionId);
         b.HasIndex(x => x.ExamId);

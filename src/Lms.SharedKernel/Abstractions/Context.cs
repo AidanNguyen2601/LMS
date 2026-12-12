@@ -114,3 +114,12 @@ public interface IVideoTranscoder
     bool IsAvailable { get; }
     Task<VideoTranscodeResult> TranscodeToHlsAsync(string inputPath, string outputDirectory, CancellationToken ct = default);
 }
+
+public sealed record DocumentConvertResult(bool Success, string? Error);
+
+/// <summary>Chuyển tài liệu Office sang PDF (LibreOffice). IsAvailable = false khi máy chủ chưa cài → học viên tải file gốc.</summary>
+public interface IDocumentConverter
+{
+    bool IsAvailable { get; }
+    Task<DocumentConvertResult> ConvertToPdfAsync(string inputPath, string outputPdfPath, CancellationToken ct = default);
+}

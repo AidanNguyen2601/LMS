@@ -19,6 +19,8 @@ public interface IVirtualMeetingProvider
     bool IsConfigured { get; }
     Task<MeetingInfo> CreateMeetingAsync(MeetingRequest request, CancellationToken ct);
     Task CancelMeetingAsync(string externalId, CancellationToken ct);
+    /// <summary>Báo cáo người tham dự sau buổi họp. null = chưa có (họp chưa kết thúc / báo cáo chưa sẵn sàng) hoặc nhà cung cấp không hỗ trợ (Thủ công).</summary>
+    Task<IReadOnlyList<ParticipantRecord>?> GetParticipantsAsync(string externalId, CancellationToken ct);
 }
 
 public sealed class SessionInput
@@ -35,8 +37,12 @@ public sealed class SessionInput
     public int? Capacity { get; set; }
 }
 
-public sealed record AttendeeRow(Guid UserId, string FullName, string? Department, DateTime RegisteredAt, bool Attended);
+public sealed record AttendeeRow(Guid UserId, string FullName, string? Department, DateTime RegisteredAt, bool Attended, int? AttendedSeconds = null);
 public sealed record MySession(VirtualSession Session, bool Attended, string? CourseTitle);
+
+/// <summary>Kết quả lấy điểm danh tự động: ai có mặt đủ, ai dưới ngưỡng, ai không khớp email, ai không vào họp.</summary>
+public sealed record AttendanceImportResult(int Present, int NewlyMarked, int BelowThreshold, int NoShow, int MinPercent,
+    IReadOnlyList<AttendanceMatch> Matches, IReadOnlyList<ParticipantRecord> Unmatched);
 
 public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirtualMeetingProvider> providers, UserDirectory directory,
     IEventBus events, INotificationService notifications, ILogger<SessionService> logger)
@@ -149,12 +155,47 @@ public sealed class SessionService(DbContext db, IClock clock, IEnumerable<IVirt
         foreach (var uid in newly) await events.PublishAsync(new SessionAttended(s.TenantId, uid, s.Id, null), ct);
     }
 
+    /// <summary>
+    /// Lấy báo cáo tham dự từ Zoom/Teams → đối chiếu email → ai có mặt ≥ minPercent thời lượng lớp thì được điểm danh (không bỏ điểm danh tay đã có).
+    /// Báo cáo chưa sẵn sàng → ValidationException (họp chưa kết thúc hoặc cần chờ vài phút).
+    /// </summary>
+    public async Task<AttendanceImportResult> ImportAttendanceAsync(Guid id, int minPercent = 50, CancellationToken ct = default)
+    {
+        if (minPercent is < 1 or > 100) throw new ValidationException("Ngưỡng có mặt từ 1 đến 100%.");
+        var s = await GetAsync(id, ct);
+        if (s.Provider == SessionProvider.Manual || s.ExternalId is null) throw new ValidationException("Chỉ lấy điểm danh tự động cho lớp tạo qua Zoom/Teams. Lớp thủ công hãy điểm danh tay.");
+        var provider = providers.FirstOrDefault(p => p.Provider == s.Provider && p.IsConfigured) ?? throw new ValidationException($"Chưa cấu hình tích hợp {s.Provider}.");
+        s.AttendanceImportAttemptAt = clock.UtcNow;
+        await db.SaveChangesAsync(ct);
+        var participants = await provider.GetParticipantsAsync(s.ExternalId, ct)
+            ?? throw new ValidationException("Chưa có báo cáo tham dự từ " + s.Provider + " (buổi họp chưa kết thúc hoặc báo cáo chưa sẵn sàng, thường sau vài phút). Thử lại sau.");
+        var users = (await directory.GetManyAsync(s.Attendees.Select(a => a.UserId), ct)).ToDictionary(u => u.Id);
+        var candidates = s.Attendees.Where(a => users.ContainsKey(a.UserId)).Select(a => new AttendeeCandidate(a.UserId, users[a.UserId].FullName, users[a.UserId].Email)).ToList();
+        var instructorEmail = s.InstructorId is { } iid ? (await directory.GetAsync(iid, ct))?.Email : null;
+        var eval = AttendanceCalculator.Evaluate(participants, candidates, s.DurationMinutes, minPercent, [instructorEmail]);
+
+        var now = clock.UtcNow;
+        var newly = new List<Guid>();
+        foreach (var m in eval.Matches)
+        {
+            var a = s.Attendees.First(x => x.UserId == m.UserId);
+            a.AttendedSeconds = m.Seconds;
+            if (m.Present && !a.Attended) { a.Attended = true; a.CheckedInAt = now; newly.Add(a.UserId); }
+        }
+        s.AttendanceImportedAt = now;
+        if (s.StartAt.AddMinutes(s.DurationMinutes) < now && s.Status == SessionStatus.Scheduled) s.Status = SessionStatus.Completed;
+        await db.SaveChangesAsync(ct);
+        foreach (var uid in newly) await events.PublishAsync(new SessionAttended(s.TenantId, uid, s.Id, null), ct);
+        return new AttendanceImportResult(eval.Matches.Count(m => m.Present), newly.Count, eval.Matches.Count(m => !m.Present), eval.NoShow, minPercent, eval.Matches, eval.Unmatched);
+    }
+
     public async Task<List<AttendeeRow>> AttendeesAsync(Guid id, CancellationToken ct = default)
+
     {
         var s = await GetAsync(id, ct);
         var users = (await directory.GetManyAsync(s.Attendees.Select(a => a.UserId), ct)).ToDictionary(u => u.Id);
         return s.Attendees.Where(a => users.ContainsKey(a.UserId))
-            .Select(a => new AttendeeRow(a.UserId, users[a.UserId].FullName, users[a.UserId].DepartmentName, a.RegisteredAt, a.Attended))
+            .Select(a => new AttendeeRow(a.UserId, users[a.UserId].FullName, users[a.UserId].DepartmentName, a.RegisteredAt, a.Attended, a.AttendedSeconds))
             .OrderBy(a => a.FullName).ToList();
     }
 

@@ -52,6 +52,18 @@ public static class FileEndpoints
             return Results.File(path, file.EndsWith(".m3u8") ? "application/vnd.apple.mpegurl" : "video/mp2t", enableRangeProcessing: true);
         });
 
+        // Bản PDF của tài liệu Office (tạo nền bằng LibreOffice): quyền như file bài giảng; chỉ phát khi đã sẵn sàng
+        files.MapGet("/files/preview/{lessonId:guid}", async (Guid lessonId, ICurrentUser user, DbContext db, IFileStorage storage, HttpContext http, CancellationToken ct) =>
+        {
+            var lesson = await db.Set<Lesson>().AsNoTracking().FirstOrDefaultAsync(l => l.Id == lessonId, ct);
+            if (lesson is not { PreviewStatus: PreviewStatus.Ready, PreviewKey: not null }) return Results.NotFound();
+            if (!await CanAccessCourseAsync(db, user, lesson.CourseId, lesson.IsPreview, ct)) return Results.Forbid();
+            var path = storage.GetPhysicalPath(lesson.PreviewKey);
+            if (!File.Exists(path)) return Results.NotFound();
+            http.Response.Headers.CacheControl = "private, max-age=600";
+            return Results.File(path, "application/pdf", enableRangeProcessing: true);
+        });
+
         files.MapGet("/files/thumbnail/{courseId:guid}", async (Guid courseId, DbContext db, IFileStorage storage, CancellationToken ct) =>
         {
             var key = await db.Set<Course>().Where(c => c.Id == courseId).Select(c => c.ThumbnailKey).FirstOrDefaultAsync(ct);

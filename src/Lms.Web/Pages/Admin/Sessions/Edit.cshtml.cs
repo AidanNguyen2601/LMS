@@ -19,6 +19,8 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
     public DateTime DefaultStart => DateTime.UtcNow.Date.AddDays(1).AddHours(2);
     [BindProperty] public SessionInput Input { get; set; } = new();
     [BindProperty] public DateTime StartLocal { get; set; }
+    [TempData] public string? ImportJson { get; set; }
+    public ImportView? Import => string.IsNullOrEmpty(ImportJson) ? null : System.Text.Json.JsonSerializer.Deserialize<ImportView>(ImportJson);
 
     public async Task OnGetAsync(Guid? id)
     {
@@ -54,6 +56,21 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
     public Task<IActionResult> OnPostRemoveAttendeeAsync(Guid id, Guid userId) =>
         RunAndRedirectAsync(() => sessions.RemoveAttendeeAsync(id, userId, Ct), "Đã bỏ học viên khỏi lớp.", () => RedirectToPage(new { id }));
 
+    /// <summary>Lấy báo cáo tham dự từ Zoom/Teams và điểm danh tự động. Kết quả chi tiết hiển thị sau khi chuyển trang (TempData).</summary>
+    public async Task<IActionResult> OnPostImportAsync(Guid id, int minPercent)
+    {
+        try
+        {
+            var r = await sessions.ImportAttendanceAsync(id, minPercent, Ct);
+            ImportJson = System.Text.Json.JsonSerializer.Serialize(new ImportView(r.Present, r.NewlyMarked, r.BelowThreshold, r.NoShow, r.MinPercent,
+                r.Matches.Where(m => !m.Present).Select(m => $"{m.FullName} ({m.Percent}%)").ToList(),
+                r.Unmatched.Select(u => $"{(string.IsNullOrEmpty(u.Email) ? u.Name : u.Email)} ({u.DurationSeconds / 60} phút)").ToList()));
+            Flash = $"Đã lấy điểm danh: {r.Present} học viên có mặt đủ {r.MinPercent}% thời lượng ({r.NewlyMarked} người mới được ghi nhận).";
+        }
+        catch (Lms.SharedKernel.Errors.AppException ex) { FlashError = ex.Message; }
+        return RedirectToPage(new { id });
+    }
+
     public Task<IActionResult> OnPostAttendanceAsync(Guid id, List<Guid> present) =>
         RunAndRedirectAsync(() => sessions.MarkAttendanceAsync(id, present, Ct), "Đã lưu điểm danh.", () => RedirectToPage(new { id }));
 
@@ -68,3 +85,5 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
         }
     }
 }
+
+public sealed record ImportView(int Present, int Newly, int Below, int NoShow, int Min, List<string> BelowNames, List<string> Unmatched);

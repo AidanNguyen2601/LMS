@@ -1396,6 +1396,17 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PackageId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("PreviewError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PreviewKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("PreviewStatus")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("SectionId")
                         .HasColumnType("uuid");
 
@@ -1432,6 +1443,9 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .HasFilter("\"HlsStatus\" IN (1, 2)");
 
                     b.HasIndex("PackageId");
+
+                    b.HasIndex("PreviewStatus")
+                        .HasFilter("\"PreviewStatus\" IN (1, 2)");
 
                     b.HasIndex("SectionId");
 
@@ -2540,6 +2554,9 @@ namespace Lms.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Attended")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("AttendedSeconds")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("CheckedInAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2859,6 +2876,12 @@ namespace Lms.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AttendanceImportAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("AttendanceImportedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("Capacity")
                         .HasColumnType("integer");

@@ -9,7 +9,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 |---|---|---|
 | Danh mục, khoá học, chương, bài (7 loại), sắp xếp, nhân bản, xuất bản | ✅ | |
 | Video tải lên / link, đo % xem, chống tua | ✅ | YouTube/Vimeo nhúng không đo được % |
-| Tài liệu PDF xem trực tiếp, Office tải về | ✅ | Xem trực tiếp Office: cần dịch vụ chuyển đổi (⬜) |
+| Tài liệu PDF xem trực tiếp; Word/PowerPoint/Excel xem trực tiếp (chuyển PDF bằng LibreOffice, hàng đợi nền) | ✅ | Đã thử 3 định dạng có tiếng Việt; file lớn >100 MB chỉ tải về; xem Excel nhiều cột có thể bị chia trang |
 | Lộ trình học, tiến độ, chứng chỉ lộ trình | ✅ | Lộ trình tuần tự khoá cứng (khoá chỉ ghi danh qua lộ trình; khoá được giao trực tiếp không bị khoá) |
 | Trình soạn thảo rich text (WYSIWYG) | ✅ | Bài đọc + mô tả khoá học; lọc HTML phía máy chủ (HtmlSanitizer). Chèn ảnh/bảng từ editor ⬜ |
 | Upload file lớn theo từng phần (có tiến trình, thử lại, nối tiếp) và chuyển video sang HLS (ffmpeg, hàng đợi nền, phát bằng hls.js, tự quay về file gốc khi chưa xong/lỗi) | ✅ | Chỉ một mức chất lượng 720p (nhiều mức ABR ⬜); chưa thử phát hls.js trên trình duyệt thật; SCORM/gói zip chưa dùng upload chia nhỏ ⬜ |
@@ -43,7 +43,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | SSO Microsoft Entra ID / Google (OIDC) | 🟡 | Cần đăng ký app và thử thật; SAML ⬜; SCIM ⬜ |
 | SCORM 1.2 / 2004 runtime | 🟡 | Đủ completion/score/suspend_data; sequencing SCORM 2004 ⬜ |
 | xAPI | 🟡 | LRS tối giản (statements); State/Profile API ⬜, cmi5 ⬜ |
-| Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ⬜ |
+| Zoom / Teams tạo phòng tự động | 🟡 | Code theo tài liệu API, cần thử với tài khoản thật; tự lấy điểm danh từ báo cáo Zoom/Teams ✅ (code theo tài liệu API + test với JSON mẫu; chưa thử tài khoản thật) |
 | Gamification: điểm, huy hiệu, bảng xếp hạng | ✅ | |
 | REST API v1 cho mobile | ✅ | Push notification (FCM/APNs) ⬜ |
 | Đa ngôn ngữ giao diện (EN) | ⬜ | Hiện tiếng Việt cố định; chuyển sang resx |

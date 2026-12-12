@@ -89,6 +89,10 @@ public sealed class VirtualSession : TenantEntity
     public Guid? InstructorId { get; set; }
     public int? Capacity { get; set; }
     public SessionStatus Status { get; set; } = SessionStatus.Scheduled;
+    /// <summary>Lần nhập điểm danh từ báo cáo Zoom/Teams thành công gần nhất.</summary>
+    public DateTime? AttendanceImportedAt { get; set; }
+    /// <summary>Lần thử lấy báo cáo gần nhất (job tự điểm danh không gọi dồn dập khi báo cáo chưa sẵn sàng).</summary>
+    public DateTime? AttendanceImportAttemptAt { get; set; }
     public List<SessionAttendee> Attendees { get; set; } = [];
 }
 
@@ -99,6 +103,8 @@ public sealed class SessionAttendee : TenantEntity
     public DateTime RegisteredAt { get; set; }
     public bool Attended { get; set; }
     public DateTime? CheckedInAt { get; set; }
+    /// <summary>Số giây có mặt theo báo cáo Zoom/Teams (null = điểm danh tay).</summary>
+    public int? AttendedSeconds { get; set; }
 }
 
 public enum PlanStatus { Draft = 0, Submitted = 1, Approved = 2, Rejected = 3, Closed = 4 }

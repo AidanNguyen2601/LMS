@@ -28,7 +28,11 @@ services:
       - "127.0.0.1:8025:8025"
 
   web:
-    build: .
+    build:
+      context: .
+      args:
+        INSTALL_FFMPEG: ${INSTALL_FFMPEG:-true}
+        INSTALL_LIBREOFFICE: ${INSTALL_LIBREOFFICE:-true}
     container_name: lms-web
     depends_on:
       db:
@@ -67,6 +71,7 @@ services:
       Jobs__IntervalSeconds: ${JOBS_INTERVAL_SECONDS:-120}
       Exams__ProctorRetentionDays: ${PROCTOR_RETENTION_DAYS:-90}
       Video__HlsEnabled: ${VIDEO_HLS_ENABLED:-true}   # chuyển video tải lên sang HLS (cần ffmpeg trong image)
+      Preview__Enabled: ${OFFICE_PREVIEW_ENABLED:-true}   # xem trực tiếp Word/PowerPoint/Excel (cần LibreOffice trong image)
     volumes:
       - files:/data/files   # video, tài liệu, gói SCORM
       - keys:/data/keys     # khoá mã hoá cookie (build lại không bị đăng xuất)

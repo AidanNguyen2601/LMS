@@ -41,6 +41,8 @@
             case LessonType.Document:
                 var isPdf = (l.FileName ?? "").EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
                 if (isPdf) { <div class="lms-frame mb-3" style="height:75vh"><iframe src="/files/lesson/@l.Id" class="w-100 h-100 border-0"></iframe></div> }
+                else if (l.PreviewStatus == PreviewStatus.Ready) { <div class="lms-frame mb-3" style="height:75vh"><iframe src="/files/preview/@l.Id" class="w-100 h-100 border-0" title="Xem trực tiếp @l.FileName"></iframe></div> }
+                else if (l.PreviewStatus is PreviewStatus.Pending or PreviewStatus.Processing) { <div class="alert alert-info small"><i class="bi bi-hourglass-split me-1"></i>Tài liệu đang được chuẩn bị để xem trực tiếp. Tải lại trang sau ít phút, hoặc tải file về.</div> }
                 <a class="btn btn-outline-primary mb-3" href="/files/lesson/@l.Id?download=true"><i class="bi bi-download me-1"></i>Tải tài liệu @l.FileName</a>
                 break;
             case LessonType.Text:

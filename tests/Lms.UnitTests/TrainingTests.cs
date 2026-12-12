@@ -308,3 +308,63 @@ public class KnowledgeCalculatorTests
         Assert.Equal(40m, k.PairedImprovement);
     }
 }
+
+public class AttendanceCalculatorTests
+{
+    private static readonly Guid A = Guid.NewGuid(), B = Guid.NewGuid(), C = Guid.NewGuid();
+    private static readonly AttendeeCandidate[] Attendees =
+    [
+        new(A, "An", "an@demo.vn"), new(B, "Bình", "Binh@Demo.vn"), new(C, "Cường", "cuong@demo.vn"),
+    ];
+
+    [Fact]
+    public void Evaluate_MergesRejoins_CaseInsensitiveEmail_AndThreshold()
+    {
+        ParticipantRecord[] participants =
+        [
+            new("AN@demo.vn", "An N.", 1800), new("an@demo.vn", "An N.", 1500),  // vào ra hai lần → 3300 giây
+            new("binh@demo.vn", "Bình", 1200),                                    // 20 phút / 60 = 33%
+            new("khach@ngoai.com", "Khách", 3000),                                // không có trong lớp
+            new("gv@demo.vn", "Giảng viên", 3600),                                // giảng viên → loại khỏi danh sách không khớp
+            new(null, "Người dùng ẩn danh", 600),
+        ];
+        var r = AttendanceCalculator.Evaluate(participants, Attendees, sessionMinutes: 60, minPercent: 50, ignoreEmails: ["GV@demo.vn"]);
+        var an = r.Matches.Single(m => m.UserId == A);
+        Assert.Equal(3300, an.Seconds);
+        Assert.Equal(92, an.Percent);
+        Assert.True(an.Present);
+        var binh = r.Matches.Single(m => m.UserId == B);
+        Assert.Equal(33, binh.Percent);
+        Assert.False(binh.Present);
+        Assert.DoesNotContain(r.Matches, m => m.UserId == C);
+        Assert.Equal(1, r.NoShow);                                                // Cường không vào họp
+        Assert.Equal(["khach@ngoai.com", null], r.Unmatched.Select(u => u.Email));
+    }
+
+    [Fact]
+    public void Evaluate_CapsPercentAt100()
+    {
+        var r = AttendanceCalculator.Evaluate([new("an@demo.vn", null, 99999)], Attendees, 30, 80);
+        Assert.Equal(100, r.Matches.Single().Percent);
+    }
+
+    [Theory]
+    [InlineData(0, 60, null, null, 74, false)]    // lớp chưa kết thúc xong 15 phút (kết thúc phút 60, +15 = 75)
+    [InlineData(0, 60, null, null, 76, true)]
+    [InlineData(0, 60, null, 70, 76, false)]      // vừa thử cách 6 phút
+    [InlineData(0, 60, null, 50, 76, true)]       // thử trước cách 26 phút
+    public void ShouldAutoImport_Window(int startMin, int duration, int? importedMin, int? attemptMin, int nowMin, bool expected)
+    {
+        var t0 = new DateTime(2026, 12, 12, 8, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(expected, AttendanceCalculator.ShouldAutoImport(t0.AddMinutes(startMin), duration, importedMin is { } i ? t0.AddMinutes(i) : null,
+            attemptMin is { } a ? t0.AddMinutes(a) : null, t0.AddMinutes(nowMin)));
+    }
+
+    [Fact]
+    public void ShouldAutoImport_StopsAfter48Hours_AndWhenAlreadyImported()
+    {
+        var t0 = new DateTime(2026, 12, 12, 8, 0, 0, DateTimeKind.Utc);
+        Assert.False(AttendanceCalculator.ShouldAutoImport(t0, 60, null, null, t0.AddHours(1).AddHours(49)));
+        Assert.False(AttendanceCalculator.ShouldAutoImport(t0, 60, t0.AddHours(2), null, t0.AddHours(3)));
+    }
+}

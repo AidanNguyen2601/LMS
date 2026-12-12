@@ -678,3 +678,167 @@ public class UploadAndHlsTests(LmsFixture f)
             Assert.Equal(HlsStatus.Ready, (await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().AsNoTracking().SingleAsync(x => x.Id == lessonId)).HlsStatus);
     }
 }
+
+[Collection(DbCollection.Name)]
+public class OfficePreviewTests(LmsFixture f)
+{
+    private async Task<Lesson> NewDocumentLessonAsync()
+    {
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var course = await db.Set<Course>().Include(c => c.Sections).FirstAsync(c => c.Code == "KN-01");
+        return await s.ServiceProvider.GetRequiredService<CourseAdminService>().SaveLessonAsync(course.Id, null,
+            new LessonInput { SectionId = course.Sections[0].Id, Title = "Tài liệu Office " + Guid.NewGuid().ToString("N")[..6], Type = LessonType.Document });
+    }
+
+    private async Task AttachAsync(Lesson l, string fileName, byte[] data)
+    {
+        await using var s = f.Scope();
+        await s.ServiceProvider.GetRequiredService<CourseAdminService>().AttachLessonFileAsync(l.CourseId, l.Id, new MemoryStream(data), fileName, data.Length);
+    }
+
+    private async Task<Lesson> ReloadAsync(Guid id)
+    {
+        await using var s = f.Scope();
+        return await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lesson>().AsNoTracking().SingleAsync(x => x.Id == id);
+    }
+
+    [Fact]
+    public async Task Office_Queue_Ready_Failed_Retry_ReplaceAndDelete()
+    {
+        var worker = new Lms.Infrastructure.Documents.DocumentPreviewWorker(f.Services.GetRequiredService<IServiceScopeFactory>(), FakeDocumentConverter.Instance,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Lms.Infrastructure.Documents.DocumentPreviewWorker>.Instance);
+        while (await worker.ProcessNextAsync(CancellationToken.None)) { }
+        var lesson = await NewDocumentLessonAsync();
+        string Path_(Lesson l) => f.Services.GetRequiredService<IFileStorage>().GetPhysicalPath(l.PreviewKey!);
+
+        // PDF và file không phải Office: không xếp hàng
+        await AttachAsync(lesson, "tai-lieu.pdf", new byte[10]);
+        Assert.Equal(PreviewStatus.None, (await ReloadAsync(lesson.Id)).PreviewStatus);
+        await AttachAsync(lesson, "anh.png", new byte[10]);
+        Assert.Equal(PreviewStatus.None, (await ReloadAsync(lesson.Id)).PreviewStatus);
+
+        // Word → Pending → Ready
+        await AttachAsync(lesson, "Bao cao.docx", new byte[10]);
+        Assert.Equal(PreviewStatus.Pending, (await ReloadAsync(lesson.Id)).PreviewStatus);
+        Assert.True(await worker.ProcessNextAsync(CancellationToken.None));
+        var ready = await ReloadAsync(lesson.Id);
+        Assert.Equal(PreviewStatus.Ready, ready.PreviewStatus);
+        Assert.True(File.Exists(Path_(ready)));
+        Assert.False(await worker.ProcessNextAsync(CancellationToken.None));
+
+        // Lỗi → Failed → thử lại
+        FakeDocumentConverter.Instance.Fail = true;
+        await AttachAsync(lesson, "Hong.xlsx", new byte[10]);
+        Assert.False(File.Exists(Path_(ready)));                                   // thay file → bản PDF cũ bị xoá
+        await worker.ProcessNextAsync(CancellationToken.None);
+        var failed = await ReloadAsync(lesson.Id);
+        Assert.Equal(PreviewStatus.Failed, failed.PreviewStatus);
+        Assert.Contains("giả lập lỗi", failed.PreviewError);
+        FakeDocumentConverter.Instance.Fail = false;
+        await using (var s = f.Scope())
+            await s.ServiceProvider.GetRequiredService<CourseAdminService>().RetryPreviewAsync(lesson.CourseId, lesson.Id);
+        await worker.ProcessNextAsync(CancellationToken.None);
+        var again = await ReloadAsync(lesson.Id);
+        Assert.Equal(PreviewStatus.Ready, again.PreviewStatus);
+
+        // Xoá bài → xoá luôn bản PDF
+        var pdfPath = Path_(again);
+        await using (var s = f.Scope())
+            await s.ServiceProvider.GetRequiredService<CourseAdminService>().DeleteLessonAsync(lesson.CourseId, lesson.Id);
+        Assert.False(File.Exists(pdfPath));
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class SessionAttendanceImportTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Import_MarksAttendance_Idempotent_KeepsManual_AndAutoJob()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var binh = await f.DemoUserAsync("binh@demo.vn");
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        Guid sessionId;
+        await using (var s = f.Scope())
+        {
+            var sessions = s.ServiceProvider.GetRequiredService<SessionService>();
+            var session = await sessions.SaveAsync(null, new SessionInput
+            {
+                Title = "Lớp Zoom kiểm thử điểm danh", Provider = SessionProvider.Zoom, StartAtUtc = DateTime.UtcNow.AddHours(-3), DurationMinutes = 60,
+            });
+            sessionId = session.Id;
+            Assert.Equal("123456789", session.ExternalId);
+            await sessions.AddAttendeesAsync(sessionId, [an.Id, binh.Id, cuong.Id]);
+            await sessions.MarkAttendanceAsync(sessionId, [cuong.Id]);                          // điểm danh tay trước
+            await Assert.ThrowsAsync<ValidationException>(() => sessions.ImportAttendanceAsync(sessionId, 50)); // chưa có báo cáo
+            await Assert.ThrowsAsync<ValidationException>(() => sessions.ImportAttendanceAsync(sessionId, 0));
+        }
+
+        FakeMeetingProvider.Instance.Report =
+        [
+            new(an.Email.ToUpperInvariant(), "An", 2000), new(an.Email, "An", 1500),            // 3500s = 97%
+            new(binh.Email, "Bình", 900),                                                       // 25% → chưa đủ ngưỡng 50%
+            new("nguoi.la@ngoai.com", "Lạ", 3000),
+        ];
+        await using (var s = f.Scope())
+        {
+            var sessions = s.ServiceProvider.GetRequiredService<SessionService>();
+            var r = await sessions.ImportAttendanceAsync(sessionId, 50);
+            Assert.Equal(1, r.Present);
+            Assert.Equal(1, r.NewlyMarked);
+            Assert.Equal(1, r.BelowThreshold);
+            Assert.Equal(1, r.NoShow);                                                          // Cường không có trong báo cáo
+            Assert.Single(r.Unmatched);
+
+            var rows = (await sessions.AttendeesAsync(sessionId)).ToDictionary(x => x.UserId);
+            Assert.True(rows[an.Id].Attended);
+            Assert.Equal(3500, rows[an.Id].AttendedSeconds);
+            Assert.False(rows[binh.Id].Attended);
+            Assert.True(rows[cuong.Id].Attended);                                               // điểm danh tay không bị bỏ
+            Assert.Null(rows[cuong.Id].AttendedSeconds);
+
+            var again = await sessions.ImportAttendanceAsync(sessionId, 50);                    // nhập lại: không ghi nhận trùng
+            Assert.Equal(0, again.NewlyMarked);
+            // Hạ ngưỡng → Bình đủ
+            Assert.Equal(1, (await sessions.ImportAttendanceAsync(sessionId, 20)).NewlyMarked);
+            Assert.Equal(SessionStatus.Completed, (await sessions.GetAsync(sessionId)).Status);
+        }
+        FakeMeetingProvider.Instance.Report = null;
+    }
+
+    [Fact]
+    public async Task AutoJob_ImportsEndedSession_ThrottlesWhenReportNotReady()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        Guid sessionId;
+        await using (var s = f.Scope())
+        {
+            var sessions = s.ServiceProvider.GetRequiredService<SessionService>();
+            sessionId = (await sessions.SaveAsync(null, new SessionInput
+                { Title = "Lớp Zoom tự điểm danh", Provider = SessionProvider.Zoom, StartAtUtc = DateTime.UtcNow.AddHours(-2), DurationMinutes = 60 })).Id;
+            await sessions.AddAttendeesAsync(sessionId, [an.Id]);
+        }
+        FakeMeetingProvider.Instance.Report = null;
+        var calls0 = FakeMeetingProvider.Instance.Calls;
+        await using (var s = f.Scope()) await s.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(CancellationToken.None);
+        Assert.Equal(calls0 + 1, FakeMeetingProvider.Instance.Calls);          // thử một lần, báo cáo chưa sẵn sàng
+        await using (var s = f.Scope()) await s.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(CancellationToken.None);
+        Assert.Equal(calls0 + 1, FakeMeetingProvider.Instance.Calls);          // chưa đủ 20 phút → không gọi lại
+
+        FakeMeetingProvider.Instance.Report = [new(an.Email, "An", 3000)];
+        await using (var s = f.Scope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            (await db.Set<VirtualSession>().SingleAsync(x => x.Id == sessionId)).AttendanceImportAttemptAt = DateTime.UtcNow.AddMinutes(-30);
+            await db.SaveChangesAsync();
+            var summary = await s.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(CancellationToken.None);
+            Assert.True(summary.AttendanceImports >= 1);
+            var row = (await s.ServiceProvider.GetRequiredService<SessionService>().AttendeesAsync(sessionId)).Single();
+            Assert.True(row.Attended);
+            Assert.NotNull((await db.Set<VirtualSession>().AsNoTracking().SingleAsync(x => x.Id == sessionId)).AttendanceImportedAt);
+        }
+        await using (var s = f.Scope()) await s.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(CancellationToken.None);
+        FakeMeetingProvider.Instance.Report = null;
+    }
+}

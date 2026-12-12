@@ -284,3 +284,53 @@ public static class EvaluationStats
         return errors;
     }
 }
+
+/// <summary>Một người tham dự theo báo cáo của Zoom/Teams (đã gộp các lần vào/ra thành tổng thời gian).</summary>
+public sealed record ParticipantRecord(string? Email, string? Name, int DurationSeconds);
+public sealed record AttendeeCandidate(Guid UserId, string FullName, string Email);
+public sealed record AttendanceMatch(Guid UserId, string FullName, int Seconds, int Percent, bool Present);
+public sealed record AttendanceEvaluation(IReadOnlyList<AttendanceMatch> Matches, IReadOnlyList<ParticipantRecord> Unmatched, int NoShow);
+
+/// <summary>
+/// Đối chiếu báo cáo tham dự của Zoom/Teams với danh sách học viên đã đăng ký lớp (thuần C#, xem tests).
+/// Khớp theo email (không phân biệt hoa thường); cộng dồn nhiều lần vào/ra của cùng một người; có mặt khi đủ % thời lượng lớp.
+/// </summary>
+public static class AttendanceCalculator
+{
+    public static AttendanceEvaluation Evaluate(IEnumerable<ParticipantRecord> participants, IReadOnlyList<AttendeeCandidate> attendees,
+        int sessionMinutes, int minPercent, IEnumerable<string?>? ignoreEmails = null)
+    {
+        var ignore = (ignoreEmails ?? []).Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e!.Trim().ToLowerInvariant()).ToHashSet();
+        var byEmail = new Dictionary<string, int>();
+        var anonymous = new List<ParticipantRecord>();
+        foreach (var p in participants)
+        {
+            var key = p.Email?.Trim().ToLowerInvariant();
+            if (string.IsNullOrEmpty(key)) { anonymous.Add(p); continue; }
+            byEmail[key] = byEmail.GetValueOrDefault(key) + Math.Max(0, p.DurationSeconds);
+        }
+        var total = Math.Max(1, sessionMinutes) * 60;
+        var matches = new List<AttendanceMatch>();
+        var matchedEmails = new HashSet<string>();
+        foreach (var a in attendees)
+        {
+            var key = a.Email.Trim().ToLowerInvariant();
+            if (!byEmail.TryGetValue(key, out var seconds)) continue;
+            matchedEmails.Add(key);
+            var percent = (int)Math.Min(100, Math.Round(seconds * 100.0 / total));
+            matches.Add(new AttendanceMatch(a.UserId, a.FullName, seconds, percent, percent >= minPercent));
+        }
+        var unmatched = byEmail.Where(kv => !matchedEmails.Contains(kv.Key) && !ignore.Contains(kv.Key)).Select(kv => new ParticipantRecord(kv.Key, null, kv.Value)).Concat(anonymous).ToList();
+        var noShow = attendees.Count(a => !matchedEmails.Contains(a.Email.Trim().ToLowerInvariant()));
+        return new AttendanceEvaluation(matches.OrderBy(m => m.FullName).ToList(), unmatched, noShow);
+    }
+
+    /// <summary>Có nên tự lấy điểm danh lúc này: lớp Zoom/Teams đã kết thúc ≥ 15 phút, trong vòng 48 giờ, chưa nhập, và lần thử trước cách ≥ 20 phút.</summary>
+    public static bool ShouldAutoImport(DateTime startUtc, int durationMinutes, DateTime? importedAt, DateTime? lastAttemptAt, DateTime nowUtc)
+    {
+        if (importedAt is not null) return false;
+        var end = startUtc.AddMinutes(durationMinutes);
+        if (nowUtc < end.AddMinutes(15) || nowUtc > end.AddHours(48)) return false;
+        return lastAttemptAt is null || nowUtc - lastAttemptAt.Value >= TimeSpan.FromMinutes(20);
+    }
+}

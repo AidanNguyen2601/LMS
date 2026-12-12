@@ -32,6 +32,26 @@
     {
         <div class="col-xl-7"><div class="card"><div class="card-header d-flex justify-content-between"><span>Học viên & điểm danh (@Model.Attendees.Count)</span>
             @if (s.CourseId is not null) { <form method="post" asp-page-handler="InviteCourse" asp-route-id="@s.Id"><button class="btn btn-sm btn-outline-primary">Mời học viên của khoá</button></form> }</div>
+            @if (s.Provider != SessionProvider.Manual && s.ExternalId is not null)
+            {
+                <div class="card-body border-bottom bg-light">
+                    <form method="post" asp-page-handler="Import" asp-route-id="@s.Id" class="d-flex flex-wrap gap-2 align-items-center">
+                        <span class="small">Có mặt từ</span>
+                        <select class="form-select form-select-sm" name="minPercent" style="width:auto">@foreach (var p in new[] { 30, 50, 70, 80 }) { <option value="@p" selected="@(p == 50)">@p%</option> }</select>
+                        <span class="small">thời lượng lớp</span>
+                        <button class="btn btn-sm btn-primary"><i class="bi bi-cloud-download me-1"></i>Lấy điểm danh từ @s.Provider</button>
+                        <span class="small text-muted">@(s.AttendanceImportedAt is { } ia ? "Lần gần nhất: " + Time.Format(ia) : "Chưa lấy lần nào") · tự động sau khi lớp kết thúc ~15 phút</span>
+                    </form>
+                    @if (Model.Import is { } imp)
+                    {
+                        <div class="small mt-2">
+                            <div><strong>@imp.Present</strong> có mặt đủ @imp.Min% · <strong>@imp.Below</strong> chưa đủ · <strong>@imp.NoShow</strong> không vào họp</div>
+                            @if (imp.BelowNames.Count > 0) { <div class="text-muted">Chưa đủ: @string.Join(", ", imp.BelowNames)</div> }
+                            @if (imp.Unmatched.Count > 0) { <div class="text-warning-emphasis">Không khớp học viên nào (kiểm tra email đăng nhập Zoom/Teams có trùng email trong hệ thống): @string.Join(", ", imp.Unmatched)</div> }
+                        </div>
+                    }
+                </div>
+            }
             <div class="card-body border-bottom">
                 <form method="post" asp-page-handler="AddAttendees" asp-route-id="@s.Id" class="d-flex gap-2">
                     <select class="form-select" name="userIds" multiple size="4">@foreach (var u in Model.Users.Where(u => Model.Attendees.All(a => a.UserId != u.Id))) { <option value="@u.Id">@u.Name</option> }</select>
@@ -44,7 +64,7 @@
                     {
                         <label class="list-group-item d-flex gap-3 align-items-center">
                             <input class="form-check-input" type="checkbox" name="present" value="@a.UserId" checked="@a.Attended" />
-                            <span class="flex-grow-1">@a.FullName <span class="small text-muted">@a.Department</span></span>
+                            <span class="flex-grow-1">@a.FullName <span class="small text-muted">@a.Department</span>@if (a.AttendedSeconds is { } secs) { <span class="small text-muted ms-2">· có mặt @(secs / 60) phút (@Math.Min(100, secs * 100 / Math.Max(1, s.DurationMinutes * 60))%)</span> }</span>
                             <button class="btn btn-sm btn-light text-danger" formaction="?handler=RemoveAttendee&id=@s.Id&userId=@a.UserId" title="Bỏ khỏi lớp"><i class="bi bi-x-lg"></i></button>
                         </label>
                     }

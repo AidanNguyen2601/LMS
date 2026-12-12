@@ -63,6 +63,8 @@ public enum LessonType
 
 /// <summary>Trạng thái chuyển video sang HLS (phát theo từng đoạn, tua nhanh, hợp mạng yếu).</summary>
 public enum HlsStatus { None = 0, Pending = 1, Processing = 2, Ready = 3, Failed = 4 }
+/// <summary>Trạng thái tạo bản PDF để xem trực tiếp tài liệu Office (Word, PowerPoint, Excel) trên trình duyệt.</summary>
+public enum PreviewStatus { None = 0, Pending = 1, Processing = 2, Ready = 3, Failed = 4 }
 
 public sealed class Lesson : TenantEntity
 {
@@ -83,6 +85,10 @@ public sealed class Lesson : TenantEntity
     public HlsStatus HlsStatus { get; set; }
     public string? HlsKey { get; set; }
     public string? HlsError { get; set; }
+    /// <summary>Bản PDF của tài liệu Office (file .pdf trong kho lưu trữ). Chỉ dùng khi Ready; chưa xong/lỗi thì học viên tải file gốc.</summary>
+    public PreviewStatus PreviewStatus { get; set; }
+    public string? PreviewKey { get; set; }
+    public string? PreviewError { get; set; }
     public string? ExternalUrl { get; set; }
     public Guid? PackageId { get; set; }
     public Guid? ExamId { get; set; }

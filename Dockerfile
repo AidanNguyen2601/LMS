@@ -8,8 +8,15 @@ RUN dotnet publish src/Lms.Web/Lms.Web.csproj -c Release -o /app --no-restore
 
 # ---- Runtime ----
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
-# Font DejaVu để in chứng chỉ PDF tiếng Việt; tzdata cho múi giờ Asia/Ho_Chi_Minh; ffmpeg để chuyển video sang HLS
-RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core tzdata curl ffmpeg \
+# Tuỳ chọn nặng (đặt false trong .env để image nhẹ hơn, ứng dụng tự nhận biết và tắt tính năng tương ứng):
+#   INSTALL_FFMPEG       — chuyển video tải lên sang HLS
+#   INSTALL_LIBREOFFICE  — xem trực tiếp Word/PowerPoint/Excel (chuyển sang PDF)
+ARG INSTALL_FFMPEG=true
+ARG INSTALL_LIBREOFFICE=true
+# Font DejaVu/Liberation để in PDF và hiển thị tài liệu Office tiếng Việt; tzdata cho múi giờ Asia/Ho_Chi_Minh
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core fonts-liberation tzdata curl \
+    && if [ "$INSTALL_FFMPEG" = "true" ]; then apt-get install -y --no-install-recommends ffmpeg; fi \
+    && if [ "$INSTALL_LIBREOFFICE" = "true" ]; then apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress; fi \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .

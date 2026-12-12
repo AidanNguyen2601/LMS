@@ -1,4 +1,5 @@
 using Lms.Infrastructure;
+using Lms.Modules.Training.Application;
 using Lms.Infrastructure.Context;
 using Lms.Infrastructure.Persistence;
 using Lms.Modules.Organization.Domain;
@@ -67,6 +68,8 @@ public sealed class LmsFixture : IAsyncLifetime
         services.AddSingleton<IHostEnvironment>(new TestEnvironment());
         services.AddLms(config);
         services.AddSingleton<Lms.SharedKernel.Abstractions.IVideoTranscoder>(FakeTranscoder.Instance); // không cần ffmpeg thật trong test
+        services.AddSingleton<Lms.SharedKernel.Abstractions.IDocumentConverter>(FakeDocumentConverter.Instance);
+        services.AddScoped<IVirtualMeetingProvider>(_ => FakeMeetingProvider.Instance); // Zoom giả: không gọi mạng
         Services = services.BuildServiceProvider();
 
         await DbInitializer.InitializeAsync(Services);

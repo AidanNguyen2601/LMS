@@ -1,5 +1,6 @@
 @page
 @model LessonModel
+@using Lms.Modules.Learning.Application
 @{ var l = Model.Lesson!; ViewData["Title"] = "Sửa bài: " + l.Title; }
 <div class="small text-muted mb-1"><a asp-page="Index">Khoá học</a> / <a asp-page="Edit" asp-route-id="@Model.CourseId">@Model.CourseTitle</a></div>
 <div class="lms-page-header"><h1>Sửa bài giảng</h1>
@@ -39,6 +40,23 @@
     <div class="col-lg-4" data-for="Video Document">
         <div class="card"><div class="card-header">File đính kèm</div><div class="card-body">
             @if (l.FileKey is not null) { <p class="small"><i class="bi bi-paperclip"></i> <a href="/files/lesson/@l.Id?download=true">@l.FileName</a></p> }
+            @if (l.Type == LessonType.Document && l.FileKey is not null && CourseAdminService.OfficeExtensions.Contains(System.IO.Path.GetExtension(l.FileName ?? "").ToLowerInvariant()))
+            {
+                <p class="small mb-2"><i class="bi bi-file-earmark-richtext me-1"></i>Xem trực tiếp:
+                    @switch (l.PreviewStatus)
+                    {
+                        case PreviewStatus.Ready: <span class="badge text-bg-success">Sẵn sàng (PDF)</span> break;
+                        case PreviewStatus.Pending: <span class="badge text-bg-warning">Chờ chuyển đổi</span> break;
+                        case PreviewStatus.Processing: <span class="badge text-bg-primary">Đang chuyển đổi...</span> break;
+                        case PreviewStatus.Failed: <span class="badge text-bg-danger">Lỗi</span> <span class="text-danger">@l.PreviewError</span> break;
+                        default: <span class="text-muted">Không áp dụng (chỉ tải về)</span> break;
+                    }
+                    @if (l.PreviewStatus is PreviewStatus.Failed or PreviewStatus.None)
+                    {
+                        <form method="post" asp-page-handler="RetryPreview" asp-route-courseId="@Model.CourseId" asp-route-id="@l.Id" class="d-inline"><button class="btn btn-sm btn-link p-0 ms-1">Chuyển đổi lại</button></form>
+                    }
+                </p>
+            }
             @if (l.Type == LessonType.Video && l.FileKey is not null)
             {
                 <p class="small mb-2"><i class="bi bi-camera-reels me-1"></i>HLS:
