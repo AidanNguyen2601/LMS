@@ -1,0 +1,23 @@
+@page
+@model CompetencyMatrixModel
+@{ ViewData["Title"] = "Ma trận năng lực"; }
+<div class="lms-page-header"><div><h1>Ma trận năng lực</h1><p class="text-muted mb-0">Cấp độ tối thiểu (1–5) mà mỗi chức danh phải đạt; để trống/0 nếu không yêu cầu. <a asp-page="Competencies">Quản lý năng lực</a></p></div></div>
+@if (Model.Data.Competencies.Count == 0 || Model.Data.JobTitles.Count == 0)
+{
+    <div class="alert alert-light border">Cần có ít nhất một chức danh và một năng lực đang dùng.</div>
+}
+else
+{
+    <form method="post"><div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0 text-center">
+        <thead><tr><th class="text-start">Chức danh</th>@foreach (var c in Model.Data.Competencies) { <th title="@c.Code">@c.Name</th> }</tr></thead><tbody>
+        @foreach (var (jtId, jtName) in Model.Data.JobTitles)
+        {
+            <tr><td class="text-start fw-medium">@jtName</td>
+            @foreach (var c in Model.Data.Competencies)
+            {
+                var v = Model.Data.Required.GetValueOrDefault((jtId, c.Id));
+                <td><select class="form-select form-select-sm mx-auto" style="width:70px" name="c_@(jtId)_@(c.Id)"><option value="0">—</option>@for (var l = 1; l <= 5; l++) { <option value="@l" selected="@(v == l)">@l</option> }</select></td>
+            }</tr>
+        }</tbody></table></div>
+        <div class="card-body"><button class="btn btn-primary">Lưu ma trận</button></div></div></form>
+}

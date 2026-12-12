@@ -323,3 +323,42 @@ public sealed class InstructorProfile : TenantEntity
     public string? Bio { get; set; }
     public bool IsActive { get; set; } = true;
 }
+
+// ---------- Khung năng lực ----------
+
+/// <summary>Một năng lực/kỹ năng (VD: Quản lý dự án). Cấp độ từ 1 đến 5.</summary>
+public sealed class Competency : TenantEntity
+{
+    public const int MaxLevel = 5;
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? Description { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+/// <summary>Khoá học giúp đạt tới một cấp độ của năng lực (hoàn thành khoá = đạt cấp GrantsLevel).</summary>
+public sealed class CompetencyCourse : TenantEntity
+{
+    public Guid CompetencyId { get; set; }
+    public Guid CourseId { get; set; }
+    public int GrantsLevel { get; set; }
+}
+
+/// <summary>Cấp độ năng lực yêu cầu của một chức danh.</summary>
+public sealed class JobTitleCompetency : TenantEntity
+{
+    public Guid JobTitleId { get; set; }
+    public Guid CompetencyId { get; set; }
+    public int RequiredLevel { get; set; }
+}
+
+/// <summary>Cấp độ do quản lý/bộ phận đào tạo đánh giá cho một người (mỗi người một dòng cho mỗi năng lực, lần đánh giá mới nhất).</summary>
+public sealed class UserCompetency : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public Guid CompetencyId { get; set; }
+    public int Level { get; set; }
+    public Guid AssessedBy { get; set; }
+    public DateTime AssessedAt { get; set; }
+    public string? Note { get; set; }
+}

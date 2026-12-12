@@ -1631,3 +1631,69 @@ public class InstructorTests(LmsFixture f)
         finally { foreach (var id in created) await sessions.CancelAsync(id); }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class CompetencyTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Matrix_Gap_Suggestions_AssessmentAndAuthorization()
+    {
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        var boss = await f.DemoUserAsync("truongphong.it@demo.vn");
+        var other = await f.DemoUserAsync("binh@demo.vn");
+        await using var s = f.Scope();
+        var svc = s.ServiceProvider.GetRequiredService<CompetencyService>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var courses = await db.Set<Lms.Modules.Learning.Domain.Course>().Where(c => c.Status == Lms.Modules.Learning.Domain.CourseStatus.Published).OrderBy(c => c.Title).Take(2).ToListAsync();
+        Assert.Equal(2, courses.Count);
+        var jt = new Lms.Modules.Organization.Domain.JobTitle { Code = "TEST-JT", Name = "Chức danh kiểm thử năng lực" };
+        db.Add(jt); await db.SaveChangesAsync();
+        var uRow = await db.Set<Lms.Modules.Organization.Domain.User>().SingleAsync(u => u.Id == cuong.Id);
+        var (oldJt, oldMgr) = (uRow.JobTitleId, uRow.ManagerId);
+        uRow.JobTitleId = jt.Id; uRow.ManagerId = boss.Id; await db.SaveChangesAsync();
+        Competency? comp = null;
+        try
+        {
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SaveAsync(null, new CompetencyInput { Code = "", Name = "x" }));
+            comp = await svc.SaveAsync(null, new CompetencyInput { Code = "test-pm", Name = "Quản lý dự án (kiểm thử)" });
+            Assert.Equal("TEST-PM", comp.Code);
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SaveAsync(null, new CompetencyInput { Code = "TEST-PM", Name = "Trùng mã" }));
+            await Assert.ThrowsAsync<ValidationException>(() => svc.SetCourseLinksAsync(comp.Id, new Dictionary<Guid, int> { [courses[0].Id] = 9 }));
+            await svc.SetCourseLinksAsync(comp.Id, new Dictionary<Guid, int> { [courses[0].Id] = 2, [courses[1].Id] = 4 });
+            await svc.SaveMatrixAsync(new Dictionary<(Guid, Guid), int> { [(jt.Id, comp.Id)] = 4 });
+            Assert.Equal(4, (await svc.MatrixAsync()).Required[(jt.Id, comp.Id)]);
+
+            var p = (await svc.ProfileAsync(cuong.Id)).Items.Single(i => i.Competency.Id == comp.Id);
+            Assert.Equal((4, 0, 4), (p.Required, p.Effective, p.Gap));
+            Assert.Equal(courses[1].Id, p.Suggestions[0].CourseId);               // khoá đạt đủ cấp 4 đứng đầu
+
+            // Đánh giá: chỉ quản lý của người đó
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.AssessAsync(other.Id, false, cuong.Id, comp.Id, 3, null));
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.AssessAsync(cuong.Id, false, cuong.Id, comp.Id, 5, null));
+            await Assert.ThrowsAsync<ValidationException>(() => svc.AssessAsync(boss.Id, false, cuong.Id, comp.Id, 6, null));
+            await svc.AssessAsync(boss.Id, false, cuong.Id, comp.Id, 3, "Đã chủ trì 2 dự án");
+            p = (await svc.ProfileAsync(cuong.Id)).Items.Single(i => i.Competency.Id == comp.Id);
+            Assert.Equal((3, 1), (p.Effective, p.Gap));
+            Assert.Equal([courses[1].Id], p.Suggestions.Select(x => x.CourseId));  // khoá cấp 2 không còn nâng được
+
+            // Hoàn thành khoá cấp 4 → đủ yêu cầu
+            db.Add(new Lms.Modules.Learning.Domain.CourseCompletion { UserId = cuong.Id, CourseId = courses[1].Id, EnrollmentId = Guid.NewGuid(), CompletedAt = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+            p = (await svc.ProfileAsync(cuong.Id)).Items.Single(i => i.Competency.Id == comp.Id);
+            Assert.Equal((4, 0), (p.Effective, p.Gap));
+            Assert.Contains(await svc.TeamGapsAsync(boss.Id, false), r => r.UserId == cuong.Id && r.Required >= 1 && r.TotalGap == 0);
+            Assert.DoesNotContain(await svc.TeamGapsAsync(other.Id, false), r => r.UserId == cuong.Id);
+        }
+        finally
+        {
+            db.RemoveRange(db.Set<Lms.Modules.Learning.Domain.CourseCompletion>().Where(c => c.UserId == cuong.Id && c.EnrollmentId != Guid.Empty && c.CourseId == courses[1].Id && c.CertificateId == null && c.Cycle == 0 && c.Score == null && c.CompletedAt > DateTime.UtcNow.AddMinutes(-5)));
+            if (comp is not null)
+            {
+                db.RemoveRange(db.Set<UserCompetency>().Where(x => x.CompetencyId == comp.Id)); db.RemoveRange(db.Set<JobTitleCompetency>().Where(x => x.CompetencyId == comp.Id));
+                db.RemoveRange(db.Set<CompetencyCourse>().Where(x => x.CompetencyId == comp.Id)); db.RemoveRange(db.Set<Competency>().Where(x => x.Id == comp.Id));
+            }
+            uRow.JobTitleId = oldJt; uRow.ManagerId = oldMgr; await db.SaveChangesAsync();
+            db.Remove(await db.Set<Lms.Modules.Organization.Domain.JobTitle>().SingleAsync(j => j.Id == jt.Id)); await db.SaveChangesAsync();
+        }
+    }
+}

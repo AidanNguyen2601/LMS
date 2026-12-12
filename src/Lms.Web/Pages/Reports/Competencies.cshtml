@@ -1,0 +1,35 @@
+@page
+@model CompetenciesModel
+@using Lms.Modules.Training.Application
+@{ ViewData["Title"] = "Năng lực nhân viên"; }
+<div class="lms-page-header"><h1>Năng lực nhân viên</h1></div>
+<div class="row g-4">
+    <div class="col-xl-5"><div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Nhân viên</th><th class="text-end">Năng lực thiếu</th><th class="text-end">Tổng cấp thiếu</th></tr></thead><tbody>
+        @if (Model.Rows.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-4">Chưa có nhân viên cấp dưới.</td></tr> }
+        @foreach (var r in Model.Rows)
+        {
+            <tr class="@(r.UserId == Model.UserFilter ? "table-active" : "")"><td><a asp-page="Competencies" asp-route-userFilter="@r.UserId" class="fw-medium text-decoration-none">@r.FullName</a><div class="small text-muted">@(r.JobTitle ?? "—")</div></td>
+                <td class="text-end">@(r.Required == 0 ? "—" : $"{r.Gaps}/{r.Required}")</td><td class="text-end">@(r.TotalGap > 0 ? Html.Raw($"<span class=\"badge text-bg-warning\">{r.TotalGap}</span>") : Html.Raw(r.Required == 0 ? "" : "<span class=\"badge text-bg-success\">Đạt</span>"))</td></tr>
+        }</tbody></table></div></div></div>
+    <div class="col-xl-7">
+    @if (Model.Profile is { } p)
+    {
+        <div class="card"><div class="card-header">@p.FullName · @(p.JobTitle ?? "chưa có chức danh")</div>
+        <div class="list-group list-group-flush">
+        @foreach (var i in p.Items)
+        {
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between"><strong>@i.Competency.Name</strong><span class="small">Yêu cầu @(i.Required == 0 ? "—" : i.Required.ToString()) · Hiện tại @i.Effective@(i.FromCourses > 0 ? $" (khoá học: {i.FromCourses})" : "")</span></div>
+                <form method="post" asp-page-handler="Assess" class="row g-2 align-items-end mt-1">
+                    <input type="hidden" name="userId" value="@p.UserId" /><input type="hidden" name="competencyId" value="@i.Competency.Id" />
+                    <div class="col-auto"><label class="form-label small mb-0">Đánh giá</label><select class="form-select form-select-sm" name="level"><option value="0">Chưa đánh giá</option>@for (var l = 1; l <= 5; l++) { <option value="@l" selected="@(i.Assessed == l)">@l - @CompetencyRules.LevelName(l)</option> }</select></div>
+                    <div class="col"><label class="form-label small mb-0">Ghi chú</label><input class="form-control form-control-sm" name="note" maxlength="500" value="@i.Note" /></div>
+                    <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Lưu</button></div>
+                </form>
+            </div>
+        }</div></div>
+    }
+    else { <div class="alert alert-light border">Chọn một nhân viên để xem và đánh giá năng lực.</div> }
+    </div>
+</div>

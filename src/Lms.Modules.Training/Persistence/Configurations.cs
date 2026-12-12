@@ -227,3 +227,43 @@ internal sealed class InstructorProfileConfig : IEntityTypeConfiguration<Instruc
         b.HasIndex(x => new { x.TenantId, x.UserId });
     }
 }
+
+internal sealed class CompetencyConfig : IEntityTypeConfiguration<Competency>
+{
+    public void Configure(EntityTypeBuilder<Competency> b)
+    {
+        b.ToTable("competencies", Schema.Name);
+        b.Property(x => x.Code).HasMaxLength(50);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.Description).HasMaxLength(1000);
+        b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+    }
+}
+
+internal sealed class CompetencyCourseConfig : IEntityTypeConfiguration<CompetencyCourse>
+{
+    public void Configure(EntityTypeBuilder<CompetencyCourse> b)
+    {
+        b.ToTable("competency_courses", Schema.Name);
+        b.HasIndex(x => new { x.TenantId, x.CompetencyId, x.CourseId }).IsUnique();
+    }
+}
+
+internal sealed class JobTitleCompetencyConfig : IEntityTypeConfiguration<JobTitleCompetency>
+{
+    public void Configure(EntityTypeBuilder<JobTitleCompetency> b)
+    {
+        b.ToTable("job_title_competencies", Schema.Name);
+        b.HasIndex(x => new { x.TenantId, x.JobTitleId, x.CompetencyId }).IsUnique();
+    }
+}
+
+internal sealed class UserCompetencyConfig : IEntityTypeConfiguration<UserCompetency>
+{
+    public void Configure(EntityTypeBuilder<UserCompetency> b)
+    {
+        b.ToTable("user_competencies", Schema.Name);
+        b.Property(x => x.Note).HasMaxLength(500);
+        b.HasIndex(x => new { x.TenantId, x.UserId, x.CompetencyId }).IsUnique();
+    }
+}

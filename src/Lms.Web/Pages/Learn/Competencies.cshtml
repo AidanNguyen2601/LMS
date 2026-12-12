@@ -1,0 +1,24 @@
+@page
+@model CompetenciesModel
+@using Lms.Modules.Training.Application
+@{ ViewData["Title"] = "Năng lực của tôi"; }
+<div class="lms-page-header"><div><h1>Năng lực của tôi</h1><p class="text-muted mb-0">@(Model.Profile.JobTitle is { } t ? "Chức danh: " + t + " · " : "")Cấp độ yêu cầu so với cấp hiện tại (đánh giá của quản lý hoặc khoá đã hoàn thành)</p></div></div>
+@if (Model.Profile.Items.Count == 0) { <div class="alert alert-light border">Chức danh của bạn chưa có yêu cầu năng lực.</div> }
+<div class="row g-3">
+@foreach (var i in Model.Profile.Items)
+{
+    var pct = i.Required == 0 ? 100 : Math.Min(100, i.Effective * 100 / i.Required);
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+        <div class="d-flex justify-content-between"><div class="fw-medium">@i.Competency.Name</div>
+            <div>@if (i.Required == 0) { <span class="badge text-bg-secondary">Không yêu cầu</span> } else if (i.Gap == 0) { <span class="badge text-bg-success">Đạt</span> } else { <span class="badge text-bg-warning">Thiếu @i.Gap cấp</span> }</div></div>
+        <div class="small text-muted mb-2">Hiện tại: <strong>@i.Effective</strong> (@CompetencyRules.LevelName(i.Effective))@(i.Required > 0 ? $" · Yêu cầu: {i.Required} ({CompetencyRules.LevelName(i.Required)})" : "")</div>
+        <div class="progress mb-2" style="height:8px"><div class="progress-bar @(i.Gap == 0 ? "bg-success" : "bg-warning")" style="width:@(pct)%"></div></div>
+        @if (!string.IsNullOrEmpty(i.Note)) { <div class="small text-muted">Ghi chú quản lý: @i.Note</div> }
+        @if (i.Suggestions.Count > 0)
+        {
+            <div class="small fw-semibold mt-2">Khoá học gợi ý</div>
+            <ul class="list-unstyled small mb-0">@foreach (var s in i.Suggestions) { <li><a asp-page="/Learn/Course" asp-route-id="@s.CourseId">@s.Title</a> <span class="text-muted">→ đạt cấp @s.GrantsLevel@(s.Enrolled ? " · đã ghi danh" : "")</span></li> }</ul>
+        }
+    </div></div></div>
+}
+</div>

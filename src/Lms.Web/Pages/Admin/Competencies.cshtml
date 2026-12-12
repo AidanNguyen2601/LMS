@@ -1,0 +1,47 @@
+@page
+@model CompetenciesModel
+@{ ViewData["Title"] = "Năng lực"; }
+<div class="lms-page-header"><div><h1>Khung năng lực</h1><p class="text-muted mb-0">Danh mục năng lực (cấp 1–5) và khoá học giúp đạt từng cấp. Yêu cầu theo chức danh đặt ở <a asp-page="CompetencyMatrix">ma trận năng lực</a>.</p></div>
+    <a class="btn btn-primary" asp-page="Competencies">Thêm năng lực</a></div>
+<div class="row g-4">
+    <div class="col-xl-5">
+        <div class="card mb-4"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Năng lực</th><th class="text-end">Khoá</th><th class="text-end">Chức danh</th></tr></thead><tbody>
+            @if (Model.Rows.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-4">Chưa có năng lực.</td></tr> }
+            @foreach (var r in Model.Rows)
+            {
+                <tr class="@(r.Competency.Id == Model.Id ? "table-active" : "")"><td><a asp-page="Competencies" asp-route-id="@r.Competency.Id" class="fw-medium text-decoration-none">@r.Competency.Name</a>
+                    <div class="small text-muted">@r.Competency.Code@(r.Competency.IsActive ? "" : " · ngừng")</div></td><td class="text-end">@r.Courses</td><td class="text-end">@r.JobTitles</td></tr>
+            }</tbody></table></div></div>
+        <div class="card"><div class="card-body">
+            <h2 class="h6 text-uppercase text-muted mb-3">@(Model.Id is null ? "Thêm năng lực" : "Sửa năng lực")</h2>
+            <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="row g-2">
+                <div asp-validation-summary="All" class="text-danger small col-12"></div>
+                <div class="col-4"><label class="form-label small">Mã *</label><input class="form-control" asp-for="Input.Code" maxlength="50" required /></div>
+                <div class="col-8"><label class="form-label small">Tên *</label><input class="form-control" asp-for="Input.Name" maxlength="200" required /></div>
+                <div class="col-12"><label class="form-label small">Mô tả</label><textarea class="form-control" rows="2" asp-for="Input.Description"></textarea></div>
+                <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" asp-for="Input.IsActive" /><label class="form-check-label" asp-for="Input.IsActive">Đang dùng</label></div></div>
+                <div class="col-12"><button class="btn btn-primary">Lưu</button></div>
+            </form>
+        </div></div>
+    </div>
+    <div class="col-xl-7">
+    @if (Model.Id is not null)
+    {
+        <div class="card"><div class="card-header">Khoá học giúp đạt năng lực này</div>
+            <form method="post" asp-page-handler="Links" asp-route-id="@Model.Id">
+            <div class="card-body small text-muted pb-0">Chọn cấp độ đạt được khi hoàn thành khoá (0 = không liên quan). Hoàn thành khoá còn hiệu lực sẽ nâng cấp độ hiện tại của người học.</div>
+            <div class="list-group list-group-flush" style="max-height:480px;overflow:auto">
+            @foreach (var c in Model.Courses)
+            {
+                <div class="list-group-item d-flex justify-content-between align-items-center gap-2"><span>@c.Title</span>
+                    <select class="form-select form-select-sm" style="width:auto" name="level_@c.Id">
+                        <option value="0">—</option>
+                        @for (var l = 1; l <= 5; l++) { <option value="@l" selected="@(Model.Links.GetValueOrDefault(c.Id) == l)">Cấp @l</option> }
+                    </select></div>
+            }</div>
+            <div class="card-body"><button class="btn btn-primary">Lưu khoá học</button></div></form></div>
+    }
+    else { <div class="alert alert-light border">Chọn một năng lực để gắn khoá học.</div> }
+    </div>
+</div>

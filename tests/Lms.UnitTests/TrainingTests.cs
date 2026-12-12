@@ -646,3 +646,34 @@ public class InstructorRulesTests
     public void Cost(double rate, int minutes, double expected) =>
         Assert.Equal((decimal)expected, InstructorRules.Cost((decimal)rate, minutes));
 }
+
+public class CompetencyRulesTests
+{
+    [Fact]
+    public void Effective_IsHighestOfAssessmentAndCompletedCourses()
+    {
+        Assert.Equal(0, CompetencyRules.Effective(0, []));
+        Assert.Equal(3, CompetencyRules.Effective(3, [2]));
+        Assert.Equal(4, CompetencyRules.Effective(3, [2, 4]));
+    }
+
+    [Theory]
+    [InlineData(4, 2, 2)]
+    [InlineData(4, 4, 0)]
+    [InlineData(3, 5, 0)]
+    [InlineData(0, 0, 0)]
+    public void Gap(int required, int effective, int expected) => Assert.Equal(expected, CompetencyRules.Gap(required, effective));
+
+    [Fact]
+    public void Suggest_PrefersLowestCourseThatReachesRequired_ThenBestPartial()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), d = Guid.NewGuid();
+        var linked = new[] { new CompetencyRules.CourseOption(a, 2), new CompetencyRules.CourseOption(b, 5), new CompetencyRules.CourseOption(c, 4), new CompetencyRules.CourseOption(d, 3) };
+        // Yêu cầu 4, hiện tại 1: c(4) rồi b(5) đủ cấp; sau đó d(3), a(2) chưa đủ
+        Assert.Equal([c, b, d, a], CompetencyRules.Suggest(linked, 4, 1, new HashSet<Guid>()).Select(x => x.CourseId));
+        // Đã học c; hiện tại 3 → d (3) và a (2) không nâng thêm, còn b
+        Assert.Equal([b], CompetencyRules.Suggest(linked, 4, 3, new HashSet<Guid> { c }).Select(x => x.CourseId));
+        // Đã đạt yêu cầu → không gợi ý
+        Assert.Empty(CompetencyRules.Suggest(linked, 3, 3, new HashSet<Guid>()));
+    }
+}
