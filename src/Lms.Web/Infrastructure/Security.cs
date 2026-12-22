@@ -20,12 +20,20 @@ public static class LmsClaims
     /// <summary>Ngôn ngữ ưa thích lúc đăng nhập: dùng để đặt cookie ngôn ngữ khi đăng nhập trên máy mới (xem OnSignedIn).</summary>
     public const string Language = "lang";
 
-    public static ClaimsPrincipal Build(User user, string scheme) => new(new ClaimsIdentity(
+    /// <summary>extra: claim giữ lại từ đăng nhập ngoài, VD định danh phiên SAML để đăng xuất đơn (giữ nguyên Issuer = Entity ID của IdP).</summary>
+    public static ClaimsPrincipal Build(User user, string scheme, IEnumerable<Claim>? extra = null) => new(new ClaimsIdentity(
     [
         new Claim(UserId, user.Id.ToString()), new Claim(TenantId, user.TenantId.ToString()), new Claim(Stamp, user.SecurityStamp),
         new Claim(Name, user.FullName), new Claim(Email, user.Email),
         .. UiLanguages.Normalize(user.PreferredLanguage) is { } lang ? [new Claim(Language, lang)] : Array.Empty<Claim>(),
+        .. (extra ?? []).Select(c => new Claim(c.Type, c.Value, c.ValueType, c.Issuer, c.OriginalIssuer)),
     ], scheme, Name, null));
+
+    /// <summary>Claim của thư viện SAML cần cho đăng xuất đơn (NameID + SessionIndex của phiên ở IdP).</summary>
+    public static IEnumerable<Claim> SamlSession(ClaimsPrincipal external) =>
+        external.Claims.Where(c => c.Type is Sustainsys.Saml2.Saml2ClaimTypes.LogoutNameIdentifier or Sustainsys.Saml2.Saml2ClaimTypes.SessionIndex).ToList();
+
+    public static bool HasSamlSession(this ClaimsPrincipal p) => p.FindFirst(Sustainsys.Saml2.Saml2ClaimTypes.LogoutNameIdentifier) is not null;
 
     public static Guid? GetUserId(this ClaimsPrincipal p) => Guid.TryParse(p.FindFirstValue(UserId), out var g) ? g : null;
 }

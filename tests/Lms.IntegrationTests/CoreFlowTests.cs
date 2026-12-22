@@ -1218,9 +1218,23 @@ public class SamlSettingsTests(LmsFixture f)
             Assert.Null(await anon.ServiceProvider.GetRequiredService<SamlSettingsService>().FindByEntityIdAsync("https://idp.test/khong-co"));
         }
 
+        // Đăng xuất đơn (SLO) + ký AuthnRequest: tuỳ chọn, phải https; tra theo Entity ID cũng trả về
+        Assert.Null(own.SloUrl);
+        Assert.False(own.SignRequests);
+        await Assert.ThrowsAsync<ValidationException>(() => saml.SaveAsync(entity, "https://idp.test/sso", NewCertPem(), false, default, "http://idp.test/slo"));
+        await saml.SaveAsync(entity, "https://idp.test/sso", NewCertPem(), false, default, "https://idp.test/slo", signRequests: true);
+        var withSlo = await saml.GetForTenantAsync(f.DemoTenantId);
+        Assert.Equal("https://idp.test/slo", withSlo!.SloUrl);
+        Assert.True(withSlo.SignRequests);
+        Assert.Equal("https://idp.test/slo", (await saml.FindByEntityIdAsync(entity))!.SloUrl);
+        await saml.SaveAsync(entity, "https://idp.test/sso", NewCertPem(), allowHttp: false);   // bỏ trống = tắt SLO
+        Assert.Null((await saml.GetAsync())!.SloUrl);
+
+        await saml.SaveAsync(entity, "https://idp.test/sso", NewCertPem(), false, default, "https://idp.test/slo", true);
         await saml.ClearAsync();
         Assert.Null(await saml.GetAsync());
         Assert.Null(await saml.FindByEntityIdAsync(entity));
+        Assert.Empty(await s.ServiceProvider.GetRequiredService<LmsDbContext>().Set<TenantSetting>().AsNoTracking().Where(x => x.Key.StartsWith("saml.") && x.Value != null).ToListAsync());
     }
 }
 

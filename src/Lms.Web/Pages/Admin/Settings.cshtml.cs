@@ -30,6 +30,7 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
     public string SamlEntityId => urls.Absolute("/Saml2");
     public string SamlAcsUrl => urls.Absolute("/Saml2/Acs");
     public string SamlMetadataUrl => urls.Absolute("/Saml2");
+    public string SamlLogoutUrl => urls.Absolute("/Saml2/Logout");
     /// <summary>Token SCIM vừa tạo — chỉ hiện một lần (TempData).</summary>
     [TempData] public string? NewScimToken { get; set; }
 
@@ -52,8 +53,8 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
             userCache.InvalidateAll();
         }, "Đã lưu chính sách xác thực 2 lớp. Người dùng chưa bật sẽ được yêu cầu cài đặt ngay ở lần truy cập tiếp theo.", () => RedirectToPage());
 
-    public Task<IActionResult> OnPostSamlSaveAsync(string entityId, string ssoUrl, string certificate) =>
-        RunAndRedirectAsync(() => saml.SaveAsync(entityId, ssoUrl, certificate, allowHttp: false, Ct), "Đã lưu cấu hình SAML.", () => RedirectToPage());
+    public Task<IActionResult> OnPostSamlSaveAsync(string entityId, string ssoUrl, string certificate, string? sloUrl, bool signRequests) =>
+        RunAndRedirectAsync(() => saml.SaveAsync(entityId, ssoUrl, certificate, allowHttp: false, Ct, sloUrl, signRequests), "Đã lưu cấu hình SAML.", () => RedirectToPage());
 
     public Task<IActionResult> OnPostSamlClearAsync() =>
         RunAndRedirectAsync(() => saml.ClearAsync(Ct), "Đã tắt SAML.", () => RedirectToPage());

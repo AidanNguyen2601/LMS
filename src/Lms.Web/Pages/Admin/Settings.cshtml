@@ -73,13 +73,18 @@
     <dl class="row">
         <dt class="col-sm-3">Entity ID (SP)</dt><dd class="col-sm-9"><code class="user-select-all">@Model.SamlEntityId</code></dd>
         <dt class="col-sm-3">ACS URL</dt><dd class="col-sm-9"><code class="user-select-all">@Model.SamlAcsUrl</code></dd>
-        <dt class="col-sm-3">Metadata SP</dt><dd class="col-sm-9"><a href="@Model.SamlMetadataUrl" target="_blank"><code>@Model.SamlMetadataUrl</code></a></dd>
+        <dt class="col-sm-3">Metadata SP</dt><dd class="col-sm-9"><a href="@Model.SamlMetadataUrl" target="_blank"><code>@Model.SamlMetadataUrl</code></a> <span class="small text-muted">(có chứng chỉ ký của LMS)</span></dd>
+        <dt class="col-sm-3">Single Logout URL (SP)</dt><dd class="col-sm-9"><code class="user-select-all">@Model.SamlLogoutUrl</code></dd>
         <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">@(Model.Saml is null ? "Chưa bật" : "Đang bật")</dd>
     </dl>
     <form method="post" asp-page-handler="SamlSave" class="row g-2">
         <div class="col-md-6"><label class="form-label">Entity ID của IdP</label><input class="form-control" name="entityId" value="@Model.Saml?.EntityId" required /></div>
         <div class="col-md-6"><label class="form-label">SSO URL của IdP (https)</label><input class="form-control" name="ssoUrl" value="@Model.Saml?.SsoUrl" required /></div>
         <div class="col-12"><label class="form-label">Chứng chỉ ký công khai của IdP (X.509, PEM hoặc Base64)</label><textarea class="form-control font-monospace" name="certificate" rows="4" placeholder="-----BEGIN CERTIFICATE-----" required>@(Model.Saml is null ? "" : Model.Saml.CertificateBase64)</textarea></div>
+        <div class="col-md-6"><label class="form-label">Single Logout URL của IdP (tuỳ chọn)</label><input class="form-control" name="sloUrl" value="@Model.Saml?.SloUrl" placeholder="https://..." />
+            <div class="form-text">Có địa chỉ này thì đăng xuất khỏi LMS sẽ đăng xuất luôn ở IdP, và IdP đăng xuất sẽ kết thúc phiên LMS.</div></div>
+        <div class="col-md-6 d-flex align-items-center"><div class="form-check mt-md-3"><input class="form-check-input" type="checkbox" name="signRequests" value="true" id="samlSign" checked="@(Model.Saml?.SignRequests == true)" />
+            <label class="form-check-label" for="samlSign">IdP yêu cầu yêu cầu đăng nhập (AuthnRequest) có chữ ký</label></div></div>
         <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Lưu</button></div>
     </form>
     @if (Model.Saml is not null)

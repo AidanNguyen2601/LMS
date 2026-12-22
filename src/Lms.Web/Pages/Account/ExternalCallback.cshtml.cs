@@ -35,7 +35,9 @@ public sealed class ExternalCallbackModel(AuthService auth, SamlSettingsService 
         }
         var login = await auth.ExternalSignInAsync(tenantId, provider, subject, email, name, HttpContext.RequestAborted);
         if (!login.Success) { Error = login.Error; return Page(); }
-        await HttpContext.SignInAsync(AuthSchemes.Cookie, LmsClaims.Build(login.User!, AuthSchemes.Cookie), new AuthenticationProperties { IsPersistent = true });
+        // SAML: giữ định danh phiên ở IdP trong cookie đăng nhập để đăng xuất đơn (SLO) khi người dùng đăng xuất
+        var extra = provider == AuthSchemes.Saml ? LmsClaims.SamlSession(p) : null;
+        await HttpContext.SignInAsync(AuthSchemes.Cookie, LmsClaims.Build(login.User!, AuthSchemes.Cookie, extra), new AuthenticationProperties { IsPersistent = true });
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/");
     }
 }

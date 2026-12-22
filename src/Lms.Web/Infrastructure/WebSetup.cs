@@ -136,7 +136,20 @@ public static class WebSetup
             if (config["Sso:Saml:MinSigningAlgorithm"] is { Length: > 0 } minAlg)   // mặc định thư viện từ chối chữ ký yếu hơn RSA-SHA256
                 o.SPOptions.MinIncomingSigningAlgorithm = minAlg.Equals("sha1", StringComparison.OrdinalIgnoreCase) ? "http://www.w3.org/2000/09/xmldsig#rsa-sha1" : minAlg;
             o.Notifications.GetIdentityProvider = (entityId, _, opts) => SamlBridge.Resolve(entityId.Id, opts.SPOptions);
+            // Ký AuthnRequest khi IdP của doanh nghiệp yêu cầu (tuỳ chọn trong Cấu hình → SAML); lệnh đăng xuất từ IdP xoá phiên đăng nhập của LMS
+            o.SPOptions.AuthenticateRequestSigningBehavior = Sustainsys.Saml2.Configuration.SigningBehavior.IfIdpWantAuthnRequestsSigned;
+            o.SignOutScheme = AuthSchemes.Cookie;
         });
+        services.AddOptions<Sustainsys.Saml2.AspNetCore2.Saml2Options>(AuthSchemes.Saml)
+            .PostConfigure<Lms.SharedKernel.Abstractions.IFileStorage, Lms.SharedKernel.Abstractions.ISecretProtector, ILoggerFactory>((o, storage, protector, logs) =>
+            {
+                if (o.SPOptions.ServiceCertificates.Count > 0) return;
+                o.SPOptions.ServiceCertificates.Add(new Sustainsys.Saml2.ServiceCertificate
+                {
+                    Certificate = SamlServiceCertificate.LoadOrCreate(storage, protector, config, logs.CreateLogger("Saml")),
+                    Use = Sustainsys.Saml2.CertificateUse.Signing,
+                });
+            });
 
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
@@ -198,13 +211,24 @@ public static class WebSetup
         // SAML: phản hồi sai chữ ký/hết hạn/IdP lạ làm thư viện ném lỗi → quay về trang đăng nhập với thông báo thân thiện (chi tiết chỉ ghi log)
         app.Use(async (ctx, next) =>
         {
-            if (!ctx.Request.Path.StartsWithSegments("/Saml2/Acs")) { await next(ctx); return; }
+            if (!ctx.Request.Path.StartsWithSegments("/Saml2/Acs") && !ctx.Request.Path.StartsWithSegments("/Saml2/Logout")) { await next(ctx); return; }
             try { await next(ctx); }
             catch (Exception ex) when (!ctx.Response.HasStarted)
             {
                 app.Logger.LogWarning(ex, "Phản hồi SAML bị từ chối");
                 ctx.Response.Redirect("/Account/Login?samlError=1");
             }
+        });
+        // SAML Single Logout từ IdP: thư viện xử lý /Saml2/Logout trước khi cookie đăng nhập được đọc → nạp phiên LMS trước để
+        // thư viện đối chiếu SessionIndex của phiên với lệnh đăng xuất (không khớp thì từ chối) rồi xoá cookie
+        app.Use(async (ctx, next) =>
+        {
+            if (ctx.Request.Path.StartsWithSegments("/Saml2/Logout"))
+            {
+                var session = await ctx.AuthenticateAsync(AuthSchemes.Cookie);
+                if (session.Succeeded && session.Principal is not null) ctx.User = session.Principal;
+            }
+            await next(ctx);
         });
         app.UseAuthentication();
         app.UseMiddleware<UserContextMiddleware>();
@@ -275,6 +299,11 @@ public static class SamlBridge
             SingleSignOnServiceUrl = new Uri(idp.SsoUrl),
             Binding = Sustainsys.Saml2.WebSso.Saml2BindingType.HttpRedirect,
             AllowUnsolicitedAuthnResponse = false,
+            WantAuthnRequestsSigned = idp.SignRequests,
+            // Đăng xuất đơn (SLO): chỉ khi doanh nghiệp khai Single Logout URL của IdP
+            SingleLogoutServiceUrl = idp.SloUrl is { } slo ? new Uri(slo) : null,
+            SingleLogoutServiceBinding = Sustainsys.Saml2.WebSso.Saml2BindingType.HttpRedirect,
+            DisableOutboundLogoutRequests = idp.SloUrl is null,
         };
         p.SigningKeys.AddConfiguredKey(X509CertificateLoader.LoadCertificate(Convert.FromBase64String(idp.CertificateBase64)));
         return p;

@@ -57,6 +57,6 @@ public sealed class SecurityModel(TwoFactorService twoFactor, LmsDbContext db, U
     {
         cache.Invalidate(UserId);
         var user = await db.Set<User>().AsNoTracking().FirstAsync(u => u.Id == UserId, Ct);
-        await HttpContext.SignInAsync(AuthSchemes.Cookie, LmsClaims.Build(user, AuthSchemes.Cookie), new AuthenticationProperties { IsPersistent = true });
+        await HttpContext.SignInAsync(AuthSchemes.Cookie, LmsClaims.Build(user, AuthSchemes.Cookie, LmsClaims.SamlSession(User)), new AuthenticationProperties { IsPersistent = true });
     }
 }

@@ -1755,4 +1755,10 @@
   <data name="Lượt tải lên không dùng cho thao tác này." xml:space="preserve"><value>This upload cannot be used for this action.</value></data>
   <data name="Gói nội dung phải là file .zip." xml:space="preserve"><value>Content packages must be .zip files.</value></data>
   <data name="Hỗ trợ SCORM 1.2, SCORM 2004 (imsmanifest.xml) và xAPI/Tin Can (tincan.xml), tối đa 1 GB. Gói lớn được tải theo từng phần: mạng chập chờn sẽ tự nối tiếp. Sau khi tải lên, tạo bài giảng loại &quot;SCORM / xAPI&quot; và chọn gói." xml:space="preserve"><value>Supports SCORM 1.2, SCORM 2004 (imsmanifest.xml) and xAPI/Tin Can (tincan.xml), up to 1 GB. Large packages are uploaded in parts and resume automatically on an unstable connection. After uploading, create a lesson of type &quot;SCORM / xAPI&quot; and choose the package.</value></data>
+  <data name="Single Logout URL (SP)" xml:space="preserve"><value>Single Logout URL (SP)</value></data>
+  <data name="(có chứng chỉ ký của LMS)" xml:space="preserve"><value>(includes the LMS signing certificate)</value></data>
+  <data name="Single Logout URL của IdP (tuỳ chọn)" xml:space="preserve"><value>IdP Single Logout URL (optional)</value></data>
+  <data name="Có địa chỉ này thì đăng xuất khỏi LMS sẽ đăng xuất luôn ở IdP, và IdP đăng xuất sẽ kết thúc phiên LMS." xml:space="preserve"><value>With this address, signing out of the LMS also signs out of the IdP, and an IdP sign-out ends the LMS session.</value></data>
+  <data name="IdP yêu cầu yêu cầu đăng nhập (AuthnRequest) có chữ ký" xml:space="preserve"><value>The IdP requires signed sign-in requests (AuthnRequest)</value></data>
+  <data name="Single Logout URL của IdP phải là địa chỉ https:// hợp lệ (hoặc để trống)." xml:space="preserve"><value>The IdP Single Logout URL must be a valid https:// address (or left empty).</value></data>
 </root>

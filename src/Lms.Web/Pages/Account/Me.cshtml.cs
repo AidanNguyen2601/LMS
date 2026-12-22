@@ -36,7 +36,7 @@ public sealed class MeModel(Lms.Modules.Engagement.Application.PushPreferenceSer
             // Đổi mật khẩu → SecurityStamp mới: đăng nhập lại phiên hiện tại, các phiên khác tự đăng xuất
             cache.Invalidate(UserId);
             var user = await db.Set<User>().FirstAsync(u => u.Id == UserId, Ct);
-            await HttpContext.SignInAsync(AuthSchemes.Cookie, LmsClaims.Build(user, AuthSchemes.Cookie), new AuthenticationProperties { IsPersistent = true });
+            await HttpContext.SignInAsync(AuthSchemes.Cookie, LmsClaims.Build(user, AuthSchemes.Cookie, LmsClaims.SamlSession(User)), new AuthenticationProperties { IsPersistent = true });
         }, () => RedirectToPage("/Index"), "Đã đổi mật khẩu.", LoadAsync);
     }
 
