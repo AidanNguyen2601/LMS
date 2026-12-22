@@ -73,6 +73,6 @@ public static class SystemAlertRules
         if (s.DisabledWebhooks > 0) lines.Add($"{s.DisabledWebhooks} webhook đã tự tắt do gửi thất bại liên tiếp.");
         foreach (var i in s.Incidents.Where(i => i.Count > 0).OrderBy(i => i.Kind))
             lines.Add($"{IncidentKinds.Label(i.Kind)}: {i.Count} lần (gần nhất: {i.LastMessage}).");
-        return lines.Count == 0 ? null : string.Join(" ", lines);
+        return lines.Count == 0 ? null : string.Join("\n", lines);   // mỗi ý một dòng: dễ đọc và dịch được từng dòng
     }
 }

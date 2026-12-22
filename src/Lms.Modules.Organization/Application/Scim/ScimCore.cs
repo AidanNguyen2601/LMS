@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Lms.SharedKernel.Abstractions;
 using Lms.SharedKernel.Text;
 
 namespace Lms.Modules.Organization.Application.Scim;
@@ -27,6 +28,10 @@ public sealed class ScimUserData
     public string? EmployeeNumber { get; set; }
     public string? ManagerId { get; set; }
     public bool? Active { get; set; }
+    /// <summary>preferredLanguage của SCIM (VD "en-US", "vi") — chỉ nhận ngôn ngữ hệ thống hỗ trợ.</summary>
+    public string? PreferredLanguage { get; set; }
+
+    public string? Language => PreferredLanguage is { Length: >= 2 } p ? UiLanguages.Normalize(p[..2]) : null;
 
     public string? LoginEmail => TextUtil.IsValidEmail(Email ?? "") ? Email!.Trim() : TextUtil.IsValidEmail(UserName ?? "") ? UserName!.Trim() : null;
 
@@ -63,6 +68,7 @@ public static partial class ScimParser
             case "externalid": d.ExternalId = Str(v) ?? ""; break;
             case "displayname": d.DisplayName = Str(v); break;
             case "title": d.Title = Str(v); break;
+            case "preferredlanguage": d.PreferredLanguage = Str(v); break;
             case "active": d.Active = Bool(v); break;
             case "name":
                 if (v.ValueKind == JsonValueKind.Object)
@@ -128,6 +134,7 @@ public static partial class ScimParser
             case "externalid": d.ExternalId = Str(v) ?? ""; break;
             case "displayname": d.DisplayName = Str(v); break;
             case "title": d.Title = Str(v); break;
+            case "preferredlanguage": d.PreferredLanguage = Str(v); break;
             case "active": d.Active = Bool(v); break;
             case "name.givenname": d.GivenName = Str(v); break;
             case "name.familyname": d.FamilyName = Str(v); break;

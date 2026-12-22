@@ -25,7 +25,7 @@ public sealed class ComplianceModel(ComplianceReportService reports, AssignmentS
     public async Task<IActionResult> OnGetCsvAsync()
     {
         var r = await reports.BuildAsync(new ComplianceFilter(AssignmentId, DepartmentId), Ct);
-        return File(ComplianceReportService.ToCsv(r, exports.Zone), "text/csv", exports.FileName("tuan-thu-dao-tao", "csv"));
+        return File(ComplianceReportService.ToCsv(r, exports.Zone, Loc.Lookup), "text/csv", exports.FileName("tuan-thu-dao-tao", "csv"));
     }
 
     public async Task<IActionResult> OnGetXlsxAsync()

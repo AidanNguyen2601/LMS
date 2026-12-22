@@ -13,9 +13,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Lms.Modules.Assessment.Application;
 
 /// <summary>Dữ liệu in lên chứng chỉ PDF.</summary>
+/// <summary>IsPath: chứng chỉ lộ trình (khác khoá học). Language: ngôn ngữ ưa thích của người nhận ("en" → nhãn tiếng Anh).</summary>
 public sealed record CertificateDocument(string OrganizationName, string AccentColor, string Title, string RecipientName, string Code,
-    DateTime IssuedAtLocal, DateTime? ExpiresAtLocal, decimal? Score, string VerifyUrl, string? SignerName, string? SignerTitle, string SourceLabel,
-    bool Revoked = false);
+    DateTime IssuedAtLocal, DateTime? ExpiresAtLocal, decimal? Score, string VerifyUrl, string? SignerName, string? SignerTitle, bool IsPath,
+    bool Revoked = false, string? Language = null);
 
 /// <summary>Vẽ chứng chỉ ra PDF. Bản cài sẵn ở Infrastructure/Pdf (không phụ thuộc thư viện có bản quyền).</summary>
 public interface ICertificateRenderer
@@ -85,7 +86,9 @@ public sealed class CertificateService(DbContext db, IClock clock, UserDirectory
             TimeZoneInfo.ConvertTimeFromUtc(cert.IssuedAt, tz), cert.ExpiresAt is { } e ? TimeZoneInfo.ConvertTimeFromUtc(e, tz) : null, cert.Score,
             urls.Absolute($"/Verify?code={cert.Code}"), await settings.GetAsync(SettingKeys.CertificateSignerName, ct),
             await settings.GetAsync(SettingKeys.CertificateSignerTitle, ct),
-            cert.SourceType == CertificateSource.Course ? "đã hoàn thành khoá học" : "đã hoàn thành lộ trình đào tạo", cert.Revoked);
+            cert.SourceType != CertificateSource.Course, cert.Revoked,
+            // Ngôn ngữ người nhận (trang tra cứu công khai không có tenant → tự lọc theo TenantId của chứng chỉ)
+            await db.Set<User>().IgnoreQueryFilters().Where(u => u.Id == cert.UserId && u.TenantId == cert.TenantId).Select(u => u.PreferredLanguage).FirstOrDefaultAsync(ct));
         return renderer.Render(doc);
     }
 

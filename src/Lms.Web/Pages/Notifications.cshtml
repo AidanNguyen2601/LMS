@@ -14,7 +14,7 @@
             <i class="bi bi-@(n.IsRead ? "envelope-open" : "envelope-fill") text-muted mt-1"></i>
             <div class="flex-grow-1">
                 <div class="fw-medium">@n.Title</div>
-                <div class="small">@n.Message</div>
+                <div class="small">@foreach (var line in (n.Message ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries)) { <div>@line</div> }</div>
                 <div class="small text-muted">@Time.Format(n.CreatedAt)</div>
             </div>
             @if (n.Link is not null && n.Link.StartsWith('/'))

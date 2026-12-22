@@ -26,7 +26,8 @@ public static class ReportScheduleRules
 
 public sealed record SubscriptionRow(Guid Id, ReportScope Scope, ReportFrequency Frequency, bool Active, DateTime? LastSentAt);
 
-public sealed class ReportSubscriptionService(DbContext db, IClock clock, ITenantContext tenant, ComplianceReportService compliance, DashboardService dashboard, UserDirectory directory, INotificationService notifications)
+public sealed class ReportSubscriptionService(DbContext db, IClock clock, ITenantContext tenant, ComplianceReportService compliance, DashboardService dashboard, UserDirectory directory, INotificationService notifications,
+    IUiTranslator translator)
 {
     public async Task<List<SubscriptionRow>> MineAsync(Guid userId, CancellationToken ct = default) =>
         await db.Set<ReportSubscription>().AsNoTracking().Where(s => s.UserId == userId).OrderBy(s => s.Scope)
@@ -61,7 +62,7 @@ public sealed class ReportSubscriptionService(DbContext db, IClock clock, ITenan
             var (title, message, link) = Compose(s, report, extra);
             s.LastSentAt = now;
             await db.SaveChangesAsync(ct);
-            var csv = new EmailAttachment($"tuan-thu-dao-tao-{now:yyyyMMdd}.csv", ComplianceReportService.ToCsv(report, tz), "text/csv");
+            var csv = new EmailAttachment($"tuan-thu-dao-tao-{now:yyyyMMdd}.csv", ComplianceReportService.ToCsv(report, tz, translator.LookupFor(await directory.LanguageAsync(s.UserId, ct))), "text/csv");
             await notifications.NotifyAsync(s.UserId, title, message, link, true, new EmailTemplateData(EmailKinds.General, new Dictionary<string, string?>(), csv), ct);
             sent++;
         }
@@ -81,6 +82,6 @@ public sealed class ReportSubscriptionService(DbContext db, IClock clock, ITenan
         if (atRisk is { } n) lines.Add($"Nguy cơ quá hạn trong 14 ngày tới: {n}.");
         var worst = r.ByDepartment.Where(d => d.Total > 0).OrderBy(d => d.Rate).Take(3).ToList();
         if (worst.Count > 1) lines.Add("Phòng ban cần chú ý: " + string.Join("; ", worst.Select(d => $"{d.Name} {d.Rate:0.#}%")) + ".");
-        return ($"Báo cáo đào tạo {period} này", string.Join(" ", lines), s.Scope == ReportScope.Team ? "/Reports/Team" : "/Reports/Dashboard");
+        return ($"Báo cáo đào tạo {period} này", string.Join("\n", lines), s.Scope == ReportScope.Team ? "/Reports/Team" : "/Reports/Dashboard");   // mỗi ý một dòng: dễ đọc, dịch được từng dòng
     }
 }

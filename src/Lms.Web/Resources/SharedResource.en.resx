@@ -1590,4 +1590,164 @@
   <data name="Đã cập nhật." xml:space="preserve"><value>Updated.</value></data>
   <data name="Đã lưu đánh giá năng lực." xml:space="preserve"><value>Competency assessment saved.</value></data>
   <data name="Dữ liệu vừa được người khác cập nhật. Vui lòng tải lại trang và thử lại." xml:space="preserve"><value>This data was just updated by someone else. Please reload the page and try again.</value></data>
+  <data name="Chào {s0}," xml:space="preserve"><value>Hello {s0},</value></data>
+  <data name="Mở trên hệ thống" xml:space="preserve"><value>Open in the system</value></data>
+  <data name="· Đào tạo trực tuyến" xml:space="preserve"><value>· Online training</value></data>
+  <data name="Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản {s0}. Bấm nút bên dưới trong vòng {0} phút để đặt mật khẩu mới." xml:space="preserve"><value>You (or someone else) requested a password reset for the account {s0}. Click the button below within {0} minutes to set a new password.</value></data>
+  <data name="Chứng chỉ &quot;{s0}&quot; (mã {s1})." xml:space="preserve"><value>Certificate &quot;{s0}&quot; (ID {s1}).</value></data>
+  <data name="Chứng chỉ &quot;{s0}&quot; (mã {s1}) đã bị thu hồi. Lý do: {s2}" xml:space="preserve"><value>Certificate &quot;{s0}&quot; (ID {s1}) has been revoked. Reason: {s2}</value></data>
+  <data name="Chứng chỉ đã hết hạn" xml:space="preserve"><value>Certificate expired</value></data>
+  <data name="Chứng chỉ sắp hết hạn" xml:space="preserve"><value>Certificate expiring soon</value></data>
+  <data name="Chứng chỉ &quot;{s0}&quot; đã hết hạn ngày {0}. Hãy hoàn thành lại khoá học để được cấp mới." xml:space="preserve"><value>Certificate &quot;{s0}&quot; expired on {0}. Complete the course again to get a new one.</value></data>
+  <data name="Chứng chỉ &quot;{s0}&quot; sẽ hết hạn ngày {0}. Hãy học lại trước hạn để không bị gián đoạn." xml:space="preserve"><value>Certificate &quot;{s0}&quot; expires on {0}. Retake the course before then to avoid a gap.</value></data>
+  <data name="Chứng chỉ của nhân viên sắp hết hạn" xml:space="preserve"><value>An employee's certificate is expiring</value></data>
+  <data name="{s0}: chứng chỉ &quot;{s1}&quot; đã hết hạn ngày {0}." xml:space="preserve"><value>{s0}: certificate &quot;{s1}&quot; expired on {0}.</value></data>
+  <data name="{s0}: chứng chỉ &quot;{s1}&quot; sẽ hết hạn ngày {0}." xml:space="preserve"><value>{s0}: certificate &quot;{s1}&quot; expires on {0}.</value></data>
+  <data name="Chứng chỉ &quot;{s0}&quot; (mã {s1}) có hiệu lực trở lại." xml:space="preserve"><value>Certificate &quot;{s0}&quot; (ID {s1}) is valid again.</value></data>
+  <data name="Huy hiệu &quot;{s0}&quot;: {s1}" xml:space="preserve"><value>Badge &quot;{s0}&quot;: {s1}</value></data>
+  <data name="Có khảo sát mới" xml:space="preserve"><value>New survey</value></data>
+  <data name="Mời bạn tham gia khảo sát &quot;{s0}&quot; (ẩn danh)." xml:space="preserve"><value>You are invited to take the survey &quot;{s0}&quot; (anonymous).</value></data>
+  <data name="Mời bạn tham gia khảo sát &quot;{s0}&quot;." xml:space="preserve"><value>You are invited to take the survey &quot;{s0}&quot;.</value></data>
+  <data name="Câu hỏi mới trong khoá học" xml:space="preserve"><value>New question in a course</value></data>
+  <data name="Khoá &quot;{s0}&quot;: {s1}" xml:space="preserve"><value>Course &quot;{s0}&quot;: {s1}</value></data>
+  <data name="Có trả lời cho câu hỏi của bạn" xml:space="preserve"><value>Your question has a reply</value></data>
+  <data name="&quot;{s0}&quot; (bắt buộc). Hạn hoàn thành: {0}." xml:space="preserve"><value>&quot;{s0}&quot; (mandatory). Due: {0}.</value></data>
+  <data name="&quot;{s0}&quot; (bắt buộc)." xml:space="preserve"><value>&quot;{s0}&quot; (mandatory).</value></data>
+  <data name="&quot;{s0}&quot;. Hạn hoàn thành: {0}." xml:space="preserve"><value>&quot;{s0}&quot;. Due: {0}.</value></data>
+  <data name="Có mục tiêu phát triển mới" xml:space="preserve"><value>New development goals</value></data>
+  <data name="Kế hoạch phát triển năm {0} của bạn có thêm {1} mục tiêu." xml:space="preserve"><value>Your {0} development plan has {1} new goal(s).</value></data>
+  <data name="Kế hoạch phát triển cá nhân chờ duyệt" xml:space="preserve"><value>Personal development plan awaiting approval</value></data>
+  <data name="{s0} gửi kế hoạch phát triển năm {0} ({1} mục tiêu)." xml:space="preserve"><value>{s0} submitted a {0} development plan ({1} goals).</value></data>
+  <data name="Kế hoạch phát triển được duyệt" xml:space="preserve"><value>Development plan approved</value></data>
+  <data name="Kế hoạch phát triển cần chỉnh sửa" xml:space="preserve"><value>Development plan needs changes</value></data>
+  <data name="Kế hoạch phát triển năm {0} đã được duyệt." xml:space="preserve"><value>Your {0} development plan has been approved.</value></data>
+  <data name="Kế hoạch phát triển năm {0} cần chỉnh sửa." xml:space="preserve"><value>Your {0} development plan needs changes.</value></data>
+  <data name="Kế hoạch phát triển năm {0} đã được duyệt. Ghi chú: {s0}" xml:space="preserve"><value>Your {0} development plan has been approved. Note: {s0}</value></data>
+  <data name="Kế hoạch phát triển năm {0} cần chỉnh sửa. Ghi chú: {s0}" xml:space="preserve"><value>Your {0} development plan needs changes. Note: {s0}</value></data>
+  <data name="Bạn vừa hoàn thành &quot;{s0}&quot;. Dành 2 phút cho ý kiến của bạn nhé." xml:space="preserve"><value>You just completed &quot;{s0}&quot;. Please take 2 minutes to share your feedback.</value></data>
+  <data name="Mời bạn đánh giá mức độ {s0} áp dụng kiến thức khoá &quot;{s1}&quot; vào công việc." xml:space="preserve"><value>Please rate how well {s0} applies what was learned in &quot;{s1}&quot; at work.</value></data>
+  <data name="Nhắc: phiếu đánh giá chưa trả lời" xml:space="preserve"><value>Reminder: evaluation form not answered</value></data>
+  <data name="Bạn chưa trả lời phiếu đánh giá mức độ {s0} áp dụng kiến thức khoá &quot;{s1}&quot; vào công việc." xml:space="preserve"><value>You have not yet rated how well {s0} applies what was learned in &quot;{s1}&quot; at work.</value></data>
+  <data name="Bạn chưa trả lời phiếu đánh giá khoá &quot;{s0}&quot;. Góp ý của bạn giúp cải thiện chất lượng đào tạo." xml:space="preserve"><value>You have not yet answered the evaluation for &quot;{s0}&quot;. Your feedback helps improve training quality.</value></data>
+  <data name="Tuân thủ đào tạo nhân viên của bạn: {0} ({1} đã hoàn thành)." xml:space="preserve"><value>Training compliance of your team: {0} ({1} completed).</value></data>
+  <data name="Tuân thủ đào tạo toàn doanh nghiệp: {0} ({1} đã hoàn thành)." xml:space="preserve"><value>Organization-wide training compliance: {0} ({1} completed).</value></data>
+  <data name="Đang học: {0}; chưa bắt đầu: {1}; quá hạn: {2}." xml:space="preserve"><value>In progress: {0}; not started: {1}; overdue: {2}.</value></data>
+  <data name="Nguy cơ quá hạn trong 14 ngày tới: {0}." xml:space="preserve"><value>At risk of becoming overdue in the next 14 days: {0}.</value></data>
+  <data name="Phòng ban cần chú ý: {s0}." xml:space="preserve"><value>Departments needing attention: {s0}.</value></data>
+  <data name="Lớp &quot;{s0}&quot; đã bị huỷ." xml:space="preserve"><value>Session &quot;{s0}&quot; has been cancelled.</value></data>
+  <data name="Có đăng ký lớp học chờ duyệt" xml:space="preserve"><value>Session registration awaiting approval</value></data>
+  <data name="{s0} đăng ký lớp &quot;{s1}&quot; ({0} UTC)." xml:space="preserve"><value>{s0} registered for &quot;{s1}&quot; ({0} UTC).</value></data>
+  <data name="Bạn đã có chỗ trong lớp học" xml:space="preserve"><value>You have a seat in the session</value></data>
+  <data name="Lớp &quot;{s0}&quot; vừa có chỗ trống, đăng ký của bạn đã được xác nhận." xml:space="preserve"><value>A seat opened up in &quot;{s0}&quot;; your registration is confirmed.</value></data>
+  <data name="Đăng ký lớp được duyệt" xml:space="preserve"><value>Session registration approved</value></data>
+  <data name="Đăng ký lớp không được duyệt" xml:space="preserve"><value>Session registration not approved</value></data>
+  <data name="Đăng ký lớp &quot;{s0}&quot; đã được duyệt." xml:space="preserve"><value>Your registration for &quot;{s0}&quot; has been approved.</value></data>
+  <data name="Đăng ký lớp &quot;{s0}&quot; đã được duyệt; lớp đang đầy nên bạn ở danh sách chờ." xml:space="preserve"><value>Your registration for &quot;{s0}&quot; has been approved; the session is full, so you are on the waiting list.</value></data>
+  <data name="Đăng ký lớp &quot;{s0}&quot; không được duyệt." xml:space="preserve"><value>Your registration for &quot;{s0}&quot; was not approved.</value></data>
+  <data name="&quot;{s0}&quot; cần hoàn thành lại trước {0}." xml:space="preserve"><value>&quot;{s0}&quot; must be completed again by {0}.</value></data>
+  <data name="&quot;{s0}&quot; cần hoàn thành trước {0}." xml:space="preserve"><value>&quot;{s0}&quot; must be completed by {0}.</value></data>
+  <data name="&quot;{s0}&quot; đã quá hạn từ {0}. Vui lòng hoàn thành sớm." xml:space="preserve"><value>&quot;{s0}&quot; has been overdue since {0}. Please complete it soon.</value></data>
+  <data name="{s0} chưa hoàn thành &quot;{s1}&quot; (hạn {0})." xml:space="preserve"><value>{s0} has not completed &quot;{s1}&quot; (due {0}).</value></data>
+  <data name="Lớp &quot;{s0}&quot;: {0} học viên có mặt đủ {1}% thời lượng, {2} chưa đủ, {3} không vào họp." xml:space="preserve"><value>Session &quot;{s0}&quot;: {0} learner(s) attended at least {1}% of the time, {2} below that, {3} did not join.</value></data>
+  <data name="&quot;{s0}&quot; bắt đầu lúc {0}." xml:space="preserve"><value>&quot;{s0}&quot; starts at {0}.</value></data>
+  <data name="&quot;{s0}&quot; (năm {0}, ngân sách {s1}) đang chờ bạn duyệt." xml:space="preserve"><value>&quot;{s0}&quot; ({0}, budget {s1}) is awaiting your approval.</value></data>
+  <data name="&quot;{s0}&quot; (năm {0}) đã được duyệt." xml:space="preserve"><value>&quot;{s0}&quot; ({0}) has been approved.</value></data>
+  <data name="&quot;{s0}&quot; (năm {0}) bị từ chối." xml:space="preserve"><value>&quot;{s0}&quot; ({0}) was rejected.</value></data>
+  <data name="&quot;{s0}&quot; (năm {0}) đã được duyệt. Ghi chú: {s1}" xml:space="preserve"><value>&quot;{s0}&quot; ({0}) has been approved. Note: {s1}</value></data>
+  <data name="&quot;{s0}&quot; (năm {0}) bị từ chối. Ghi chú: {s1}" xml:space="preserve"><value>&quot;{s0}&quot; ({0}) was rejected. Note: {s1}</value></data>
+  <data name="{s0} đề xuất &quot;{s1}&quot; (dự kiến {s2})." xml:space="preserve"><value>{s0} requested &quot;{s1}&quot; (estimated {s2}).</value></data>
+  <data name="Đề xuất đào tạo được duyệt" xml:space="preserve"><value>Training request approved</value></data>
+  <data name="Đề xuất đào tạo bị từ chối" xml:space="preserve"><value>Training request rejected</value></data>
+  <data name="Đề xuất &quot;{s0}&quot; đã được duyệt." xml:space="preserve"><value>Your request &quot;{s0}&quot; has been approved.</value></data>
+  <data name="Đề xuất &quot;{s0}&quot; bị từ chối." xml:space="preserve"><value>Your request &quot;{s0}&quot; was rejected.</value></data>
+  <data name="Đề xuất &quot;{s0}&quot; đã được duyệt. Ghi chú: {s1}" xml:space="preserve"><value>Your request &quot;{s0}&quot; has been approved. Note: {s1}</value></data>
+  <data name="Đề xuất &quot;{s0}&quot; bị từ chối. Ghi chú: {s1}" xml:space="preserve"><value>Your request &quot;{s0}&quot; was rejected. Note: {s1}</value></data>
+  <data name="Bài thi &quot;{s0}&quot; (lượt {0}) đã được chấm: {1} — Đạt." xml:space="preserve"><value>Exam &quot;{s0}&quot; (attempt {0}) has been graded: {1} — Passed.</value></data>
+  <data name="Bài thi &quot;{s0}&quot; (lượt {0}) đã được chấm: {1} — Chưa đạt." xml:space="preserve"><value>Exam &quot;{s0}&quot; (attempt {0}) has been graded: {1} — Not passed.</value></data>
+  <data name="Bài thi &quot;{s0}&quot; (lượt {0}) đã được chấm xong." xml:space="preserve"><value>Exam &quot;{s0}&quot; (attempt {0}) has been graded.</value></data>
+  <data name="{0} sự kiện đã hết số lần chạy lại, cần xử lý bằng tay." xml:space="preserve"><value>{0} event(s) ran out of retries and need manual handling.</value></data>
+  <data name="{0} sự kiện chờ chạy lại quá 1 giờ." xml:space="preserve"><value>{0} event(s) have been waiting to retry for over 1 hour.</value></data>
+  <data name="{0} webhook đã tự tắt do gửi thất bại liên tiếp." xml:space="preserve"><value>{0} webhook(s) were turned off after repeated delivery failures.</value></data>
+  <data name="Gửi email thất bại: {0} lần (gần nhất: {s0})." xml:space="preserve"><value>Email sending failed: {0} time(s) (latest: {s0}).</value></data>
+  <data name="Job nền lỗi: {0} lần (gần nhất: {s0})." xml:space="preserve"><value>Background job failed: {0} time(s) (latest: {s0}).</value></data>
+  <data name="Gửi email thất bại" xml:space="preserve"><value>Email sending failed</value></data>
+  <data name="Job nền lỗi" xml:space="preserve"><value>Background job failed</value></data>
+  <data name="Xuất lúc {0}" xml:space="preserve"><value>Exported at {0}</value></data>
+  <data name="Lượt được giao: {0}" xml:space="preserve"><value>Assigned: {0}</value></data>
+  <data name="Tỷ lệ tuân thủ: {0}" xml:space="preserve"><value>Compliance rate: {0}</value></data>
+  <data name="Hoàn thành: {0} (trễ hạn {1})" xml:space="preserve"><value>Completed: {0} ({1} late)</value></data>
+  <data name="Quá hạn: {0}" xml:space="preserve"><value>Overdue: {0}</value></data>
+  <data name="Chưa hoàn thành, còn hạn: {0}" xml:space="preserve"><value>Not completed, still on time: {0}</value></data>
+  <data name="Miễn: {0}" xml:space="preserve"><value>Exempt: {0}</value></data>
+  <data name="Kỳ gần nhất ({s0}): tuân thủ {0}, quá hạn {1} lượt" xml:space="preserve"><value>Latest period ({s0}): compliance {0}, {1} overdue</value></data>
+  <data name="Kỳ đầu ({s0}): {0}" xml:space="preserve"><value>First period ({s0}): {0}</value></data>
+  <data name="Ngân sách: {s0}" xml:space="preserve"><value>Budget: {s0}</value></data>
+  <data name="Dự toán: {s0}" xml:space="preserve"><value>Estimated: {s0}</value></data>
+  <data name="Đã chi: {s0} ({0}%)" xml:space="preserve"><value>Spent: {s0} ({0}%)</value></data>
+  <data name="Còn lại: {s0}" xml:space="preserve"><value>Remaining: {s0}</value></data>
+  <data name="Học viên hoàn thành / mục tiêu: {0}" xml:space="preserve"><value>Learners completed / target: {0}</value></data>
+  <data name="Chi phí bình quân: {s0}/người" xml:space="preserve"><value>Average cost: {s0}/person</value></data>
+  <data name="VƯỢT NGÂN SÁCH" xml:space="preserve"><value>OVER BUDGET</value></data>
+  <data name="Dự toán vượt ngân sách" xml:space="preserve"><value>Estimate exceeds budget</value></data>
+  <data name="Số khoá học: {0}" xml:space="preserve"><value>Courses: {0}</value></data>
+  <data name="Tổng lượt ghi danh: {0}" xml:space="preserve"><value>Total enrollments: {0}</value></data>
+  <data name="Tổng lượt hoàn thành: {0}" xml:space="preserve"><value>Total completions: {0}</value></data>
+  <data name="Nhóm" xml:space="preserve"><value>Group</value></data>
+  <data name="Tuân thủ %" xml:space="preserve"><value>Compliance %</value></data>
+  <data name="Chu kỳ" xml:space="preserve"><value>Cycle</value></data>
+  <data name="Chi tiết" xml:space="preserve"><value>Details</value></data>
+  <data name="Chi tiết nhân viên" xml:space="preserve"><value>Employee details</value></data>
+  <data name="Quá hạn mới trong kỳ" xml:space="preserve"><value>Newly overdue in period</value></data>
+  <data name="Tuân thủ đào tạo theo kỳ" xml:space="preserve"><value>Training compliance by period</value></data>
+  <data name="Quá hạn mới" xml:space="preserve"><value>Newly overdue</value></data>
+  <data name="Tổng hợp" xml:space="preserve"><value>Summary</value></data>
+  <data name="Chỉ tiêu" xml:space="preserve"><value>Metric</value></data>
+  <data name="Giá trị" xml:space="preserve"><value>Value</value></data>
+  <data name="Chưa phân bổ" xml:space="preserve"><value>Unallocated</value></data>
+  <data name="Còn lại" xml:space="preserve"><value>Remaining</value></data>
+  <data name="% sử dụng ngân sách" xml:space="preserve"><value>% of budget used</value></data>
+  <data name="Học viên mục tiêu" xml:space="preserve"><value>Target learners</value></data>
+  <data name="Học viên hoàn thành" xml:space="preserve"><value>Learners completed</value></data>
+  <data name="Chi phí / người hoàn thành" xml:space="preserve"><value>Cost per completion</value></data>
+  <data name="Hạng mục" xml:space="preserve"><value>Line item</value></data>
+  <data name="Tháng" xml:space="preserve"><value>Month</value></data>
+  <data name="HV mục tiêu" xml:space="preserve"><value>Target learners</value></data>
+  <data name="Chênh lệch" xml:space="preserve"><value>Difference</value></data>
+  <data name="Chi phí/người" xml:space="preserve"><value>Cost/person</value></data>
+  <data name="Quý" xml:space="preserve"><value>Quarter</value></data>
+  <data name="Phân bổ phòng ban" xml:space="preserve"><value>Department allocation</value></data>
+  <data name="Phân bổ" xml:space="preserve"><value>Allocated</value></data>
+  <data name="% sử dụng" xml:space="preserve"><value>% used</value></data>
+  <data name="(Chưa phân bổ)" xml:space="preserve"><value>(Unallocated)</value></data>
+  <data name="(Chi phí không gắn phòng ban)" xml:space="preserve"><value>(Expenses without a department)</value></data>
+  <data name="Ngày" xml:space="preserve"><value>Date</value></data>
+  <data name="Hạng mục đào tạo" xml:space="preserve"><value>Training line items</value></data>
+  <data name="Thực chi theo loại" xml:space="preserve"><value>Actual spending by category</value></data>
+  <data name="Loại chi phí" xml:space="preserve"><value>Expense category</value></data>
+  <data name="Tỷ trọng" xml:space="preserve"><value>Share</value></data>
+  <data name="Phân bổ ngân sách theo phòng ban" xml:space="preserve"><value>Budget allocation by department</value></data>
+  <data name="Sử dụng" xml:space="preserve"><value>Used</value></data>
+  <data name="Cấp 1 - Phản ứng" xml:space="preserve"><value>Level 1 - Reaction</value></data>
+  <data name="Cấp 3 - Hành vi" xml:space="preserve"><value>Level 3 - Behavior</value></data>
+  <data name="Mẫu phiếu" xml:space="preserve"><value>Form</value></data>
+  <data name="Số trả lời" xml:space="preserve"><value>Responses</value></data>
+  <data name="Điểm TB (1-5)" xml:space="preserve"><value>Average (1-5)</value></data>
+  <data name="Thang điểm" xml:space="preserve"><value>Rating scale</value></data>
+  <data name="Góp ý (ẩn danh)" xml:space="preserve"><value>Comments (anonymous)</value></data>
+  <data name="Cấp" xml:space="preserve"><value>Level</value></data>
+  <data name="Cấp 2 - Kiến thức" xml:space="preserve"><value>Level 2 - Learning</value></data>
+  <data name="Học viên đã thi cuối khoá" xml:space="preserve"><value>Learners who took the final exam</value></data>
+  <data name="Điểm TB cuối khoá (%)" xml:space="preserve"><value>Average final score (%)</value></data>
+  <data name="Tỷ lệ đạt (%)" xml:space="preserve"><value>Pass rate (%)</value></data>
+  <data name="Học viên làm kiểm tra đầu vào" xml:space="preserve"><value>Learners who took the pre-test</value></data>
+  <data name="Điểm TB đầu vào (%)" xml:space="preserve"><value>Average pre-test score (%)</value></data>
+  <data name="Số học viên có cả 2 điểm" xml:space="preserve"><value>Learners with both scores</value></data>
+  <data name="Mức tiến bộ TB (điểm %)" xml:space="preserve"><value>Average improvement (% points)</value></data>
+  <data name="Cấp 4 - Kết quả" xml:space="preserve"><value>Level 4 - Results</value></data>
+  <data name="% đạt mục tiêu" xml:space="preserve"><value>% of target achieved</value></data>
+  <data name="Giá trị quy đổi/đơn vị" xml:space="preserve"><value>Value per unit</value></data>
+  <data name="Cấp 5 - ROI" xml:space="preserve"><value>Level 5 - ROI</value></data>
+  <data name="Chi phí đào tạo thực tế" xml:space="preserve"><value>Actual training cost</value></data>
+  <data name="Lợi ích ròng" xml:space="preserve"><value>Net benefit</value></data>
+  <data name="Không" xml:space="preserve"><value>No</value></data>
 </root>

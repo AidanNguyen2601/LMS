@@ -82,6 +82,7 @@ public sealed class ScimService(DbContext db, UserService users, ITenantSettings
         await ApplyDataAsync(input, data, ct);
         var (user, _) = await Guard(() => users.CreateAsync(input, ct));
         if (data.ExternalId is { Length: > 0 } ext) await SetExternalIdAsync(user.Id, ext, ct);
+        if (data.Language is { } lang) await users.SetLanguageAsync(user.Id, lang, ct);
         return await GetAsync(user.Id, ct);
     }
 
@@ -126,6 +127,7 @@ public sealed class ScimService(DbContext db, UserService users, ITenantSettings
         if (input.ManagerId == id) throw new ScimException(400, "invalidValue", "Người dùng không thể là quản lý của chính mình.");
         await Guard(async () => { await users.UpdateAsync(id, input, ct); return 0; });
         if (data.ExternalId is { } extId) await SetExternalIdAsync(id, extId, ct);
+        if (data.Language is { } lang) await users.SetLanguageAsync(id, lang, ct);
     }
 
     /// <summary>Phần chung tạo/sửa: mã nhân viên, điện thoại, phòng ban, chức danh, quản lý (khớp tên hoặc mã; không khớp thì bỏ qua).</summary>
@@ -201,6 +203,7 @@ public sealed class ScimService(DbContext db, UserService users, ITenantSettings
             },
         };
         if (!string.IsNullOrEmpty(u.ScimExternalId)) r["externalId"] = u.ScimExternalId;
+        if (!string.IsNullOrEmpty(u.PreferredLanguage)) r["preferredLanguage"] = u.PreferredLanguage;
         if (u.JobTitleId is { } j && l.Titles.TryGetValue(j, out var jt)) r["title"] = jt;
         if (!string.IsNullOrEmpty(u.Phone)) r["phoneNumbers"] = new[] { new Dictionary<string, object?> { ["value"] = u.Phone, ["type"] = "work" } };
         if (enterprise.Count > 0) r[ScimParser.EnterpriseSchema] = enterprise;

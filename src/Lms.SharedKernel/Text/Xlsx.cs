@@ -13,9 +13,21 @@ namespace Lms.SharedKernel.Text;
 public sealed class XlsxWorkbook
 {
     private readonly List<(string Name, IReadOnlyList<string> Headers, List<object?[]> Rows)> _sheets = [];
+    private readonly Func<string, string?>? _translate;
+
+    public XlsxWorkbook() { }
+
+    /// <summary>translate: dịch tên sheet, tiêu đề cột và ô chữ khớp nguyên văn từ điển (báo cáo theo ngôn ngữ người xem).</summary>
+    public XlsxWorkbook(Func<string, string?>? translate) => _translate = translate;
 
     public XlsxWorkbook AddSheet(string name, IReadOnlyList<string> headers, IEnumerable<IEnumerable<object?>> rows)
     {
+        if (_translate is { } tr)
+        {
+            name = HtmlTranslator.Plain(name, tr);
+            headers = headers.Select(h => HtmlTranslator.Plain(h, tr)).ToList();
+            rows = rows.Select(r => r.Select(v => v is string s ? HtmlTranslator.Plain(s, tr) : v).ToArray()).ToList();
+        }
         var safe = new string(name.Select(c => "[]:*?/\\".Contains(c) ? '-' : c).ToArray()).Trim();
         if (safe.Length == 0) safe = $"Sheet{_sheets.Count + 1}";
         if (safe.Length > 31) safe = safe[..31];
@@ -44,8 +56,8 @@ public sealed class XlsxWorkbook
     }
 
     /// <summary>Một sheet duy nhất (tiện cho báo cáo đơn giản).</summary>
-    public static byte[] Single(string sheetName, IReadOnlyList<string> headers, IEnumerable<IEnumerable<object?>> rows) =>
-        new XlsxWorkbook().AddSheet(sheetName, headers, rows).ToBytes();
+    public static byte[] Single(string sheetName, IReadOnlyList<string> headers, IEnumerable<IEnumerable<object?>> rows, Func<string, string?>? translate = null) =>
+        new XlsxWorkbook(translate).AddSheet(sheetName, headers, rows).ToBytes();
 
     private static void Add(ZipArchive zip, string path, string content)
     {

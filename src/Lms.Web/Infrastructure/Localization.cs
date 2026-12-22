@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Text;
+using Lms.Modules.Organization.Application;
+using Lms.SharedKernel.Abstractions;
 using Lms.SharedKernel.Text;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Localization;
 
@@ -9,7 +12,8 @@ namespace Lms.Web.Infrastructure;
 /// <summary>
 /// Đa ngôn ngữ: giao diện gốc là tiếng Việt; chọn English (cookie lms.lang) thì HTML đã dựng được dịch theo từ điển resx
 /// (khớp nguyên văn từng đoạn chữ tĩnh — dữ liệu người dùng không bị đụng tới). Mã mới có thể gọi Loc.T("câu tiếng Việt") trực tiếp.
-/// Chưa dịch: email, tài liệu PDF/Excel xuất ra, thông báo trong chuông (lưu bằng tiếng Việt), nội dung khoá học.
+/// File xuất theo ngôn ngữ người tải (Loc.Lookup); email, push, chứng chỉ PDF theo ngôn ngữ ưa thích của người nhận (IUiTranslator, User.PreferredLanguage).
+/// Chưa dịch: thông báo lỗi nghiệp vụ từ service, nội dung khoá học (dữ liệu người dùng), mẫu email doanh nghiệp tự viết.
 /// </summary>
 public static class Loc
 {
@@ -54,6 +58,22 @@ public static class Loc
     public static bool IsEnglish => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
 }
 
+/// <summary>Dịch theo ngôn ngữ người nhận (email, push, file gửi kèm) bằng cùng từ điển resx với giao diện.</summary>
+public sealed class ResxUiTranslator : IUiTranslator
+{
+    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en");
+
+    public Func<string, string?> LookupFor(string? language) => UiLanguages.IsEnglish(language) ? LookupEnglish : _ => null;
+
+    private static string? LookupEnglish(string vietnamese)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = En;
+        try { return Loc.Lookup(vietnamese); }
+        finally { CultureInfo.CurrentUICulture = previous; }
+    }
+}
+
 public static class LocalizationSetup
 {
     public const string CookieName = "lms.lang";
@@ -62,6 +82,7 @@ public static class LocalizationSetup
     public static IServiceCollection AddLmsLocalization(this IServiceCollection services)
     {
         services.AddLocalization(o => o.ResourcesPath = "Resources");
+        services.Replace(ServiceDescriptor.Singleton<IUiTranslator, ResxUiTranslator>());
         services.Configure<RequestLocalizationOptions>(o =>
         {
             o.SetDefaultCulture("vi");
@@ -78,14 +99,24 @@ public static class LocalizationSetup
         app.UseRequestLocalization();
         app.UseMiddleware<HtmlTranslationMiddleware>();
         // Đổi ngôn ngữ: /language?culture=en&returnUrl=/Learn/Catalog
-        app.MapGet("/language", (HttpContext http, string culture, string? returnUrl) =>
+        app.MapGet("/language", async (HttpContext http, string culture, string? returnUrl, UserService users) =>
         {
             if (Cultures.Contains(culture))
-                http.Response.Cookies.Append(CookieName, CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
-                    new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, SameSite = SameSiteMode.Lax, Path = "/", HttpOnly = false });
+            {
+                SetCookie(http, culture);
+                // Đã đăng nhập: lưu làm ngôn ngữ ưa thích — email, thông báo đẩy, chứng chỉ PDF gửi cho người này dùng ngôn ngữ đó
+                if (http.User.GetUserId() is { } uid) await users.SetLanguageAsync(uid, culture, http.RequestAborted);
+            }
             return Results.LocalRedirect(!string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith('/') && !returnUrl.StartsWith("//") && !returnUrl.StartsWith("/\\") ? returnUrl : "/");
         }).AllowAnonymous();
         return app;
+    }
+
+    public static void SetCookie(HttpContext http, string culture)
+    {
+        if (!Cultures.Contains(culture)) return;
+        http.Response.Cookies.Append(CookieName, CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+            new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, SameSite = SameSiteMode.Lax, Path = "/", HttpOnly = false });
     }
 }
 

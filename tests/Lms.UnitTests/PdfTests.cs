@@ -16,13 +16,25 @@ public class CertificatePdfTests
         var renderer = new CertificatePdfRenderer(new ConfigurationBuilder().Build());
         var bytes = renderer.Render(new CertificateDocument("Công ty Cổ phần Demo", "#0f6cbd", "An toàn thông tin cho nhân viên", "Nguyễn Thị Hồng Nhung",
             "CERT-2026-ABCD2345", new DateTime(2026, 11, 26), new DateTime(2027, 11, 26), 92.5m, "https://lms.local/Verify?code=CERT-2026-ABCD2345",
-            "Trần Thị Đào Tạo", "Giám đốc Nhân sự", "đã hoàn thành khoá học"));
+            "Trần Thị Đào Tạo", "Giám đốc Nhân sự", false));
         var head = Encoding.ASCII.GetString(bytes, 0, 8);
         Assert.Equal("%PDF-1.7", head);
         var text = Encoding.Latin1.GetString(bytes);
         Assert.Contains("/Type0", text);
         Assert.Contains("/Identity-H", text);
         Assert.Contains("%%EOF", text);
+    }
+
+    [Fact]
+    public void Render_English_UsesEnglishTitle()
+    {
+        if (!Fonts.Any(File.Exists)) return;
+        var renderer = new CertificatePdfRenderer(new ConfigurationBuilder().Build());
+        CertificateDocument Doc(string? lang) => new("Demo", "#0f6cbd", "Security", "An", "CERT-2026-ABCD2345", new DateTime(2026, 11, 26), null, null,
+            "https://lms.local/Verify?code=CERT-2026-ABCD2345", null, null, true, false, lang);
+        var title = "FEFF" + Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes("Certificate CERT-2026-ABCD2345"));   // tiêu đề tài liệu (Info) mã UTF-16
+        Assert.Contains(title, Encoding.Latin1.GetString(renderer.Render(Doc("en"))));
+        Assert.DoesNotContain(title, Encoding.Latin1.GetString(renderer.Render(Doc(null))));
     }
 
     [Fact]

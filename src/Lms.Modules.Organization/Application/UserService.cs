@@ -31,6 +31,20 @@ public sealed class UserService(DbContext db, IPasswordHasher hasher, IEventBus 
         return new PagedResult<UserListItem>(items, paged.Total, paged.Page, paged.PageSize);
     }
 
+    /// <summary>Lưu ngôn ngữ ưa thích (nút VI/EN). Cập nhật thẳng một cột: không đụng phiên bản bản ghi, không ghi nhật ký thay đổi.</summary>
+    public async Task SetLanguageAsync(Guid id, string? language, CancellationToken ct = default)
+    {
+        var lang = UiLanguages.Normalize(language);
+        await db.Set<User>().Where(u => u.Id == id && u.PreferredLanguage != lang).ExecuteUpdateAsync(s => s.SetProperty(u => u.PreferredLanguage, lang), ct);
+        // Bản ghi đang được theo dõi trong request (VD vừa tạo qua SCIM): đồng bộ giá trị, không đánh dấu là đã sửa
+        if (db.Set<User>().Local.FirstOrDefault(u => u.Id == id) is { } tracked)
+        {
+            var p = db.Entry(tracked).Property(u => u.PreferredLanguage);
+            p.CurrentValue = lang;
+            p.OriginalValue = lang;
+        }
+    }
+
     public async Task<User> GetAsync(Guid id, CancellationToken ct = default) =>
         await db.Set<User>().Include(u => u.Roles).FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw new NotFoundException("người dùng");
 

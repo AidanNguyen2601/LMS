@@ -7,7 +7,7 @@ namespace Lms.Web.Infrastructure;
 
 /// <summary>
 /// Xuất báo cáo ra Excel (.xlsx) và PDF. Ngày giờ đổi sang giờ doanh nghiệp trước khi ghi (file không lưu múi giờ).
-/// Dùng chung cho trang Tuân thủ, Nhân viên của tôi, Thống kê khoá học.
+/// Dùng chung cho trang Tuân thủ, Nhân viên của tôi, Thống kê khoá học. Giao diện English → tiêu đề cột, tên sheet, nhãn được dịch.
 /// </summary>
 public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
 {
@@ -23,7 +23,7 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
     public string FileName(string stem, string ext) => $"{stem}-{time.ToLocal(DateTime.UtcNow):yyyyMMdd-HHmm}.{ext}";
 
     // ---------- Tuân thủ ----------
-    public byte[] ComplianceXlsx(ComplianceReport r) => new XlsxWorkbook()
+    public byte[] ComplianceXlsx(ComplianceReport r) => new XlsxWorkbook(Loc.Lookup)
         .AddSheet("Theo phòng ban", GroupHeaders, r.ByDepartment.Append(r.Totals).Select(GroupRow))
         .AddSheet("Theo đợt giao", GroupHeaders, r.ByAssignment.Select(GroupRow))
         .AddSheet("Chi tiết", DetailHeaders, r.Rows.Select(x => new object?[]
@@ -41,7 +41,7 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
             x.Target.FullName, x.Target.Department ?? "", x.AssignmentTitle, time.Date(x.Target.DueAt), x.Target.CompletedAt is null ? "" : time.Date(x.Target.CompletedAt),
             $"{x.Target.ProgressPercent}%", ComplianceCalculator.Label(x.Target.State),
         ]).ToList();
-        return pdf.Render(new PdfReport(title, Subtitle(filterText),
+        return Render(new PdfReport(title, Subtitle(filterText),
             [
                 $"Lượt được giao: {t.Total}  ·  Tỷ lệ tuân thủ: {Pct(t.Rate)}  ·  Hoàn thành: {t.CompletedOnTime + t.CompletedLate} (trễ hạn {t.CompletedLate})  ·  " +
                 $"Quá hạn: {t.Overdue}  ·  Chưa hoàn thành, còn hạn: {t.InProgress + t.NotStarted}  ·  Miễn: {t.Exempt}",
@@ -62,9 +62,9 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
         ["Kỳ", "Lượt được giao", "Đúng hạn", "Trễ hạn", "Quá hạn", "Chưa xong, còn hạn", "Miễn", "Hoàn thành trong kỳ", "Quá hạn mới trong kỳ", "Tuân thủ %"];
 
     public byte[] HistoryXlsx(IEnumerable<PeriodStat> items) => XlsxWorkbook.Single("Tuân thủ theo kỳ", HistoryHeaders,
-        items.Select(p => new object?[] { p.Period.Label, p.Total, p.CompletedOnTime, p.CompletedLate, p.Overdue, p.Pending, p.Exempt, p.CompletedInPeriod, p.BecameOverdueInPeriod, p.Rate }));
+        items.Select(p => new object?[] { p.Period.Label, p.Total, p.CompletedOnTime, p.CompletedLate, p.Overdue, p.Pending, p.Exempt, p.CompletedInPeriod, p.BecameOverdueInPeriod, p.Rate }), Loc.Lookup);
 
-    public byte[] HistoryPdf(IReadOnlyList<PeriodStat> items, string? filterText) => pdf.Render(new PdfReport("Tuân thủ đào tạo theo kỳ", Subtitle(filterText),
+    public byte[] HistoryPdf(IReadOnlyList<PeriodStat> items, string? filterText) => Render(new PdfReport("Tuân thủ đào tạo theo kỳ", Subtitle(filterText),
         items.Count == 0 ? [] : [$"Kỳ gần nhất ({items[^1].Period.Label}): tuân thủ {Pct(items[^1].Rate)}, quá hạn {items[^1].Overdue} lượt  ·  Kỳ đầu ({items[0].Period.Label}): {Pct(items[0].Rate)}"],
         [
             new PdfTable(null,
@@ -78,7 +78,7 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
     public byte[] PlanXlsx(PlanDetail d)
     {
         var s = d.Summary;
-        return new XlsxWorkbook()
+        return new XlsxWorkbook(Loc.Lookup)
             .AddSheet("Tổng hợp", ["Chỉ tiêu", "Giá trị"],
             [
                 ["Kế hoạch", d.Plan.Title], ["Năm", d.Plan.Year], ["Phạm vi", d.DepartmentName ?? "Toàn doanh nghiệp"], ["Trạng thái", PlanLabels.Of(d.Plan.Status)],
@@ -107,7 +107,7 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
     {
         var s = d.Summary;
         string M(decimal v) => PlanLabels.Money(v);
-        return pdf.Render(new PdfReport($"{d.Plan.Title} ({d.Plan.Year})", Subtitle($"{d.DepartmentName ?? "Toàn doanh nghiệp"}  ·  {PlanLabels.Of(d.Plan.Status)}"),
+        return Render(new PdfReport($"{d.Plan.Title} ({d.Plan.Year})", Subtitle($"{d.DepartmentName ?? "Toàn doanh nghiệp"}  ·  {PlanLabels.Of(d.Plan.Status)}"),
             [
                 $"Ngân sách: {M(s.Budget)}  ·  Dự toán: {M(s.Estimated)}  ·  Đã chi: {M(s.Actual)} ({s.UsedPercent.ToString("0.#", Vi)}%)  ·  Còn lại: {M(s.Remaining)}",
                 $"Học viên hoàn thành / mục tiêu: {d.TotalCompleted}/{d.TotalTarget}" + (d.CostPerCompletion is { } c ? $"  ·  Chi phí bình quân: {M(c)}/người" : "")
@@ -135,9 +135,9 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
     private static readonly string[] CourseHeaders = ["Mã", "Khoá học", "Ghi danh", "Đang học", "Hoàn thành", "Tỷ lệ hoàn thành %", "Tiến độ TB %"];
 
     public byte[] CoursesXlsx(IEnumerable<CourseStat> items) => XlsxWorkbook.Single("Thống kê khoá học", CourseHeaders,
-        items.Select(c => new object?[] { c.Code, c.Title, c.Enrolled, c.InProgress, c.Completed, c.CompletionRate, c.AvgProgress }));
+        items.Select(c => new object?[] { c.Code, c.Title, c.Enrolled, c.InProgress, c.Completed, c.CompletionRate, c.AvgProgress }), Loc.Lookup);
 
-    public byte[] CoursesPdf(IReadOnlyList<CourseStat> items) => pdf.Render(new PdfReport("Thống kê khoá học", Subtitle(null),
+    public byte[] CoursesPdf(IReadOnlyList<CourseStat> items) => Render(new PdfReport("Thống kê khoá học", Subtitle(null),
         [$"Số khoá học: {items.Count}  ·  Tổng lượt ghi danh: {items.Sum(c => c.Enrolled)}  ·  Tổng lượt hoàn thành: {items.Sum(c => c.Completed)}"],
         [
             new PdfTable(null,
@@ -148,6 +148,9 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
 
     // ---------- Chung ----------
     private string Accent => time.Tenant?.PrimaryColor ?? "#0f6cbd";
+
+    /// <summary>PDF theo ngôn ngữ người tải (giao diện English → dịch tiêu đề, cột, nhãn theo từ điển).</summary>
+    private byte[] Render(PdfReport report) => pdf.Render(Loc.IsEnglish ? report.Translate(Loc.Lookup) : report);
 
     private string Subtitle(string? filterText) =>
         $"{time.Tenant?.Name}  ·  Xuất lúc {time.Format(DateTime.UtcNow)}" + (string.IsNullOrWhiteSpace(filterText) ? "" : $"  ·  {filterText}");

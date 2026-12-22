@@ -48,7 +48,7 @@ public sealed class DetailModel(AssignmentService assignments) : LmsPageModel
     {
         await OnGetAsync();
         var bytes = Csv.Write(["Họ tên", "Email", "Phòng ban", "Chu kỳ", "Ngày giao", "Hạn", "Hoàn thành", "Tiến độ %", "Trạng thái", "Lý do miễn"],
-            Rows.Select(r => new object?[] { r.FullName, r.Email, r.Department, r.Cycle, Time.ToLocal(r.AssignedAt), Time.ToLocal(r.DueAt), Time.ToLocal(r.CompletedAt), r.ProgressPercent, ComplianceCalculator.Label(r.State), r.ExemptReason }));
+            Rows.Select(r => new object?[] { r.FullName, r.Email, r.Department, r.Cycle, Time.ToLocal(r.AssignedAt), Time.ToLocal(r.DueAt), Time.ToLocal(r.CompletedAt), r.ProgressPercent, ComplianceCalculator.Label(r.State), r.ExemptReason }), Loc.Lookup);
         return File(bytes, "text/csv", $"giao-dao-tao-{DateTime.UtcNow:yyyyMMdd}.csv");
     }
 }

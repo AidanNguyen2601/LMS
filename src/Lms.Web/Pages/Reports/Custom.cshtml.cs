@@ -37,7 +37,7 @@ public sealed class CustomModel(CustomReportService service, UserDirectory direc
         if (Id is not { } id) return NotFound();
         var report = await service.GetAsync(id, UserId, Ct);
         var table = await service.RunAsync(report, CanOrg, CanTeam, Ct);
-        return File(CustomReportService.ToCsv(table), "text/csv", exports.FileName("bao-cao-tu-dung", "csv"));
+        return File(CustomReportService.ToCsv(table, Loc.Lookup), "text/csv", exports.FileName("bao-cao-tu-dung", "csv"));
     }
 
     public async Task<IActionResult> OnPostAsync()

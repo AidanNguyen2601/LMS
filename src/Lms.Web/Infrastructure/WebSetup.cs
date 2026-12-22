@@ -66,6 +66,12 @@ public static class WebSetup
                 o.SlidingExpiration = true;
                 o.Events.OnRedirectToLogin = ctx => ApiAware(ctx, StatusCodes.Status401Unauthorized);
                 o.Events.OnRedirectToAccessDenied = ctx => ApiAware(ctx, StatusCodes.Status403Forbidden);
+                // Đăng nhập (mật khẩu, 2FA, SSO, SAML): áp ngôn ngữ ưa thích đã lưu của người dùng cho trình duyệt này
+                o.Events.OnSignedIn = ctx =>
+                {
+                    if (ctx.Principal?.FindFirst(LmsClaims.Language)?.Value is { } lang) LocalizationSetup.SetCookie(ctx.HttpContext, lang);
+                    return Task.CompletedTask;
+                };
             })
             .AddBearerToken(AuthSchemes.Bearer, o =>
             {

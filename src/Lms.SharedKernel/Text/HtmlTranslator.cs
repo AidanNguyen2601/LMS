@@ -101,6 +101,29 @@ public static partial class HtmlTranslator
         return text[..lead] + Encode(translated, attr: false) + text[^trail..][..trail];
     }
 
+    /// <summary>
+    /// Dịch văn bản thuần (ô Excel/CSV, dòng PDF, tiêu đề email): khớp nguyên văn (kể cả mẫu {0}/{s0}), hoặc từng đoạn ngăn bởi "·"
+    /// (VD "Lượt được giao: 12  ·  Quá hạn: 3"). Không khớp → giữ nguyên.
+    /// </summary>
+    public static string Plain(string? text, Func<string, string?> lookup)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return text ?? "";
+        var raw = text.Trim();
+        if (lookup(Collapse(raw)) is { } hit) return hit;
+        if (!raw.Contains('·')) return text;
+        var parts = DotSeparator().Split(raw);
+        var any = false;
+        for (var p = 0; p < parts.Length; p++) if (parts[p].Length > 0 && lookup(Collapse(parts[p])) is { } t) { parts[p] = t; any = true; }
+        if (!any) return text;
+        var seps = DotSeparator().Matches(raw);
+        var sb = new StringBuilder(parts[0]);
+        for (var p = 1; p < parts.Length; p++) sb.Append(seps[p - 1].Value).Append(parts[p]);
+        return sb.ToString();
+    }
+
+    [GeneratedRegex(@"\s+·\s+")]
+    private static partial Regex DotSeparator();
+
     private static string Decode(string s) => s.Contains('&') ? System.Net.WebUtility.HtmlDecode(s) : s;
 
     /// <summary>Gộp xuống dòng/thụt lề/khoảng trắng liền nhau thành một dấu cách (trình duyệt cũng hiển thị như vậy) → đoạn văn viết trên nhiều dòng vẫn khớp từ điển.</summary>

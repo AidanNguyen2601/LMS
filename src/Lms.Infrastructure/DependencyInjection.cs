@@ -18,6 +18,7 @@ using Lms.SharedKernel.Abstractions;
 using Lms.SharedKernel.Events;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -40,6 +41,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IDistributedLock>(new Lms.Infrastructure.Locking.PostgresDistributedLock(conn));
         services.AddSingleton<IClock, SystemClock>();
+        services.TryAddSingleton<IUiTranslator, NoUiTranslator>();   // Web thay bằng bản dùng từ điển resx
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddSingleton<IHtmlSanitizer, HtmlContentSanitizer>();
         services.AddSingleton<IVideoTranscoder, Lms.Infrastructure.Video.FfmpegVideoTranscoder>();

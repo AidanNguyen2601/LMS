@@ -67,10 +67,11 @@ public static partial class EmailTemplates
 /// Soạn email theo mẫu của doanh nghiệp hiện tại: tiêu đề/nội dung theo loại (EmailKinds), lời chào và chân thư chung,
 /// logo + màu thương hiệu. Không có mẫu → dùng tiêu đề/nội dung mặc định của hệ thống.
 /// </summary>
-public sealed class EmailComposer(DbContext db, ITenantSettings settings, ITenantContext tenant, IAppUrls urls)
+public sealed class EmailComposer(DbContext db, ITenantSettings settings, ITenantContext tenant, IAppUrls urls, IUiTranslator translator)
 {
+    /// <summary>language: ngôn ngữ người nhận — "en" thì dịch chữ hệ thống (tiêu đề, lời chào, nút, chân thư mặc định...) theo từ điển; mẫu doanh nghiệp tự viết giữ nguyên.</summary>
     public async Task<EmailContent> ComposeAsync(string kind, string recipientName, string defaultTitle, string defaultMessage, string? link,
-        IReadOnlyDictionary<string, string?>? values, CancellationToken ct = default)
+        IReadOnlyDictionary<string, string?>? values, CancellationToken ct = default, string? language = null)
     {
         var org = await db.Set<Tenant>().AsNoTracking().Where(t => t.Id == tenant.TenantId).Select(t => new { t.Id, t.Name, t.PrimaryColor, t.LogoKey }).FirstOrDefaultAsync(ct);
         var orgName = org?.Name ?? "LMS";
@@ -84,13 +85,13 @@ public sealed class EmailComposer(DbContext db, ITenantSettings settings, ITenan
         var greeting = await NonEmptyAsync(EmailKinds.LayoutGreeting, ct) ?? EmailTemplates.DefaultGreeting;
         var footer = await NonEmptyAsync(EmailKinds.LayoutFooter, ct) ?? EmailTemplates.DefaultFooter;
 
-        var subject = EmailTemplates.CleanSubject($"[{orgName}] {EmailTemplates.Render(subjectTpl, all)}");
+        var subject = EmailTemplates.CleanSubject($"[{orgName}] {translator.Text(EmailTemplates.Render(subjectTpl, all), language)}");
         var title = EmailTemplates.Render(subjectTpl, all);
         var body = $"<h2 style=\"font-size:18px\">{EmailTemplates.Encode(title)}</h2>" + EmailTemplates.ToHtml(EmailTemplates.Render(bodyTpl, all));
         var logo = org?.LogoKey is { } key ? urls.Absolute($"/files/logo/{org.Id}?v={Path.GetFileName(key)[..Math.Min(12, Path.GetFileName(key).Length)]}") : null;
         var html = EmailTemplates.Layout(orgName, org?.PrimaryColor ?? "#0f6cbd", logo, EmailTemplates.ToHtml(EmailTemplates.Render(greeting, all)), body, url,
             EmailTemplates.ToHtml(EmailTemplates.Render(footer, all)));
-        return new EmailContent(subject, html);
+        return new EmailContent(subject, translator.Html(html, language));
     }
 
     private async Task<string?> NonEmptyAsync(string key, CancellationToken ct) =>

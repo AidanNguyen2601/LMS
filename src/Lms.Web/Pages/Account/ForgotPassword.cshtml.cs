@@ -47,7 +47,7 @@ public sealed class ForgotPasswordModel(AuthService auth, PasswordResetTokens to
                 var content = await composer.ComposeAsync(EmailKinds.PasswordReset, user.FullName, "Đặt lại mật khẩu",
                     $"Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản {user.Email}. Bấm nút bên dưới trong vòng {minutes} phút để đặt mật khẩu mới.\n\n" +
                     "Nếu không phải bạn yêu cầu, hãy bỏ qua email này — mật khẩu hiện tại vẫn giữ nguyên.", link,
-                    new Dictionary<string, string?> { ["Email"] = user.Email, ["ThoiHan"] = minutes }, ct);
+                    new Dictionary<string, string?> { ["Email"] = user.Email, ["ThoiHan"] = minutes }, ct, user.PreferredLanguage);
                 await email.SendAsync(user.Email, content.Subject, content.Html, ct);
             }
             catch (Exception ex) { logger.LogWarning(ex, "Gửi email đặt lại mật khẩu cho {UserId} thất bại", user.Id); }

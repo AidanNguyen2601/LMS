@@ -25,7 +25,7 @@ public sealed class CustomReportInput
 
 /// <summary>Báo cáo tự dựng: lưu định nghĩa, chạy, xuất CSV và gửi CSV qua email theo lịch.</summary>
 public sealed class CustomReportService(DbContext db, IClock clock, ITenantContext tenant, ComplianceReportService compliance, UserDirectory directory,
-    INotificationService notifications, IEnumerable<IReportRecordSource> sources)
+    INotificationService notifications, IEnumerable<IReportRecordSource> sources, IUiTranslator translator)
 {
     public const int MaxPerUser = 50;
 
@@ -122,7 +122,7 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
         }, r.Category.ToString(), false, false, 0, r.Amount)).ToList();
     }
 
-    public static byte[] ToCsv(ReportTable table) => Csv.Write(table.Headers, table.Rows);
+    public static byte[] ToCsv(ReportTable table, Func<string, string?>? translate = null) => Csv.Write(table.Headers, table.Rows, translate);
 
     /// <summary>Gửi các báo cáo đến hạn (job nền, mỗi doanh nghiệp). Chủ báo cáo đã mất quyền hoặc bị khoá thì không gửi.</summary>
     public async Task<int> SendDueAsync(CancellationToken ct = default)
@@ -137,7 +137,7 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
         foreach (var r in due.Where(r => all.Contains(r.OwnerId) || (team.Contains(r.OwnerId) && !CustomReportRules.RequiresOrgScope(r.Dataset))))
         {
             var table = await RunAsync(r, all.Contains(r.OwnerId), team.Contains(r.OwnerId), ct);
-            var csv = new EmailAttachment($"bao-cao-{now:yyyyMMdd}.csv", ToCsv(table), "text/csv");
+            var csv = new EmailAttachment($"bao-cao-{now:yyyyMMdd}.csv", ToCsv(table, translator.LookupFor(await directory.LanguageAsync(r.OwnerId, ct))), "text/csv");
             r.LastSentAt = now;
             await db.SaveChangesAsync(ct);
             await notifications.NotifyAsync(r.OwnerId, $"Báo cáo \"{r.Name}\"", $"Báo cáo có {table.Rows.Count} dòng. Mở để xem hoặc tải tệp CSV.",

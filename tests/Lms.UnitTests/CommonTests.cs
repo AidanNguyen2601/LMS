@@ -537,6 +537,70 @@ public class HtmlTranslatorWhitespaceTests
     }
 }
 
+/// <summary>Dịch văn bản thuần cho file xuất (Excel/CSV/PDF) và email theo ngôn ngữ người xem/người nhận.</summary>
+public class ExportTranslationTests
+{
+    private static readonly Lms.SharedKernel.Text.TranslationPatterns Patterns = Lms.SharedKernel.Text.TranslationPatterns.Build(new Dictionary<string, string>
+    {
+        ["Lượt được giao: {0}"] = "Assigned: {0}", ["Quá hạn: {0}"] = "Overdue: {0}", ["Chứng chỉ \"{s0}\" (mã {s1})."] = "Certificate \"{s0}\" (ID {s1}).",
+    });
+    private static readonly Dictionary<string, string> Exact = new() { ["Họ tên"] = "Full name", ["Quá hạn"] = "Overdue", ["Chi tiết"] = "Details", ["Có"] = "Yes" };
+    private static string? Lookup(string k) => Exact.GetValueOrDefault(k) ?? Patterns.Match(k);
+
+    [Theory]
+    [InlineData("Họ tên", "Full name")]
+    [InlineData("Lượt được giao: 12  ·  Quá hạn: 3", "Assigned: 12  ·  Overdue: 3")]           // từng đoạn giữa dấu ·
+    [InlineData("Công ty Demo  ·  Quá hạn: 3", "Công ty Demo  ·  Overdue: 3")]                  // đoạn dữ liệu giữ nguyên
+    [InlineData("Chứng chỉ \"An toàn thông tin\" (mã CERT-1).", "Certificate \"An toàn thông tin\" (ID CERT-1).")]
+    [InlineData("Nguyễn Văn An", "Nguyễn Văn An")]
+    public void Plain_TranslatesExactPatternsAndDotSegments(string text, string expected) =>
+        Assert.Equal(expected, Lms.SharedKernel.Text.HtmlTranslator.Plain(text, Lookup));
+
+    [Fact]
+    public void Csv_TranslatesHeadersAndMatchingCells_OnlyWhenAsked()
+    {
+        object?[][] rows = [["Nguyễn Văn An", "Quá hạn", true]];
+        var en = System.Text.Encoding.UTF8.GetString(Lms.SharedKernel.Text.Csv.Write(["Họ tên", "Trạng thái", "Đạt"], rows, Lookup));
+        Assert.Contains("Full name,Trạng thái,Đạt", en);
+        Assert.Contains("Nguyễn Văn An,Overdue,Yes", en);
+        var vi = System.Text.Encoding.UTF8.GetString(Lms.SharedKernel.Text.Csv.Write(["Họ tên"], [["Quá hạn"]]));   // file mẫu nhập liệu: không truyền translate
+        Assert.Contains("Họ tên", vi);
+        Assert.Contains("Quá hạn", vi);
+    }
+
+    [Fact]
+    public void Xlsx_TranslatesSheetNameHeadersAndCells()
+    {
+        var bytes = Lms.SharedKernel.Text.XlsxWorkbook.Single("Chi tiết", ["Họ tên", "Trạng thái"], [["Nguyễn Văn An", "Quá hạn"]], Lookup);
+        var rows = Lms.SharedKernel.Text.XlsxReader.ReadFirstSheet(new MemoryStream(bytes));
+        Assert.Equal(["Full name", "Trạng thái"], rows[0]);
+        Assert.Equal(["Nguyễn Văn An", "Overdue"], rows[1]);
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
+        using var wb = new StreamReader(zip.GetEntry("xl/workbook.xml")!.Open());
+        Assert.Contains("name=\"Details\"", wb.ReadToEnd());
+    }
+
+    [Fact]
+    public void PdfReport_Translate_CoversTitleSummaryColumnsAndCells()
+    {
+        var r = new Lms.SharedKernel.Abstractions.PdfReport("Chi tiết", "Công ty  ·  Quá hạn: 1", ["Lượt được giao: 5  ·  Quá hạn: 1"],
+            [new Lms.SharedKernel.Abstractions.PdfTable("Chi tiết", [new("Họ tên")], [["Quá hạn"]])]).Translate(Lookup);
+        Assert.Equal("Details", r.Title);
+        Assert.Equal("Công ty  ·  Overdue: 1", r.Subtitle);
+        Assert.Equal("Assigned: 5  ·  Overdue: 1", r.SummaryLines[0]);
+        Assert.Equal("Full name", r.Tables[0].Columns[0].Header);
+        Assert.Equal("Overdue", r.Tables[0].Rows[0][0]);
+    }
+
+    [Theory]
+    [InlineData("en", "en")]
+    [InlineData("EN", "en")]
+    [InlineData("vi", "vi")]
+    [InlineData("fr", null)]
+    [InlineData(null, null)]
+    public void UiLanguages_Normalize(string? input, string? expected) => Assert.Equal(expected, Lms.SharedKernel.Abstractions.UiLanguages.Normalize(input));
+}
+
 /// <summary>Chữ do JavaScript tạo: mọi lms.t('...') phải có trong JsStrings.cs, mọi khoá JsStrings và mọi câu data-confirm phải có bản dịch.</summary>
 public class JsStringsTests
 {

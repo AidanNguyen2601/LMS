@@ -84,7 +84,20 @@ public sealed record PdfColumn(string Header, double Weight = 1, bool AlignRight
 /// <summary>Một bảng trong báo cáo PDF (có tiêu đề mục). Ô là chuỗi đã định dạng sẵn (ngày theo giờ doanh nghiệp, %...).</summary>
 public sealed record PdfTable(string? Heading, IReadOnlyList<PdfColumn> Columns, IReadOnlyList<IReadOnlyList<string>> Rows);
 
-public sealed record PdfReport(string Title, string? Subtitle, IReadOnlyList<string> SummaryLines, IReadOnlyList<PdfTable> Tables, string AccentColor = "#0f6cbd");
+public sealed record PdfReport(string Title, string? Subtitle, IReadOnlyList<string> SummaryLines, IReadOnlyList<PdfTable> Tables, string AccentColor = "#0f6cbd")
+{
+    /// <summary>Bản dịch toàn bộ chữ trong báo cáo (tiêu đề, dòng tóm tắt, bảng, ô khớp nguyên văn từ điển).</summary>
+    public PdfReport Translate(Func<string, string?> lookup)
+    {
+        string T(string s) => Lms.SharedKernel.Text.HtmlTranslator.Plain(s, lookup);
+        return this with
+        {
+            Title = T(Title), Subtitle = Subtitle is null ? null : T(Subtitle), SummaryLines = SummaryLines.Select(T).ToList(),
+            Tables = Tables.Select(t => new PdfTable(t.Heading is null ? null : T(t.Heading), t.Columns.Select(c => c with { Header = T(c.Header) }).ToList(),
+                t.Rows.Select(r => (IReadOnlyList<string>)r.Select(T).ToList()).ToList())).ToList(),
+        };
+    }
+}
 
 /// <summary>In báo cáo dạng bảng ra PDF (A4 ngang, tiếng Việt, lặp tiêu đề cột mỗi trang, số trang).</summary>
 public interface IReportPdfRenderer

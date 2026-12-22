@@ -17,7 +17,7 @@ public sealed class CoursesModel(ComplianceReportService reports, ReportExports 
     {
         var items = await reports.CourseStatsAsync(Ct);
         return File(Csv.Write(["Mã", "Khoá học", "Ghi danh", "Đang học", "Hoàn thành", "Tỷ lệ hoàn thành %", "Tiến độ TB %"],
-            items.Select(c => new object?[] { c.Code, c.Title, c.Enrolled, c.InProgress, c.Completed, c.CompletionRate, c.AvgProgress })), "text/csv", exports.FileName("thong-ke-khoa-hoc", "csv"));
+            items.Select(c => new object?[] { c.Code, c.Title, c.Enrolled, c.InProgress, c.Completed, c.CompletionRate, c.AvgProgress }), Loc.Lookup), "text/csv", exports.FileName("thong-ke-khoa-hoc", "csv"));
     }
 
     public async Task<IActionResult> OnGetXlsxAsync() =>

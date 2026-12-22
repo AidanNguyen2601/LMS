@@ -17,11 +17,14 @@ public static class LmsClaims
     public const string Stamp = "stamp";
     public const string Name = "name";
     public const string Email = "email";
+    /// <summary>Ngôn ngữ ưa thích lúc đăng nhập: dùng để đặt cookie ngôn ngữ khi đăng nhập trên máy mới (xem OnSignedIn).</summary>
+    public const string Language = "lang";
 
     public static ClaimsPrincipal Build(User user, string scheme) => new(new ClaimsIdentity(
     [
         new Claim(UserId, user.Id.ToString()), new Claim(TenantId, user.TenantId.ToString()), new Claim(Stamp, user.SecurityStamp),
         new Claim(Name, user.FullName), new Claim(Email, user.Email),
+        .. UiLanguages.Normalize(user.PreferredLanguage) is { } lang ? [new Claim(Language, lang)] : Array.Empty<Claim>(),
     ], scheme, Name, null));
 
     public static Guid? GetUserId(this ClaimsPrincipal p) => Guid.TryParse(p.FindFirstValue(UserId), out var g) ? g : null;

@@ -36,7 +36,7 @@ public sealed class CourseModel(EvaluationService evaluations, KnowledgeStatsSer
     public async Task<IActionResult> OnGetXlsxAsync()
     {
         await LoadAsync();
-        var book = new XlsxWorkbook();
+        var book = new XlsxWorkbook(Loc.Lookup);
         foreach (var (name, list) in new[] { ("Cấp 1 - Phản ứng", R.Reaction), ("Cấp 3 - Hành vi", R.Behavior) })
             book.AddSheet(name, ["Mẫu phiếu", "Câu hỏi", "Loại", "Số trả lời", "Điểm TB (1-5)", "1", "2", "3", "4", "5"],
                 list.SelectMany(f => f.Stat.Questions.Select(q => new object?[]

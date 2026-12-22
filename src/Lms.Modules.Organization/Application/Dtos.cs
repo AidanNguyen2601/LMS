@@ -27,7 +27,7 @@ public sealed record LookupItem(Guid Id, string Name);
 
 /// <summary>Thông tin tối thiểu về nhân sự cho các module khác (tên, phòng ban, quản lý).</summary>
 public sealed record UserOrgInfo(Guid Id, string FullName, string Email, Guid? DepartmentId, Guid? JobTitleId, Guid? ManagerId,
-    DateOnly? HireDate, bool IsActive, string? DepartmentName, string? EmployeeCode);
+    DateOnly? HireDate, bool IsActive, string? DepartmentName, string? EmployeeCode, string? Language = null);
 
 public sealed record UserSecurityContext(Guid UserId, Guid TenantId, string Email, string FullName, bool IsActive, bool IsPlatformAdmin,
     string SecurityStamp, IReadOnlySet<string> Permissions, bool TenantActive, bool TwoFactorRequired = false);

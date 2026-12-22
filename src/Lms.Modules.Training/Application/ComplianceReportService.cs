@@ -75,14 +75,15 @@ public sealed class ComplianceReportService(DbContext db, AssignmentService assi
     }
 
     /// <summary>Xuất CSV; thời gian đổi từ UTC sang múi giờ của doanh nghiệp.</summary>
-    public static byte[] ToCsv(ComplianceReport report, TimeZoneInfo tz) => Csv.Write(
+    /// <summary>translate: dịch tiêu đề cột/trạng thái theo ngôn ngữ người xem hoặc người nhận (null = tiếng Việt).</summary>
+    public static byte[] ToCsv(ComplianceReport report, TimeZoneInfo tz, Func<string, string?>? translate = null) => Csv.Write(
         ["Đợt giao", "Họ tên", "Email", "Phòng ban", "Chu kỳ", "Ngày giao", "Hạn", "Hoàn thành lúc", "Tiến độ %", "Trạng thái", "Lý do miễn"],
         report.Rows.Select(r => new object?[]
         {
             r.AssignmentTitle, r.Target.FullName, r.Target.Email, r.Target.Department, r.Target.Cycle, TenantZones.ToLocal(r.Target.AssignedAt, tz),
             TenantZones.ToLocal(r.Target.DueAt, tz), TenantZones.ToLocal(r.Target.CompletedAt, tz), r.Target.ProgressPercent,
             ComplianceCalculator.Label(r.Target.State), r.Target.ExemptReason,
-        }));
+        }), translate);
 
     private static ComplianceGroup Group(string name, IEnumerable<TargetRow> rows)
     {

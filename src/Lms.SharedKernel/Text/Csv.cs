@@ -58,12 +58,16 @@ public static class Csv
         }).ToList();
     }
 
-    /// <summary>Xuất CSV UTF-8 có BOM để Excel mở đúng tiếng Việt.</summary>
-    public static byte[] Write(IEnumerable<string> header, IEnumerable<IEnumerable<object?>> rows)
+    /// <summary>
+    /// Xuất CSV UTF-8 có BOM để Excel mở đúng tiếng Việt. translate (tuỳ chọn): dịch tiêu đề cột và ô chữ khớp nguyên văn từ điển
+    /// (báo cáo theo ngôn ngữ người xem) — không dùng cho file mẫu nhập liệu (tên cột phải giữ nguyên).
+    /// </summary>
+    public static byte[] Write(IEnumerable<string> header, IEnumerable<IEnumerable<object?>> rows, Func<string, string?>? translate = null)
     {
+        string T(string s) => translate is null ? s : HtmlTranslator.Plain(s, translate);
         var sb = new StringBuilder();
-        sb.AppendLine(string.Join(",", header.Select(h => Escape(h, true))));
-        foreach (var r in rows) sb.AppendLine(string.Join(",", r.Select(v => Escape(Format(v), v is string))));
+        sb.AppendLine(string.Join(",", header.Select(h => Escape(T(h), true))));
+        foreach (var r in rows) sb.AppendLine(string.Join(",", r.Select(v => Escape(T(Format(v)), v is string))));
         return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(sb.ToString())];
     }
 

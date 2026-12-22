@@ -91,6 +91,7 @@ Mỗi module: `Domain/` (entity), `Application/` (service, logic thuần, handle
 - PageModel kế thừa `LmsPageModel`; dùng `RunAsync` (lỗi hiện trên form) hoặc `RunAndRedirectAsync` (thông báo flash).
 - Form sửa chống ghi đè: entity có `b.Property<uint>("Version").IsRowVersion()`; OnGet gọi `LoadFormVersionAsync<T>(id)`, form có `<input type="hidden" name="FormVersion" value="@Model.FormVersion" />`, OnPost gọi `ExpectFormVersion<T>(id)` trước service (xem `ConcurrencyExpectations`).
 - POST luôn có antiforgery (mặc định Razor Pages). JS gọi API dùng `lms.api(...)` (tự gửi header `X-CSRF-TOKEN`).
+- Thông báo mới (`NotifyAsync`) → thêm mẫu resx (`{s0}` cho chữ, `{0}` cho số/ngày) để chuông/email/push tiếng Anh dịch được. File xuất báo cáo: truyền `Loc.Lookup` (Csv.Write, XlsxWorkbook, `PdfReport.Translate`); file mẫu nhập liệu thì không.
 - Hỏi xác nhận: `data-confirm="..."` trên form/nút (không dùng `onsubmit="return confirm(...)"`). Chữ tiếng Việt trong JS: `lms.t('...')` + thêm vào `Web/Infrastructure/JsStrings.cs` và resx.
 - Trang dùng `RunAsync` phải có `<div asp-validation-summary="All" ...>` (lỗi nghiệp vụ nằm ở ModelState "").
 - `<option selected="@(bool)">` hoạt động vì OptionTagHelper đã tắt trong `_ViewImports.cshtml`.

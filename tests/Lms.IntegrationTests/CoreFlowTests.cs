@@ -2447,3 +2447,36 @@ public class CustomReportDatasetTests(LmsFixture f)
         Assert.Equal(1, Convert.ToInt32(row[2]));   // 1 đạt
     }
 }
+
+[Collection(DbCollection.Name)]
+public class UserLanguageTests(LmsFixture f)
+{
+    private static System.Text.Json.JsonElement J(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement.Clone();
+
+    [Fact]
+    public async Task Language_IsSaved_Normalized_AndSetByScim()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        await using var s = f.Scope();
+        var users = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.UserService>();
+        var dir = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.UserDirectory>();
+        try
+        {
+            await users.SetLanguageAsync(an.Id, "EN");
+            Assert.Equal("en", await dir.LanguageAsync(an.Id));
+            Assert.Equal("en", (await dir.GetAsync(an.Id))!.Language);
+            await users.SetLanguageAsync(an.Id, "fr");                 // ngôn ngữ không hỗ trợ → về mặc định
+            Assert.Null(await dir.LanguageAsync(an.Id));
+
+            var scim = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimService>();
+            var email = $"lang.{Guid.NewGuid():N}"[..17] + "@demo.vn";
+            var created = await scim.CreateAsync(J($$"""{"userName":"{{email}}","displayName":"Nhân viên EN","preferredLanguage":"en-US"}"""));
+            Assert.Equal("en", created["preferredLanguage"]);
+            var id = Guid.Parse((string)created["id"]!);
+            await scim.PatchAsync(id, J("""{"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"replace","path":"preferredLanguage","value":"vi-VN"}]}"""));
+            Assert.Equal("vi", await dir.LanguageAsync(id));
+            await scim.DeactivateAsync(id);
+        }
+        finally { await users.SetLanguageAsync(an.Id, null); }
+    }
+}

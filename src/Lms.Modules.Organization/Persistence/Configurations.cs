@@ -36,6 +36,7 @@ internal sealed class UserConfig : IEntityTypeConfiguration<User>
         b.Property(x => x.PasswordHash).HasMaxLength(500);
         b.Property(x => x.ExternalProvider).HasMaxLength(50);
         b.Property(x => x.ExternalSubject).HasMaxLength(200);
+        b.Property(x => x.PreferredLanguage).HasMaxLength(10);
         b.Property(x => x.ScimExternalId).HasMaxLength(200);
         b.Property(x => x.SecurityStamp).HasMaxLength(64);
         b.Property(x => x.TwoFactorSecret).HasMaxLength(1000);

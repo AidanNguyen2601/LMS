@@ -2819,6 +2819,10 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("PreferredLanguage")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<string>("ScimExternalId")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");

@@ -50,5 +50,9 @@ public sealed class UserDirectory(DbContext db)
 
     private static IQueryable<UserOrgInfo> Query(IQueryable<User> q) =>
         q.Select(u => new UserOrgInfo(u.Id, u.FullName, u.Email, u.DepartmentId, u.JobTitleId, u.ManagerId, u.HireDate,
-            u.Status == UserStatus.Active, u.Department != null ? u.Department.Name : null, u.EmployeeCode));
+            u.Status == UserStatus.Active, u.Department != null ? u.Department.Name : null, u.EmployeeCode, u.PreferredLanguage));
+
+    /// <summary>Ngôn ngữ ưa thích của người nhận (null = tiếng Việt).</summary>
+    public Task<string?> LanguageAsync(Guid id, CancellationToken ct = default) =>
+        db.Set<User>().Where(u => u.Id == id).Select(u => u.PreferredLanguage).FirstOrDefaultAsync(ct);
 }
