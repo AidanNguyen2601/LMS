@@ -44,13 +44,17 @@ public static class AudienceResolver
 
 public static class DueDateCalculator
 {
-    /// <summary>Hạn hoàn thành: ngày cố định, hoặc N ngày sau ngày giao (cuối ngày theo giờ UTC).</summary>
-    public static DateTime? Compute(DueMode mode, DateTime? fixedDate, int? days, DateTime assignedAtUtc) => mode switch
+    /// <summary>Hạn hoàn thành (UTC): ngày cố định, hoặc N ngày sau ngày giao — cuối ngày (23:59) theo giờ của doanh nghiệp.</summary>
+    public static DateTime? Compute(DueMode mode, DateTime? fixedDate, int? days, DateTime assignedAtUtc, TimeZoneInfo tz) => mode switch
     {
         DueMode.FixedDate => fixedDate,
-        DueMode.DaysAfterAssigned when days is > 0 => assignedAtUtc.Date.AddDays(days.Value + 1).AddTicks(-1),
+        DueMode.DaysAfterAssigned when days is > 0 => EndOfLocalDay(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(assignedAtUtc, DateTimeKind.Utc), tz).Date.AddDays(days.Value), tz),
         _ => null,
     };
+
+    /// <summary>Cuối ngày địa phương (23:59:59.999999) đổi sang UTC; độ chính xác micro giây như PostgreSQL.</summary>
+    public static DateTime EndOfLocalDay(DateTime localDate, TimeZoneInfo tz) =>
+        DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localDate.Date.AddDays(1).AddTicks(-10), DateTimeKind.Unspecified), tz), DateTimeKind.Utc);
 }
 
 public sealed record ReminderPolicy(IReadOnlyList<int> DaysBefore, int OverdueEveryDays, bool EscalateToManager);

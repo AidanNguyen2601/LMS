@@ -40,7 +40,7 @@ public sealed record SyncResult(int Added, int AlreadyCompleted, int TotalTarget
 
 /// <summary>Giao đào tạo bắt buộc: chọn đối tượng (toàn công ty/phòng ban/chức danh/cá nhân), hạn, nhắc nhở, đào tạo lại định kỳ.</summary>
 public sealed class AssignmentService(DbContext db, IClock clock, UserDirectory directory, EnrollmentService enrollments,
-    INotificationService notifications)
+    INotificationService notifications, ITenantContext tenant)
 {
     public async Task<List<AssignmentListItem>> ListAsync(CancellationToken ct = default)
     {
@@ -128,7 +128,9 @@ public sealed class AssignmentService(DbContext db, IClock clock, UserDirectory 
         var existing = (await db.Set<AssignmentTarget>().Where(t => t.AssignmentId == id).Select(t => t.UserId).ToListAsync(ct)).ToHashSet();
         var newUsers = audience.Where(u => !existing.Contains(u)).ToList();
         var now = clock.UtcNow;
-        var due = DueDateCalculator.Compute(a.DueMode, a.DueDate, a.DueDays, now);
+        var tz = await TenantZones.FindAsync(db, tenant.TenantId, ct);
+        var due = DueDateCalculator.Compute(a.DueMode, a.DueDate, a.DueDays, now, tz);
+        var dueLocal = TenantZones.ToLocal(due, tz);
         var already = 0;
         if (newUsers.Count > 0)
         {
@@ -166,10 +168,10 @@ public sealed class AssignmentService(DbContext db, IClock clock, UserDirectory 
         if (a.NotifyOnAssign && newUsers.Count > 0)
         {
             var link = a.TargetType == AssignmentTargetType.Course ? $"/Learn/Course?id={a.CourseId}" : $"/Learn/Paths?id={a.LearningPathId}";
-            var dueText = due is { } d ? $" Hạn hoàn thành: {d:dd/MM/yyyy}." : "";
+            var dueText = dueLocal is { } d ? $" Hạn hoàn thành: {d:dd/MM/yyyy}." : "";
             foreach (var uid in newUsers)
                 await notifications.NotifyAsync(uid, "Bạn được giao đào tạo mới", $"\"{a.Title}\"{(a.IsMandatory ? " (bắt buộc)" : "")}.{dueText}", link, true,
-                    new EmailTemplateData(EmailKinds.TrainingAssigned, new Dictionary<string, string?> { ["DotGiao"] = a.Title, ["BatBuoc"] = a.IsMandatory ? "bắt buộc" : "tự chọn", ["Han"] = due?.ToString("dd/MM/yyyy") }), ct);
+                    new EmailTemplateData(EmailKinds.TrainingAssigned, new Dictionary<string, string?> { ["DotGiao"] = a.Title, ["BatBuoc"] = a.IsMandatory ? "bắt buộc" : "tự chọn", ["Han"] = dueLocal?.ToString("dd/MM/yyyy") }), ct);
         }
         return new SyncResult(newUsers.Count, already, existing.Count + newUsers.Count);
     }

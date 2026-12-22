@@ -40,9 +40,20 @@ public class DueDateTests
     public void DaysAfterAssigned_EndOfDay()
     {
         var assigned = new DateTime(2026, 11, 1, 9, 30, 0, DateTimeKind.Utc);
-        var due = DueDateCalculator.Compute(DueMode.DaysAfterAssigned, null, 30, assigned);
+        var due = DueDateCalculator.Compute(DueMode.DaysAfterAssigned, null, 30, assigned, TimeZoneInfo.Utc);
         Assert.Equal(new DateTime(2026, 12, 1, 23, 59, 59, DateTimeKind.Utc), due!.Value.AddTicks(-(due.Value.Ticks % TimeSpan.TicksPerSecond)));
-        Assert.Null(DueDateCalculator.Compute(DueMode.None, null, 30, assigned));
+        Assert.Null(DueDateCalculator.Compute(DueMode.None, null, 30, assigned, TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public void DaysAfterAssigned_EndOfLocalDay_InTenantZone()
+    {
+        var vn = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+        // Giao lúc 20:00 UTC ngày 1/11 = 03:00 ngày 2/11 giờ Việt Nam → hạn 23:59 ngày 2/12 giờ VN = 16:59 UTC
+        var due = DueDateCalculator.Compute(DueMode.DaysAfterAssigned, null, 30, new DateTime(2026, 11, 1, 20, 0, 0, DateTimeKind.Utc), vn)!.Value;
+        Assert.Equal(DateTimeKind.Utc, due.Kind);
+        Assert.Equal(new DateTime(2026, 12, 2, 16, 59, 59, DateTimeKind.Utc), due.AddTicks(-(due.Ticks % TimeSpan.TicksPerSecond)));
+        Assert.Equal(new DateTime(2026, 12, 2, 23, 59, 59), TimeZoneInfo.ConvertTimeFromUtc(due, vn).AddTicks(-(due.Ticks % TimeSpan.TicksPerSecond)));
     }
 
     [Fact]

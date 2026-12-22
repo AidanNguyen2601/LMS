@@ -48,6 +48,7 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
 
     private async Task<int> RenewRecurringAsync(CancellationToken ct)
     {
+        var tz = await TenantZones.FindAsync(db, tenantContext.TenantId, ct);
         var now = clock.UtcNow;
         var recurring = await db.Set<TrainingAssignment>().Where(a => a.Status == AssignmentStatus.Active && a.RecurrenceMonths != null).ToListAsync(ct);
         var count = 0;
@@ -57,6 +58,7 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
             foreach (var t in targets.Where(t => RecurrencePolicy.ShouldRenew(t.CompletedAt, a.RecurrenceMonths, now)))
             {
                 var due = RecurrencePolicy.NextDue(t.CompletedAt!.Value, a.RecurrenceMonths!.Value);
+                var dueText = $"{TenantZones.ToLocal(due, tz):dd/MM/yyyy}";
                 t.Cycle++;
                 t.Status = TargetStatus.Assigned;
                 t.AssignedAt = now;
@@ -66,8 +68,8 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
                 else if (t.PathEnrollmentId is { } pid) await enrollments.ResetPathForNewCycleAsync(pid, due, ct);
                 await db.SaveChangesAsync(ct);
                 var link = a.TargetType == AssignmentTargetType.Course ? $"/Learn/Course?id={a.CourseId}" : $"/Learn/Paths?id={a.LearningPathId}";
-                await notifications.NotifyAsync(t.UserId, "Đến kỳ đào tạo lại", $"\"{a.Title}\" cần hoàn thành lại trước {due:dd/MM/yyyy}.", link, true,
-                    Email(EmailKinds.TrainingRetraining, ("DotGiao", a.Title), ("Han", $"{due:dd/MM/yyyy}")), ct);
+                await notifications.NotifyAsync(t.UserId, "Đến kỳ đào tạo lại", $"\"{a.Title}\" cần hoàn thành lại trước {dueText}.", link, true,
+                    Email(EmailKinds.TrainingRetraining, ("DotGiao", a.Title), ("Han", dueText)), ct);
                 count++;
             }
         }
@@ -76,6 +78,7 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
 
     private async Task<int> SendRemindersAsync(CancellationToken ct)
     {
+        var tz = await TenantZones.FindAsync(db, tenantContext.TenantId, ct);
         var now = clock.UtcNow;
         var horizon = now.AddDays(31);
         var rows = await (from t in db.Set<AssignmentTarget>()
@@ -94,24 +97,24 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
             {
                 if (sentKeys.Contains(d.DedupKey)) continue;
                 var link = r.Assignment.CourseId is { } c ? $"/Learn/Course?id={c}" : $"/Learn/Paths?id={r.Assignment.LearningPathId}";
-                var due = r.Target.DueAt!.Value;
+                var due = $"{TenantZones.ToLocal(r.Target.DueAt, tz):dd/MM/yyyy}";
                 Guid recipient = user.Id;
                 switch (d.Kind)
                 {
                     case ReminderKind.DueSoon:
-                        await notifications.NotifyAsync(user.Id, "Sắp đến hạn đào tạo", $"\"{r.Assignment.Title}\" cần hoàn thành trước {due:dd/MM/yyyy}.", link, true,
-                            Email(EmailKinds.TrainingDueSoon, ("DotGiao", r.Assignment.Title), ("Han", $"{due:dd/MM/yyyy}")), ct);
+                        await notifications.NotifyAsync(user.Id, "Sắp đến hạn đào tạo", $"\"{r.Assignment.Title}\" cần hoàn thành trước {due}.", link, true,
+                            Email(EmailKinds.TrainingDueSoon, ("DotGiao", r.Assignment.Title), ("Han", due)), ct);
                         break;
                     case ReminderKind.Overdue:
-                        await notifications.NotifyAsync(user.Id, "Đã quá hạn đào tạo", $"\"{r.Assignment.Title}\" đã quá hạn từ {due:dd/MM/yyyy}. Vui lòng hoàn thành sớm.", link, true,
-                            Email(EmailKinds.TrainingOverdue, ("DotGiao", r.Assignment.Title), ("Han", $"{due:dd/MM/yyyy}")), ct);
+                        await notifications.NotifyAsync(user.Id, "Đã quá hạn đào tạo", $"\"{r.Assignment.Title}\" đã quá hạn từ {due}. Vui lòng hoàn thành sớm.", link, true,
+                            Email(EmailKinds.TrainingOverdue, ("DotGiao", r.Assignment.Title), ("Han", due)), ct);
                         break;
                     case ReminderKind.ManagerEscalation:
                         if (user.ManagerId is not { } manager) continue;
                         recipient = manager;
                         await notifications.NotifyAsync(manager, "Nhân viên quá hạn đào tạo",
-                            $"{user.FullName} chưa hoàn thành \"{r.Assignment.Title}\" (hạn {due:dd/MM/yyyy}).", "/Reports/Team", true,
-                            Email(EmailKinds.TrainingManagerOverdue, ("NhanVien", user.FullName), ("DotGiao", r.Assignment.Title), ("Han", $"{due:dd/MM/yyyy}")), ct);
+                            $"{user.FullName} chưa hoàn thành \"{r.Assignment.Title}\" (hạn {due}).", "/Reports/Team", true,
+                            Email(EmailKinds.TrainingManagerOverdue, ("NhanVien", user.FullName), ("DotGiao", r.Assignment.Title), ("Han", due)), ct);
                         break;
                 }
                 db.Add(new ReminderLog { TargetId = r.Target.Id, Kind = d.Kind, DedupKey = d.DedupKey, SentAt = now, RecipientUserId = recipient });
@@ -153,9 +156,7 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
         var sessions = await db.Set<VirtualSession>().Include(s => s.Attendees)
             .Where(s => s.Status == SessionStatus.Scheduled && s.StartAt > now && s.StartAt < now.AddHours(24)).ToListAsync(ct);
         var sent = 0;
-        var tenant = await db.Set<Lms.Modules.Organization.Domain.Tenant>().FirstOrDefaultAsync(t => t.Id == tenantContext.TenantId, ct);
-        TimeZoneInfo tz;
-        try { tz = TimeZoneInfo.FindSystemTimeZoneById(tenant?.TimeZoneId ?? "Asia/Ho_Chi_Minh"); } catch { tz = TimeZoneInfo.Utc; }
+        var tz = await TenantZones.FindAsync(db, tenantContext.TenantId, ct);
         foreach (var s in sessions)
         {
             foreach (var a in s.Attendees.Where(x => x.Status == AttendeeStatus.Confirmed))
