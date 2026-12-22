@@ -73,7 +73,7 @@ else if (tab == "open")
                 default:
                     <div class="d-flex gap-2 align-items-center">
                         @(o.MyStatus == AttendeeStatus.Confirmed ? Labels.Badge("Đã có chỗ", "success") : o.MyStatus == AttendeeStatus.PendingApproval ? Labels.Badge("Chờ duyệt", "warning") : Labels.Badge($"Danh sách chờ #{o.WaitlistPosition}", "info"))
-                        <form method="post" asp-page-handler="Unregister" asp-route-id="@s.Id" onsubmit="return confirm('Huỷ đăng ký lớp này?')"><button class="btn btn-sm btn-outline-secondary">Huỷ đăng ký</button></form>
+                        <form method="post" asp-page-handler="Unregister" asp-route-id="@s.Id" data-confirm="Huỷ đăng ký lớp này?"><button class="btn btn-sm btn-outline-secondary">Huỷ đăng ký</button></form>
                     </div>
                     break;
             }

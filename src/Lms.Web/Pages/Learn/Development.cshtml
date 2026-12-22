@@ -33,7 +33,7 @@
                         <div class="col-auto"><select class="form-select form-select-sm" name="status">@foreach (var s in Enum.GetValues<DevelopmentGoalStatus>()) { <option value="@s" selected="@(s == g.Goal.Status)">@Name(s)</option> }</select></div>
                         <div class="col"><input class="form-control form-control-sm" name="note" value="@g.Goal.Note" maxlength="500" placeholder="Ghi chú tiến độ" /></div>
                         <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Cập nhật</button></div>
-                        @if (editable) { <div class="col-auto"><button class="btn btn-sm btn-outline-danger" formaction="?handler=Remove&planId=@p.Id&goalId=@g.Goal.Id&year=@Model.CurrentYear" onclick="return confirm('Xoá mục tiêu này?')">Xoá</button></div> }
+                        @if (editable) { <div class="col-auto"><button class="btn btn-sm btn-outline-danger" formaction="?handler=Remove&planId=@p.Id&goalId=@g.Goal.Id&year=@Model.CurrentYear" data-confirm="Xoá mục tiêu này?">Xoá</button></div> }
                     </form>
                 </div>
             }

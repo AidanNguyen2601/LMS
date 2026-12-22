@@ -37,8 +37,8 @@
     const d = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Items.Select(p => new { p.Period.Label, p.Rate, p.Overdue })));
     new Chart(document.getElementById('trend'), {
         data: { labels: d.map(x => x.Label), datasets: [
-            { type: 'line', label: 'Tuân thủ (%)', data: d.map(x => x.Rate), borderColor: '#2f9e44', backgroundColor: '#2f9e44', yAxisID: 'y', tension: .25 },
-            { type: 'bar', label: 'Quá hạn (lượt)', data: d.map(x => x.Overdue), backgroundColor: '#ffa8a8', yAxisID: 'y1' } ] },
+            { type: 'line', label: lms.t('Tuân thủ (%)'), data: d.map(x => x.Rate), borderColor: '#2f9e44', backgroundColor: '#2f9e44', yAxisID: 'y', tension: .25 },
+            { type: 'bar', label: lms.t('Quá hạn (lượt)'), data: d.map(x => x.Overdue), backgroundColor: '#ffa8a8', yAxisID: 'y1' } ] },
         options: { responsive: true, scales: { y: { min: 0, max: 100, position: 'left', ticks: { callback: v => v + '%' } },
             y1: { min: 0, position: 'right', grid: { drawOnChartArea: false }, ticks: { precision: 0 } } }, plugins: { legend: { position: 'bottom' } } }
     });

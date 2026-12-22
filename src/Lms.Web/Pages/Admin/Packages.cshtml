@@ -20,7 +20,7 @@
         <tr><td class="fw-medium">@p.Title<div class="small text-muted">@p.OriginalFileName</div></td><td>@Labels.Of(p.Standard)</td>
             <td class="small text-break"><a href="/content/@p.Id/@p.LaunchPath" target="_blank">@p.LaunchPath</a></td>
             <td class="small">@((p.SizeBytes / 1024.0 / 1024).ToString("0.#")) MB</td><td class="small">@Time.Date(p.CreatedAt)</td>
-            <td><form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" onsubmit="return confirm('Xoá gói?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+            <td><form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" data-confirm="Xoá gói?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
     }
     </tbody>
 </table></div>

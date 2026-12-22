@@ -1,4 +1,5 @@
 using Lms.Modules.Learning.Application;
+using Lms.Modules.Learning.Domain;
 using Lms.SharedKernel.Security;
 using Lms.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
@@ -32,11 +33,15 @@ public sealed class IntakesModel(CourseAdminService courses, CourseIntakeService
         Rows = await intakes.ListAsync(Id, Ct);
     }
 
-    public Task<IActionResult> OnPostSaveAsync() => RunAsync(
-        () => intakes.SaveAsync(Id, Input.IntakeId, new IntakeInput
-        {
-            Name = Input.Name, Capacity = Input.Capacity, OpenAt = Time.ToUtc(Input.OpenAt), CloseAt = Time.ToUtc(Input.CloseAt), EndAt = Time.ToUtc(Input.EndAt)
-        }, Ct), () => RedirectToPage(new { id = Id }), "Đã lưu đợt khai giảng.", LoadAsync);
+    public Task<IActionResult> OnPostSaveAsync()
+    {
+        if (Input.IntakeId is { } editing) ExpectFormVersion<CourseIntake>(editing);   // người khác vừa sửa đợt này → báo, không ghi đè
+        return RunAsync(
+            () => intakes.SaveAsync(Id, Input.IntakeId, new IntakeInput
+            {
+                Name = Input.Name, Capacity = Input.Capacity, OpenAt = Time.ToUtc(Input.OpenAt), CloseAt = Time.ToUtc(Input.CloseAt), EndAt = Time.ToUtc(Input.EndAt)
+            }, Ct), () => RedirectToPage(new { id = Id }), "Đã lưu đợt khai giảng.", LoadAsync);
+    }
 
     public Task<IActionResult> OnPostDeleteAsync(Guid intakeId) =>
         RunAndRedirectAsync(() => intakes.DeleteAsync(Id, intakeId, Ct), "Đã xoá đợt khai giảng.", () => RedirectToPage(new { id = Id }));

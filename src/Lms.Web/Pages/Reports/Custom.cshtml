@@ -55,7 +55,7 @@
                 </form>
                 @if (cur is not null)
                 {
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@cur.Id" class="mt-2" onsubmit="return confirm('Xoá báo cáo này?')"><button class="btn btn-sm btn-outline-danger">Xoá báo cáo</button></form>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@cur.Id" class="mt-2" data-confirm="Xoá báo cáo này?"><button class="btn btn-sm btn-outline-danger">Xoá báo cáo</button></form>
                 }
             </div>
         </div>

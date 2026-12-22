@@ -35,7 +35,7 @@
             <td class="small @(e.Status != EnrollmentStatus.Completed && e.DueAt < DateTime.UtcNow ? "text-danger" : "")">@Time.Date(e.DueAt)</td>
             <td class="small">@Time.Date(e.CompletedAt)</td><td class="small">@Time.Format(e.LastAccessedAt)</td>
             <td>@if (Model.CanEnroll && e.Status != EnrollmentStatus.Completed) {
-                <form method="post" asp-page-handler="Remove" asp-route-id="@Model.Id" asp-route-enrollmentId="@e.EnrollmentId" onsubmit="return confirm('Huỷ ghi danh?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-x-lg"></i></button></form> }</td>
+                <form method="post" asp-page-handler="Remove" asp-route-id="@Model.Id" asp-route-enrollmentId="@e.EnrollmentId" data-confirm="Huỷ ghi danh?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-x-lg"></i></button></form> }</td>
         </tr>
     }
     </tbody>

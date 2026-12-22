@@ -33,7 +33,7 @@
         <div class="col-md-4 pt-md-4"><div class="form-check"><input class="form-check-input" asp-for="Input.IsActive" /><label class="form-check-label" asp-for="Input.IsActive">Đang sử dụng</label></div></div>
         <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Lưu câu hỏi</button>
             <button class="btn btn-outline-primary" name="next" value="true">Lưu & thêm câu khác</button>
-            @if (Model.Id is not null) { <button class="btn btn-outline-danger ms-auto" asp-page-handler="Delete" onclick="return confirm('Xoá câu hỏi? (Câu đã dùng trong bài thi sẽ chuyển sang ngưng dùng)')">Xoá</button> }
+            @if (Model.Id is not null) { <button class="btn btn-outline-danger ms-auto" asp-page-handler="Delete" data-confirm="Xoá câu hỏi? (Câu đã dùng trong bài thi sẽ chuyển sang ngưng dùng)">Xoá</button> }
         </div>
     </form>
 </div></div>
@@ -45,8 +45,8 @@
         const v = t.value;
         block.hidden = v === 'Essay' || v === 'TrueFalse';
         tf.hidden = v !== 'TrueFalse';
-        label.textContent = v === 'FillBlank' ? 'Các đáp án được chấp nhận (không phân biệt hoa thường)' : 'Phương án (đánh dấu đáp án đúng)';
-        help.textContent = v === 'SingleChoice' ? 'Chỉ một đáp án đúng.' : v === 'MultipleChoice' ? 'Có thể nhiều đáp án đúng.' : '';
+        label.textContent = lms.t(v === 'FillBlank' ? 'Các đáp án được chấp nhận (không phân biệt hoa thường)' : 'Phương án (đánh dấu đáp án đúng)');
+        help.textContent = lms.t(v === 'SingleChoice' ? 'Chỉ một đáp án đúng.' : v === 'MultipleChoice' ? 'Có thể nhiều đáp án đúng.' : '');
         document.querySelectorAll('.opt-correct').forEach(c => c.closest('.input-group-text').hidden = v === 'FillBlank');
     }
     t.addEventListener('change', sync); sync();

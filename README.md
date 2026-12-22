@@ -89,7 +89,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **SCORM 1.2/2004** runtime + **xAPI** (LRS: statements, State, Activity Profile, Agent Profile — gói xAPI lưu được tiến độ/tuỳ chọn giữa các lần học)
 - **Zoom / Microsoft Teams**: tạo phòng họp tự động, mời học viên, **tự lấy điểm danh từ báo cáo tham dự** (khớp theo email, đủ % thời lượng — mặc định 50% — thì được tính hoàn thành bài; chạy tự động ~15 phút sau khi lớp kết thúc, hoặc bấm *Lấy điểm danh* ở trang lớp học), điểm danh tay vẫn dùng được
 - **Gamification**: điểm theo bài/khoá/thi/lộ trình (cấu hình được), huy hiệu, bảng xếp hạng
-- **Giao diện tiếng Anh**: nút VI/EN ở thanh trên (nhớ bằng cookie); phủ phần khung, đăng nhập, tài khoản và mọi trang học viên. Trang quản trị, email, PDF vẫn tiếng Việt
+- **Giao diện tiếng Anh**: nút VI/EN ở thanh trên (nhớ bằng cookie); phủ mọi trang học viên, quản lý, quản trị, thông báo sau thao tác, hộp xác nhận và chữ do JavaScript tạo. Email, PDF/Excel, thông báo trong chuông vẫn tiếng Việt
 - Thông báo trong ứng dụng + email + **push điện thoại** (FCM); nhật ký thao tác (audit log); REST API `/api/v1` cho app mobile
 
 Trạng thái chi tiết từng phần (đã hoàn chỉnh / khung sẵn / chưa làm): xem `docs/ROADMAP.md`.
@@ -207,6 +207,9 @@ Thử bản sao lưu có dùng được không (không ảnh hưởng dữ liệ
 ### Thêm/sửa bản dịch tiếng Anh
 
 Từ điển ở `src/Lms.Web/Resources/SharedResource.en.resx`: **khoá = câu tiếng Việt gốc, giá trị = tiếng Anh**. Khi chọn English, HTML trang được dịch nếu một đoạn chữ khớp *nguyên văn* một khoá (dữ liệu người dùng như tên khoá học không bao giờ bị dịch). Câu xen chữ tĩnh và số/ngày dùng chỗ trống: `Hạn: {0}` → `Due: {0}` (`{0}` chỉ khớp số/ngày; `{s0}` khớp chữ bất kỳ, chỉ dùng khi phần chữ tĩnh đủ riêng biệt). Khoá chỉ khác hoa/thường chữ đầu dùng chung một mục. Mã C# có thể gọi `Loc.T("câu tiếng Việt")`.
+
+- **Câu hỏi xác nhận** (xoá, huỷ...): viết `data-confirm="Xoá ...?"` trên `<form>` hoặc nút gửi — không viết `onsubmit="return confirm('...')"` (chữ trong JS không được dịch; test sẽ báo).
+- **Chữ do JavaScript tạo**: gọi `lms.t('câu tiếng Việt', thamSố...)` (chỗ trống `{0}`, `{1}`), thêm câu vào `src/Lms.Web/Infrastructure/JsStrings.cs` và resx. Test `JsStringsTests` báo câu còn thiếu.
 
 
 ### Log và giám sát

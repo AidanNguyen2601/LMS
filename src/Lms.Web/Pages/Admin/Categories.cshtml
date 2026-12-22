@@ -21,7 +21,7 @@
         {
             <tr><td class="fw-medium">@(c.ParentId is null ? "" : "— ")@c.Name</td><td class="small text-muted">@c.Description</td><td>@c.SortOrder</td>
                 <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" asp-route-editId="@c.Id"><i class="bi bi-pencil"></i></a>
-                <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" class="d-inline" onsubmit="return confirm('Xoá danh mục?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" class="d-inline" data-confirm="Xoá danh mục?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
         }
         </tbody>
     </table></div></div>

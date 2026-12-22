@@ -41,9 +41,9 @@
     new Chart(document.getElementById('deptChart'), {
         type: 'bar',
         data: { labels: data.map(d => d.Name), datasets: [
-            { label: 'Hoàn thành', data: data.map(d => d.done), backgroundColor: '#2f9e44' },
-            { label: 'Đang/chưa học (còn hạn)', data: data.map(d => d.progress), backgroundColor: '#74c0fc' },
-            { label: 'Quá hạn', data: data.map(d => d.Overdue), backgroundColor: '#e03131' } ] },
+            { label: lms.t('Hoàn thành'), data: data.map(d => d.done), backgroundColor: '#2f9e44' },
+            { label: lms.t('Đang/chưa học (còn hạn)'), data: data.map(d => d.progress), backgroundColor: '#74c0fc' },
+            { label: lms.t('Quá hạn'), data: data.map(d => d.Overdue), backgroundColor: '#e03131' } ] },
         options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true, ticks: { precision: 0 } }, y: { stacked: true } }, plugins: { legend: { position: 'bottom' } } }
     });
 })();

@@ -28,13 +28,17 @@ public sealed class IntakeInput
     public int? Capacity { get; set; }
 }
 
-public sealed record IntakeRow(Guid Id, Guid CourseId, string Name, DateTime? OpenAt, DateTime? CloseAt, DateTime? EndAt, int? Capacity, int Enrolled, IntakeState State);
+/// <summary>Version: phiên bản dữ liệu (xmin) để form sửa trên trang danh sách chống ghi đè.</summary>
+public sealed record IntakeRow(Guid Id, Guid CourseId, string Name, DateTime? OpenAt, DateTime? CloseAt, DateTime? EndAt, int? Capacity, int Enrolled, IntakeState State, uint Version = 0);
 
 public sealed class CourseIntakeService(DbContext db, IClock clock)
 {
     public async Task<List<IntakeRow>> ListAsync(Guid courseId, CancellationToken ct = default)
     {
-        var intakes = await db.Set<CourseIntake>().AsNoTracking().Where(i => i.CourseId == courseId).ToListAsync(ct);
+        var loaded = await db.Set<CourseIntake>().AsNoTracking().Where(i => i.CourseId == courseId)
+            .Select(i => new { Intake = i, Version = EF.Property<uint>(i, "Version") }).ToListAsync(ct);
+        var intakes = loaded.Select(x => x.Intake).ToList();
+        var versions = loaded.ToDictionary(x => x.Intake.Id, x => x.Version);
         var ids = intakes.Select(i => i.Id).ToList();
         var counts = await db.Set<Enrollment>().AsNoTracking().Where(e => e.IntakeId != null && ids.Contains(e.IntakeId.Value))
             .GroupBy(e => e.IntakeId!.Value).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
@@ -42,7 +46,7 @@ public sealed class CourseIntakeService(DbContext db, IClock clock)
         return intakes.OrderBy(i => i.OpenAt ?? DateTime.MinValue).ThenBy(i => i.Name).Select(i =>
         {
             var n = counts.GetValueOrDefault(i.Id);
-            return new IntakeRow(i.Id, i.CourseId, i.Name, i.OpenAt, i.CloseAt, i.EndAt, i.Capacity, n, IntakeRules.State(now, i.OpenAt, i.CloseAt, i.Capacity, n));
+            return new IntakeRow(i.Id, i.CourseId, i.Name, i.OpenAt, i.CloseAt, i.EndAt, i.Capacity, n, IntakeRules.State(now, i.OpenAt, i.CloseAt, i.Capacity, n), versions[i.Id]);
         }).ToList();
     }
 

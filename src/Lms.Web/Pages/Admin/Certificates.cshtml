@@ -33,7 +33,7 @@
                 <a class="btn btn-sm btn-outline-secondary" href="/certificates/@c.Id/pdf" target="_blank" title="Xem PDF"><i class="bi bi-file-earmark-pdf"></i></a>
                 @if (c.Revoked)
                 {
-                    <form method="post" asp-page-handler="Restore" asp-route-id="@c.Id" class="d-inline" onsubmit="return confirm('Khôi phục chứng chỉ này?')">
+                    <form method="post" asp-page-handler="Restore" asp-route-id="@c.Id" class="d-inline" data-confirm="Khôi phục chứng chỉ này?">
                         <button class="btn btn-sm btn-outline-success">Khôi phục</button></form>
                 }
                 else

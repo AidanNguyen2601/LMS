@@ -18,7 +18,7 @@
         @foreach (var b in Model.Items)
         {
             <tr><td><a class="fw-medium" asp-page="Detail" asp-route-id="@b.Id">@b.Name</a></td><td class="small text-muted">@b.Description</td><td class="text-end">@b.QuestionCount</td>
-                <td class="text-end"><form method="post" asp-page-handler="Delete" asp-route-id="@b.Id" onsubmit="return confirm('Xoá ngân hàng?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+                <td class="text-end"><form method="post" asp-page-handler="Delete" asp-route-id="@b.Id" data-confirm="Xoá ngân hàng?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
         }
         </tbody>
     </table></div></div>

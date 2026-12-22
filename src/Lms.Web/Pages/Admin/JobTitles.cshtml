@@ -19,7 +19,7 @@
         {
             <tr><td class="small">@j.Code</td><td class="fw-medium">@j.Name</td><td>@(j.IsActive ? "Đang dùng" : "Ngưng")</td>
                 <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" asp-route-editId="@j.Id"><i class="bi bi-pencil"></i></a>
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@j.Id" class="d-inline" onsubmit="return confirm('Xoá chức danh?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@j.Id" class="d-inline" data-confirm="Xoá chức danh?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
         }
         </tbody>
     </table></div></div>

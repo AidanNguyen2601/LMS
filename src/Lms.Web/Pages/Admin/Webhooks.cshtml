@@ -38,8 +38,8 @@
                 <div class="d-flex gap-1 flex-wrap align-items-start">
                     <form method="post" asp-page-handler="Ping" asp-route-id="@e.Id"><button class="btn btn-sm btn-outline-primary">Gửi thử</button></form>
                     <form method="post" asp-page-handler="Toggle" asp-route-id="@e.Id" asp-route-active="@(!e.IsActive)"><button class="btn btn-sm btn-outline-secondary">@(e.IsActive ? "Tắt" : "Bật")</button></form>
-                    <form method="post" asp-page-handler="Rotate" asp-route-id="@e.Id" onsubmit="return confirm('Đổi khoá ký? Hệ thống nhận cần cập nhật khoá mới.')"><button class="btn btn-sm btn-outline-secondary">Đổi khoá</button></form>
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" onsubmit="return confirm('Xoá địa chỉ này và toàn bộ lịch sử gửi?')"><button class="btn btn-sm btn-outline-danger">Xoá</button></form>
+                    <form method="post" asp-page-handler="Rotate" asp-route-id="@e.Id" data-confirm="Đổi khoá ký? Hệ thống nhận cần cập nhật khoá mới."><button class="btn btn-sm btn-outline-secondary">Đổi khoá</button></form>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" data-confirm="Xoá địa chỉ này và toàn bộ lịch sử gửi?"><button class="btn btn-sm btn-outline-danger">Xoá</button></form>
                 </div>
             </div>
             @if (Model.Recent[e.Id].Count > 0)

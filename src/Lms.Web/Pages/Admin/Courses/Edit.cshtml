@@ -23,7 +23,7 @@
                 <div class="dropdown-menu dropdown-menu-end">
                     <form method="post" asp-page-handler="Template" asp-route-id="@c.Id" asp-route-on="@(!c.IsTemplate)"><button class="dropdown-item"><i class="bi bi-collection me-2"></i>@(c.IsTemplate ? "Bỏ đặt làm khoá mẫu" : "Đặt làm khoá mẫu")</button></form>
                     <form method="post" asp-page-handler="Duplicate" asp-route-id="@c.Id"><button class="dropdown-item"><i class="bi bi-copy me-2"></i>Nhân bản</button></form>
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" onsubmit="return confirm('Xoá khoá học này?')"><button class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Xoá</button></form>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" data-confirm="Xoá khoá học này?"><button class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Xoá</button></form>
                 </div></div>
         </div>
     }
@@ -82,7 +82,7 @@
                                 <button class="btn btn-sm btn-light" name="direction" value="-1" title="Lên"><i class="bi bi-arrow-up"></i></button>
                                 <button class="btn btn-sm btn-light" name="direction" value="1" title="Xuống"><i class="bi bi-arrow-down"></i></button>
                             </form>
-                            <form method="post" asp-page-handler="DeleteSection" asp-route-id="@c.Id" asp-route-sectionId="@s.Id" onsubmit="return confirm('Xoá chương?')"><button class="btn btn-sm btn-light text-danger" title="Xoá chương"><i class="bi bi-trash"></i></button></form>
+                            <form method="post" asp-page-handler="DeleteSection" asp-route-id="@c.Id" asp-route-sectionId="@s.Id" data-confirm="Xoá chương?"><button class="btn btn-sm btn-light text-danger" title="Xoá chương"><i class="bi bi-trash"></i></button></form>
                         </div>
                         <div class="list-group mb-2">
                             @foreach (var l in lessons)
@@ -95,7 +95,7 @@
                                         <button class="btn btn-sm btn-light" name="direction" value="-1"><i class="bi bi-arrow-up"></i></button>
                                         <button class="btn btn-sm btn-light" name="direction" value="1"><i class="bi bi-arrow-down"></i></button>
                                     </form>
-                                    <form method="post" asp-page-handler="DeleteLesson" asp-route-id="@c.Id" asp-route-lessonId="@l.Id" onsubmit="return confirm('Xoá bài này?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form>
+                                    <form method="post" asp-page-handler="DeleteLesson" asp-route-id="@c.Id" asp-route-lessonId="@l.Id" data-confirm="Xoá bài này?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form>
                                 </div>
                             }
                         </div>

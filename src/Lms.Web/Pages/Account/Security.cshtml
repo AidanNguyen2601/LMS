@@ -34,7 +34,7 @@ else if (Model.Enabled)
         </div></div></div>
         <div class="col-lg-6"><div class="card h-100"><div class="card-body">
             <h2 class="h6 text-danger">Tắt xác thực 2 lớp</h2>
-            <form method="post" asp-page-handler="Disable" class="d-flex gap-2" onsubmit="return confirm('Tắt xác thực 2 lớp? Tài khoản sẽ kém an toàn hơn.')">
+            <form method="post" asp-page-handler="Disable" class="d-flex gap-2" data-confirm="Tắt xác thực 2 lớp? Tài khoản sẽ kém an toàn hơn.">
                 <input class="form-control" type="password" name="password" autocomplete="current-password" placeholder="Mật khẩu hiện tại" required />
                 <button class="btn btn-outline-danger text-nowrap">Tắt</button>
             </form>

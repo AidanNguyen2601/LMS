@@ -23,5 +23,5 @@
             <td>@if (f.Status == FailedEventStatus.Dead) { <span class="badge text-bg-danger">Đã bỏ</span> } else { <span class="badge text-bg-warning">Chờ chạy lại</span> <div class="small text-muted">@Time.Format(f.NextAttemptAt)</div> }</td>
             <td class="text-end text-nowrap">
                 <form method="post" asp-page-handler="Retry" asp-route-id="@f.Id" class="d-inline"><button class="btn btn-sm btn-outline-primary">Chạy lại</button></form>
-                <form method="post" asp-page-handler="Delete" asp-route-id="@f.Id" class="d-inline" onsubmit="return confirm('Xoá sự kiện này? Tác dụng của nó sẽ không được thực hiện.')"><button class="btn btn-sm btn-outline-danger">Xoá</button></form></td></tr>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@f.Id" class="d-inline" data-confirm="Xoá sự kiện này? Tác dụng của nó sẽ không được thực hiện."><button class="btn btn-sm btn-outline-danger">Xoá</button></form></td></tr>
     }</tbody></table></div></div>

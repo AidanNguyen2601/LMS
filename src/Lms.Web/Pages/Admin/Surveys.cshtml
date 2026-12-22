@@ -38,9 +38,9 @@
     else
     {
         <div class="d-flex flex-wrap gap-2 mb-3">
-            @if (s.Status == SurveyStatus.Draft) { <form method="post" asp-page-handler="Open" asp-route-id="@s.Id" onsubmit="return confirm('Mở khảo sát và thông báo cho người được khảo sát? Sau khi mở không sửa câu hỏi được.')"><button class="btn btn-success">Mở khảo sát</button></form>
-                <form method="post" asp-page-handler="Delete" asp-route-id="@s.Id" onsubmit="return confirm('Xoá khảo sát nháp này?')"><button class="btn btn-outline-danger">Xoá</button></form> }
-            @if (s.Status == SurveyStatus.Open) { <form method="post" asp-page-handler="Close" asp-route-id="@s.Id" onsubmit="return confirm('Đóng khảo sát?')"><button class="btn btn-warning">Đóng khảo sát</button></form> }
+            @if (s.Status == SurveyStatus.Draft) { <form method="post" asp-page-handler="Open" asp-route-id="@s.Id" data-confirm="Mở khảo sát và thông báo cho người được khảo sát? Sau khi mở không sửa câu hỏi được."><button class="btn btn-success">Mở khảo sát</button></form>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@s.Id" data-confirm="Xoá khảo sát nháp này?"><button class="btn btn-outline-danger">Xoá</button></form> }
+            @if (s.Status == SurveyStatus.Open) { <form method="post" asp-page-handler="Close" asp-route-id="@s.Id" data-confirm="Đóng khảo sát?"><button class="btn btn-warning">Đóng khảo sát</button></form> }
             @if (s.Status != SurveyStatus.Draft) { <a class="btn btn-outline-secondary" href="?handler=Csv&id=@s.Id">Xuất CSV</a> }
         </div>
         @if (Model.Results is { } res)

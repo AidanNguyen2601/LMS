@@ -26,12 +26,12 @@
             xhr.setRequestHeader('Content-Type', 'application/octet-stream');
             xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded); };
             xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(Object.assign(new Error(parseError(xhr)), { status: xhr.status }));
-            xhr.onerror = () => reject(Object.assign(new Error('Mất kết nối mạng.'), { status: 0 }));
-            xhr.onabort = () => reject(Object.assign(new Error('Đã huỷ.'), { status: -1 }));
+            xhr.onerror = () => reject(Object.assign(new Error(lms.t('Mất kết nối mạng.')), { status: 0 }));
+            xhr.onabort = () => reject(Object.assign(new Error(lms.t('Đã huỷ.')), { status: -1 }));
             xhr.send(blob);
         });
     }
-    function parseError(xhr) { try { const j = JSON.parse(xhr.responseText); return j.title || j.detail || 'Lỗi ' + xhr.status; } catch (e) { return 'Lỗi ' + xhr.status; } }
+    function parseError(xhr) { try { const j = JSON.parse(xhr.responseText); return j.title || j.detail || lms.t('Lỗi {0}', xhr.status); } catch (e) { return lms.t('Lỗi {0}', xhr.status); } }
 
     async function upload(file) {
         const started = Date.now();
@@ -42,10 +42,10 @@
             const pct = Math.min(100, sent * 100 / file.size);
             bar.style.width = pct.toFixed(1) + '%';
             const sec = (Date.now() - started) / 1000, speed = sent / Math.max(sec, 1);
-            label.textContent = `${pct.toFixed(0)}% — ${fmtSize(sent)} / ${fmtSize(file.size)}` + (sent > 0 ? ` · ${fmtSize(speed)}/giây · còn ${fmtTime((file.size - sent) / Math.max(speed, 1))}` : '');
+            label.textContent = `${pct.toFixed(0)}% — ${fmtSize(sent)} / ${fmtSize(file.size)}` + (sent > 0 ? ' · ' + lms.t('{0}/giây · còn {1}', fmtSize(speed), fmtTime((file.size - sent) / Math.max(speed, 1))) : '');
         };
         while (offset < file.size) {
-            if (aborted) { try { await lms.api('DELETE', `/api/v1/admin/uploads/${id}`); } catch (e) { } throw new Error('Đã huỷ.'); }
+            if (aborted) { try { await lms.api('DELETE', `/api/v1/admin/uploads/${id}`); } catch (e) { } throw new Error(lms.t('Đã huỷ.')); }
             const end = Math.min(offset + chunk, file.size);
             try {
                 await putChunk(`/api/v1/admin/uploads/${id}?offset=${offset}`, file.slice(offset, end), loaded => show(offset + loaded));
@@ -55,13 +55,13 @@
                 // Chỉ thử lại khi lỗi mạng, lỗi máy chủ 5xx hoặc lệch vị trí/đứt phần; lỗi khác (định dạng, quyền...) báo ngay
                 const retriable = e.status === 0 || e.status >= 500 || (e.status === 400 && /Sai vị trí|gián đoạn|kết nối khác/.test(e.message));
                 if (!retriable) throw e;
-                if (++failures > 6) throw new Error('Mất kết nối quá lâu. Bấm "Tải lên" để thử lại.');
-                label.textContent = `Mất kết nối, thử lại lần ${failures}...`;
+                if (++failures > 6) throw new Error(lms.t('Mất kết nối quá lâu. Bấm "Tải lên" để thử lại.'));
+                label.textContent = lms.t('Mất kết nối, thử lại lần {0}...', failures);
                 await sleep(Math.min(15000, 1000 * failures * failures));
                 try { offset = (await lms.api('GET', `/api/v1/admin/uploads/${id}`)).received; } catch (e2) { /* lần sau thử tiếp */ }
             }
         }
-        label.textContent = 'Đang xử lý file...';
+        label.textContent = lms.t('Đang xử lý file...');
         await lms.api('POST', `/api/v1/admin/uploads/${id}/complete`, { courseId: form.dataset.course, lessonId: form.dataset.lesson });
     }
 
@@ -78,13 +78,13 @@
         submitBtn.disabled = true; input.disabled = true;
         try {
             await upload(file);
-            bar.style.width = '100%'; label.textContent = 'Hoàn tất. Đang tải lại trang...';
+            bar.style.width = '100%'; label.textContent = lms.t('Hoàn tất. Đang tải lại trang...');
             busy = false;
             location.reload();
         } catch (err) {
             busy = false;
             bar.classList.add('bg-danger');
-            label.textContent = err.message || 'Tải lên thất bại.';
+            label.textContent = err.message || lms.t('Tải lên thất bại.');
             submitBtn.disabled = false; input.disabled = false;
         }
     });

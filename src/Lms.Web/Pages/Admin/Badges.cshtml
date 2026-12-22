@@ -27,7 +27,7 @@
                 <span class="lms-badge-icon" style="--chip:@b.Color"><i class="bi bi-@b.Icon"></i></span>
                 <div class="flex-grow-1"><div class="fw-medium">@b.Name</div><div class="small text-muted">@BadgeEvaluator.RuleLabel(b.Rule, b.Threshold) · @b.Description</div></div>
                 <a class="btn btn-sm btn-light" asp-route-editId="@b.Id"><i class="bi bi-pencil"></i></a>
-                <form method="post" asp-page-handler="Delete" asp-route-id="@b.Id" onsubmit="return confirm('Xoá huy hiệu?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@b.Id" data-confirm="Xoá huy hiệu?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form>
             </div>
         }
     </div></div></div>

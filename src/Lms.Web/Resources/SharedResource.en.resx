@@ -1375,4 +1375,219 @@
   <data name="Báo cáo đào tạo tháng này" xml:space="preserve"><value>This month's training report</value></data>
   <data name="SSO cần cấu hình ứng dụng Microsoft Entra ID / Google ở biến môi trường (xem README). Hiện chưa bật nhà cung cấp SSO nào." xml:space="preserve"><value>SSO needs a Microsoft Entra ID / Google application configured in environment variables (see README). No SSO provider is enabled yet.</value></data>
   <data name="Số liệu tính lại tại thời điểm cuối kỳ (kỳ hiện tại: tới hôm nay) từ ngày giao, hạn và ngày hoàn thành. Với đợt có đào tạo lại định kỳ, chỉ chu kỳ hiện tại được tính; lịch sử các chu kỳ trước xem ở bảng điểm của từng nhân viên." xml:space="preserve"><value>Figures are recalculated as of each period end (current period: up to today) from assignment dates, deadlines and completion dates. For assignments with periodic retraining only the current cycle counts; earlier cycles are shown in each employee's transcript.</value></data>
+  <data name="Huỷ ghi danh?" xml:space="preserve"><value>Remove this enrollment?</value></data>
+  <data name="Huỷ lớp và thông báo học viên?" xml:space="preserve"><value>Cancel the session and notify learners?</value></data>
+  <data name="Huỷ đăng ký lớp này?" xml:space="preserve"><value>Cancel your registration for this session?</value></data>
+  <data name="Khôi phục chứng chỉ này?" xml:space="preserve"><value>Restore this certificate?</value></data>
+  <data name="Mở khảo sát và thông báo cho người được khảo sát? Sau khi mở không sửa câu hỏi được." xml:space="preserve"><value>Open the survey and notify respondents? Questions cannot be edited once it is open.</value></data>
+  <data name="Mở lại kế hoạch về Nháp để điều chỉnh dự toán? Cần gửi duyệt lại." xml:space="preserve"><value>Reopen the plan as Draft to adjust the budget? It must be submitted for approval again.</value></data>
+  <data name="Nhân viên sẽ thấy các mục tiêu này trong Kế hoạch phát triển của họ (không nêu vị trí kế nhiệm). Tiếp tục?" xml:space="preserve"><value>The employee will see these goals in their development plan (the succession position is not shown). Continue?</value></data>
+  <data name="Rút đề xuất này?" xml:space="preserve"><value>Withdraw this request?</value></data>
+  <data name="Thu hồi token? IdP sẽ không đồng bộ được nữa." xml:space="preserve"><value>Revoke the token? The IdP will no longer be able to sync.</value></data>
+  <data name="Tắt xác thực 2 lớp của người dùng này (VD mất điện thoại)?" xml:space="preserve"><value>Turn off two-factor authentication for this user (e.g. lost phone)?</value></data>
+  <data name="Tắt xác thực 2 lớp? Tài khoản sẽ kém an toàn hơn." xml:space="preserve"><value>Turn off two-factor authentication? Your account will be less secure.</value></data>
+  <data name="Tắt đăng nhập SAML của doanh nghiệp?" xml:space="preserve"><value>Turn off SAML sign-in for the organization?</value></data>
+  <data name="Xoá bài này?" xml:space="preserve"><value>Delete this lesson?</value></data>
+  <data name="Xoá báo cáo này?" xml:space="preserve"><value>Delete this report?</value></data>
+  <data name="Xoá chi phí này?" xml:space="preserve"><value>Delete this expense?</value></data>
+  <data name="Xoá chương?" xml:space="preserve"><value>Delete this section?</value></data>
+  <data name="Xoá chỉ số?" xml:space="preserve"><value>Delete this metric?</value></data>
+  <data name="Xoá chức danh?" xml:space="preserve"><value>Delete this job title?</value></data>
+  <data name="Xoá câu hỏi và mọi trả lời?" xml:space="preserve"><value>Delete the question and all replies?</value></data>
+  <data name="Xoá câu hỏi?" xml:space="preserve"><value>Delete this question?</value></data>
+  <data name="Xoá câu hỏi? (Câu đã dùng trong bài thi sẽ chuyển sang ngưng dùng)" xml:space="preserve"><value>Delete this question? (Questions already used in exams will be deactivated instead)</value></data>
+  <data name="Xoá danh mục?" xml:space="preserve"><value>Delete this category?</value></data>
+  <data name="Xoá gói?" xml:space="preserve"><value>Delete this package?</value></data>
+  <data name="Xoá huy hiệu?" xml:space="preserve"><value>Delete this badge?</value></data>
+  <data name="Xoá hạng mục này?" xml:space="preserve"><value>Delete this line item?</value></data>
+  <data name="Xoá khoá học này?" xml:space="preserve"><value>Delete this course?</value></data>
+  <data name="Xoá khảo sát nháp này?" xml:space="preserve"><value>Delete this draft survey?</value></data>
+  <data name="Xoá kế hoạch này?" xml:space="preserve"><value>Delete this plan?</value></data>
+  <data name="Xoá logo?" xml:space="preserve"><value>Remove the logo?</value></data>
+  <data name="Xoá mục tiêu này?" xml:space="preserve"><value>Delete this goal?</value></data>
+  <data name="Xoá ngân hàng?" xml:space="preserve"><value>Delete this question bank?</value></data>
+  <data name="Xoá phòng ban?" xml:space="preserve"><value>Delete this department?</value></data>
+  <data name="Xoá sự kiện này? Tác dụng của nó sẽ không được thực hiện." xml:space="preserve"><value>Delete this event? Its effects will never be applied.</value></data>
+  <data name="Xoá trả lời này?" xml:space="preserve"><value>Delete this reply?</value></data>
+  <data name="Xoá vai trò?" xml:space="preserve"><value>Delete this role?</value></data>
+  <data name="Xoá vị trí và danh sách ứng viên?" xml:space="preserve"><value>Delete the position and its candidate list?</value></data>
+  <data name="Xoá địa chỉ này và toàn bộ lịch sử gửi?" xml:space="preserve"><value>Delete this endpoint and its entire delivery history?</value></data>
+  <data name="Xoá đợt này?" xml:space="preserve"><value>Delete this intake?</value></data>
+  <data name="Đóng khảo sát?" xml:space="preserve"><value>Close the survey?</value></data>
+  <data name="Đóng kế hoạch? Sau khi đóng không ghi thêm chi phí." xml:space="preserve"><value>Close the plan? No more expenses can be recorded after closing.</value></data>
+  <data name="Đặt lại mật khẩu tạm cho người dùng này?" xml:space="preserve"><value>Reset this user's password to a temporary one?</value></data>
+  <data name="Đổi khoá ký? Hệ thống nhận cần cập nhật khoá mới." xml:space="preserve"><value>Rotate the signing key? The receiving system must update to the new key.</value></data>
+  <data name="Tạo token mới sẽ làm token cũ hết hiệu lực. Tiếp tục?" xml:space="preserve"><value>Generating a new token invalidates the old one. Continue?</value></data>
+  <data name="Đậm (Ctrl+B)" xml:space="preserve"><value>Bold (Ctrl+B)</value></data>
+  <data name="Nghiêng (Ctrl+I)" xml:space="preserve"><value>Italic (Ctrl+I)</value></data>
+  <data name="Gạch chân (Ctrl+U)" xml:space="preserve"><value>Underline (Ctrl+U)</value></data>
+  <data name="Tiêu đề lớn" xml:space="preserve"><value>Large heading</value></data>
+  <data name="Tiêu đề nhỏ" xml:space="preserve"><value>Small heading</value></data>
+  <data name="Đoạn văn thường" xml:space="preserve"><value>Normal paragraph</value></data>
+  <data name="Danh sách chấm" xml:space="preserve"><value>Bulleted list</value></data>
+  <data name="Danh sách số" xml:space="preserve"><value>Numbered list</value></data>
+  <data name="Trích dẫn" xml:space="preserve"><value>Quote</value></data>
+  <data name="Chèn ảnh (PNG, JPG, GIF, WebP ≤ 5 MB)" xml:space="preserve"><value>Insert image (PNG, JPG, GIF, WebP ≤ 5 MB)</value></data>
+  <data name="Chèn bảng" xml:space="preserve"><value>Insert table</value></data>
+  <data name="Chèn liên kết" xml:space="preserve"><value>Insert link</value></data>
+  <data name="Bỏ liên kết" xml:space="preserve"><value>Remove link</value></data>
+  <data name="Xoá định dạng" xml:space="preserve"><value>Clear formatting</value></data>
+  <data name="Hoàn tác (Ctrl+Z)" xml:space="preserve"><value>Undo (Ctrl+Z)</value></data>
+  <data name="Làm lại (Ctrl+Y)" xml:space="preserve"><value>Redo (Ctrl+Y)</value></data>
+  <data name="Ảnh tối đa 5 MB." xml:space="preserve"><value>Images can be at most 5 MB.</value></data>
+  <data name="Không tải được ảnh." xml:space="preserve"><value>Could not upload the image.</value></data>
+  <data name="Mô tả ảnh (cho người khiếm thị, có thể bỏ trống)" xml:space="preserve"><value>Image description (for visually impaired users, optional)</value></data>
+  <data name="Không tải được ảnh. Kiểm tra kết nối mạng." xml:space="preserve"><value>Could not upload the image. Check your network connection.</value></data>
+  <data name="Số hàng x số cột (ví dụ 3x3). Hàng đầu là tiêu đề." xml:space="preserve"><value>Rows x columns (e.g. 3x3). The first row is the header.</value></data>
+  <data name="Địa chỉ liên kết (https://...)" xml:space="preserve"><value>Link address (https://...)</value></data>
+  <data name="Đang lưu..." xml:space="preserve"><value>Saving...</value></data>
+  <data name="Đã lưu {0}" xml:space="preserve"><value>Saved {0}</value></data>
+  <data name="Chưa lưu được: {0}" xml:space="preserve"><value>Not saved: {0}</value></data>
+  <data name="Còn {0} câu chưa trả lời. Vẫn nộp bài?" xml:space="preserve"><value>{0} question(s) unanswered. Submit anyway?</value></data>
+  <data name="Nộp bài?" xml:space="preserve"><value>Submit your answers?</value></data>
+  <data name="Cảnh báo: bạn đã rời khỏi bài thi {0}/{1} lần. Đủ {1} lần bài thi sẽ tự nộp." xml:space="preserve"><value>Warning: you have left the exam {0}/{1} times. At {1} times the exam is submitted automatically.</value></data>
+  <data name="Cảnh báo: hệ thống đã ghi nhận {0} lần bạn rời khỏi bài thi." xml:space="preserve"><value>Warning: the system has recorded {0} time(s) you left the exam.</value></data>
+  <data name="Bạn đã thoát chế độ toàn màn hình. Bấm nút để quay lại làm bài." xml:space="preserve"><value>You left full-screen mode. Click the button to return to the exam.</value></data>
+  <data name="Camera đã bị tắt. Bật lại camera để tiếp tục làm bài." xml:space="preserve"><value>The camera was turned off. Turn it back on to continue the exam.</value></data>
+  <data name="Bài thi yêu cầu camera. Hãy cho phép trình duyệt dùng camera (biểu tượng ổ khoá cạnh thanh địa chỉ) rồi bấm lại." xml:space="preserve"><value>This exam requires a camera. Allow the browser to use the camera (lock icon next to the address bar), then click again.</value></data>
+  <data name="Không vào được chế độ toàn màn hình. Hãy thử lại." xml:space="preserve"><value>Could not enter full-screen mode. Please try again.</value></data>
+  <data name="Mất kết nối mạng." xml:space="preserve"><value>Network connection lost.</value></data>
+  <data name="Đã huỷ." xml:space="preserve"><value>Cancelled.</value></data>
+  <data name="Lỗi {0}" xml:space="preserve"><value>Error {0}</value></data>
+  <data name="{0}/giây · còn {1}" xml:space="preserve"><value>{0}/s · {1} left</value></data>
+  <data name="Mất kết nối quá lâu. Bấm &quot;Tải lên&quot; để thử lại." xml:space="preserve"><value>Disconnected for too long. Click &quot;Upload&quot; to try again.</value></data>
+  <data name="Mất kết nối, thử lại lần {0}..." xml:space="preserve"><value>Connection lost, retry {0}...</value></data>
+  <data name="Đang xử lý file..." xml:space="preserve"><value>Processing file...</value></data>
+  <data name="Hoàn tất. Đang tải lại trang..." xml:space="preserve"><value>Done. Reloading the page...</value></data>
+  <data name="Tải lên thất bại." xml:space="preserve"><value>Upload failed.</value></data>
+  <data name="Các đáp án được chấp nhận (không phân biệt hoa thường)" xml:space="preserve"><value>Accepted answers (case-insensitive)</value></data>
+  <data name="Quý {0}" xml:space="preserve"><value>Q{0}</value></data>
+  <data name="Thực chi" xml:space="preserve"><value>Actual</value></data>
+  <data name="Tuân thủ (%)" xml:space="preserve"><value>Compliance (%)</value></data>
+  <data name="Quá hạn (lượt)" xml:space="preserve"><value>Overdue (count)</value></data>
+  <data name="Đang/chưa học (còn hạn)" xml:space="preserve"><value>In progress/not started (on time)</value></data>
+  <data name="Không nhận ra IdP SAML của doanh nghiệp." xml:space="preserve"><value>The organization's SAML IdP was not recognized.</value></data>
+  <data name="Đăng nhập SAML không thành công: phản hồi từ hệ thống đăng nhập của doanh nghiệp không hợp lệ hoặc đã hết hạn. Hãy thử lại; nếu vẫn lỗi, liên hệ quản trị viên để kiểm tra cấu hình SAML." xml:space="preserve"><value>SAML sign-in failed: the response from your organization's sign-in system is invalid or has expired. Please try again; if it keeps failing, ask your administrator to check the SAML configuration.</value></data>
+  <data name="Nhập mã doanh nghiệp rồi chọn đăng nhập SAML." xml:space="preserve"><value>Enter the organization code, then choose SAML sign-in.</value></data>
+  <data name="Doanh nghiệp chưa bật đăng nhập SAML." xml:space="preserve"><value>SAML sign-in is not enabled for this organization.</value></data>
+  <data name="Đã lưu tuỳ chọn thông báo đẩy." xml:space="preserve"><value>Push notification preferences saved.</value></data>
+  <data name="Đã miễn đào tạo." xml:space="preserve"><value>Exemption granted.</value></data>
+  <data name="Đã gia hạn." xml:space="preserve"><value>Deadline extended.</value></data>
+  <data name="Đã lưu đợt giao." xml:space="preserve"><value>Assignment saved.</value></data>
+  <data name="Đã lưu huy hiệu." xml:space="preserve"><value>Badge saved.</value></data>
+  <data name="Đã xoá huy hiệu." xml:space="preserve"><value>Badge deleted.</value></data>
+  <data name="Đã lưu danh mục." xml:space="preserve"><value>Category saved.</value></data>
+  <data name="Đã xoá danh mục." xml:space="preserve"><value>Category deleted.</value></data>
+  <data name="Đã thu hồi chứng chỉ và thông báo cho người nhận." xml:space="preserve"><value>Certificate revoked and the recipient notified.</value></data>
+  <data name="Đã khôi phục chứng chỉ." xml:space="preserve"><value>Certificate restored.</value></data>
+  <data name="Đã lưu năng lực." xml:space="preserve"><value>Competency saved.</value></data>
+  <data name="Đã lưu khoá học của năng lực." xml:space="preserve"><value>Competency courses saved.</value></data>
+  <data name="Đã lưu ma trận năng lực." xml:space="preserve"><value>Competency matrix saved.</value></data>
+  <data name="Đã tạo khoá học. Hãy thêm chương và bài giảng." xml:space="preserve"><value>Course created. Now add sections and lessons.</value></data>
+  <data name="Đã lưu." xml:space="preserve"><value>Saved.</value></data>
+  <data name="Đã cập nhật ảnh bìa." xml:space="preserve"><value>Cover image updated.</value></data>
+  <data name="Đã tạo bản sao (trạng thái Nháp)." xml:space="preserve"><value>Copy created (Draft).</value></data>
+  <data name="Đã đặt làm khoá mẫu (ẩn khỏi danh mục học viên)." xml:space="preserve"><value>Set as a template (hidden from the learner catalog).</value></data>
+  <data name="Đã bỏ đặt làm khoá mẫu." xml:space="preserve"><value>No longer a template.</value></data>
+  <data name="Đã xoá khoá học." xml:space="preserve"><value>Course deleted.</value></data>
+  <data name="Đã thêm chương." xml:space="preserve"><value>Section added.</value></data>
+  <data name="Đã đổi tên chương." xml:space="preserve"><value>Section renamed.</value></data>
+  <data name="Đã xoá chương." xml:space="preserve"><value>Section deleted.</value></data>
+  <data name="Đã sắp xếp lại." xml:space="preserve"><value>Reordered.</value></data>
+  <data name="Đã thêm bài. Hãy bổ sung nội dung." xml:space="preserve"><value>Lesson added. Now add its content.</value></data>
+  <data name="Đã xoá bài." xml:space="preserve"><value>Lesson deleted.</value></data>
+  <data name="Đã huỷ ghi danh." xml:space="preserve"><value>Enrollment removed.</value></data>
+  <data name="Đã lưu đợt khai giảng." xml:space="preserve"><value>Intake saved.</value></data>
+  <data name="Đã xoá đợt khai giảng." xml:space="preserve"><value>Intake deleted.</value></data>
+  <data name="Đã lưu bài giảng." xml:space="preserve"><value>Lesson saved.</value></data>
+  <data name="Đã tải file lên." xml:space="preserve"><value>File uploaded.</value></data>
+  <data name="Đã xếp hàng chuyển đổi lại." xml:space="preserve"><value>Queued for conversion again.</value></data>
+  <data name="Đã xếp hàng chuyển mã lại." xml:space="preserve"><value>Queued for transcoding again.</value></data>
+  <data name="Đã tạo khoá học từ khoá mẫu (trạng thái Nháp)." xml:space="preserve"><value>Course created from the template (Draft).</value></data>
+  <data name="Đã lưu phòng ban." xml:space="preserve"><value>Department saved.</value></data>
+  <data name="Đã xoá phòng ban." xml:space="preserve"><value>Department deleted.</value></data>
+  <data name="Đã lưu mẫu email." xml:space="preserve"><value>Email template saved.</value></data>
+  <data name="Không gửi thử được (chưa cấu hình email hoặc loại email không hợp lệ)." xml:space="preserve"><value>Could not send a test (email is not configured or the email type is invalid).</value></data>
+  <data name="Đã lưu thiết lập đánh giá." xml:space="preserve"><value>Evaluation settings saved.</value></data>
+  <data name="Đã lưu chỉ số." xml:space="preserve"><value>Metric saved.</value></data>
+  <data name="Đã xoá chỉ số." xml:space="preserve"><value>Metric deleted.</value></data>
+  <data name="Đã lưu mẫu phiếu." xml:space="preserve"><value>Form saved.</value></data>
+  <data name="Đã thêm câu hỏi." xml:space="preserve"><value>Question added.</value></data>
+  <data name="Đã có mẫu phiếu cấp 1 và cấp 3." xml:space="preserve"><value>Level 1 and level 3 forms already exist.</value></data>
+  <data name="Đã tạo mẫu phiếu chuẩn. Vào từng khoá học để bật đánh giá." xml:space="preserve"><value>Standard forms created. Open each course to turn on evaluation.</value></data>
+  <data name="Đã tạo mẫu phiếu. Thêm câu hỏi." xml:space="preserve"><value>Form created. Add questions.</value></data>
+  <data name="Đã lưu đề thi." xml:space="preserve"><value>Exam saved.</value></data>
+  <data name="Đã bỏ câu hỏi." xml:space="preserve"><value>Question removed.</value></data>
+  <data name="Đã thêm quy tắc ngẫu nhiên." xml:space="preserve"><value>Random rule added.</value></data>
+  <data name="Đã xoá quy tắc." xml:space="preserve"><value>Rule deleted.</value></data>
+  <data name="Chạy lại vẫn lỗi, xem chi tiết lỗi trong bảng." xml:space="preserve"><value>Retry still failed; see the error details in the table.</value></data>
+  <data name="Đã chạy lại thành công." xml:space="preserve"><value>Retried successfully.</value></data>
+  <data name="Đã xoá sự kiện." xml:space="preserve"><value>Event deleted.</value></data>
+  <data name="Đã lưu điểm." xml:space="preserve"><value>Score saved.</value></data>
+  <data name="Đã lưu hồ sơ giảng viên." xml:space="preserve"><value>Instructor profile saved.</value></data>
+  <data name="Đã ghi chi phí giờ giảng vào kế hoạch." xml:space="preserve"><value>Teaching hours cost recorded in the plan.</value></data>
+  <data name="Đã lưu chức danh." xml:space="preserve"><value>Job title saved.</value></data>
+  <data name="Đã xoá chức danh." xml:space="preserve"><value>Job title deleted.</value></data>
+  <data name="Đã nhập gói nội dung." xml:space="preserve"><value>Content package imported.</value></data>
+  <data name="Đã xoá gói." xml:space="preserve"><value>Package deleted.</value></data>
+  <data name="Đã lưu lộ trình." xml:space="preserve"><value>Learning path saved.</value></data>
+  <data name="Đã thêm khoá học." xml:space="preserve"><value>Course added.</value></data>
+  <data name="Đã bỏ khoá học khỏi lộ trình." xml:space="preserve"><value>Course removed from the path.</value></data>
+  <data name="Đã lưu thông tin kế hoạch." xml:space="preserve"><value>Plan details saved.</value></data>
+  <data name="Đã gửi duyệt kế hoạch." xml:space="preserve"><value>Plan submitted for approval.</value></data>
+  <data name="Đã từ chối kế hoạch." xml:space="preserve"><value>Plan rejected.</value></data>
+  <data name="Đã mở lại kế hoạch để điều chỉnh." xml:space="preserve"><value>Plan reopened for adjustment.</value></data>
+  <data name="Đã đóng kế hoạch." xml:space="preserve"><value>Plan closed.</value></data>
+  <data name="Đã xoá hạng mục." xml:space="preserve"><value>Line item deleted.</value></data>
+  <data name="Đã xoá chi phí." xml:space="preserve"><value>Expense deleted.</value></data>
+  <data name="Đã xoá kế hoạch." xml:space="preserve"><value>Plan deleted.</value></data>
+  <data name="Đã ghi nhận chi phí." xml:space="preserve"><value>Expense recorded.</value></data>
+  <data name="Đã lưu phân bổ ngân sách." xml:space="preserve"><value>Budget allocation saved.</value></data>
+  <data name="Chọn file CSV hoặc Excel (.xlsx)." xml:space="preserve"><value>Choose a CSV or Excel (.xlsx) file.</value></data>
+  <data name="File tối đa 2 MB." xml:space="preserve"><value>Files can be at most 2 MB.</value></data>
+  <data name="Không đọc được file. Dùng file Excel (.xlsx) hoặc CSV theo mẫu." xml:space="preserve"><value>Could not read the file. Use an Excel (.xlsx) or CSV file based on the template.</value></data>
+  <data name="Đã nhập chi phí từ file." xml:space="preserve"><value>Expenses imported from the file.</value></data>
+  <data name="Đã tạo kế hoạch. Thêm các hạng mục đào tạo rồi gửi duyệt." xml:space="preserve"><value>Plan created. Add training line items, then submit for approval.</value></data>
+  <data name="Đã lưu hạng mục." xml:space="preserve"><value>Line item saved.</value></data>
+  <data name="Đã tạo ngân hàng câu hỏi." xml:space="preserve"><value>Question bank created.</value></data>
+  <data name="Đã xoá." xml:space="preserve"><value>Deleted.</value></data>
+  <data name="Đã lưu câu hỏi." xml:space="preserve"><value>Question saved.</value></data>
+  <data name="Đã lưu vai trò (áp dụng trong vòng 2 phút)." xml:space="preserve"><value>Role saved (takes effect within 2 minutes).</value></data>
+  <data name="Đã xoá vai trò." xml:space="preserve"><value>Role deleted.</value></data>
+  <data name="Đã lưu lớp học." xml:space="preserve"><value>Session saved.</value></data>
+  <data name="Đã huỷ lớp." xml:space="preserve"><value>Session cancelled.</value></data>
+  <data name="Đã thêm học viên." xml:space="preserve"><value>Learner added.</value></data>
+  <data name="Đã bỏ học viên khỏi lớp." xml:space="preserve"><value>Learner removed from the session.</value></data>
+  <data name="Đã lưu điểm danh." xml:space="preserve"><value>Attendance saved.</value></data>
+  <data name="Đã lưu cấu hình." xml:space="preserve"><value>Settings saved.</value></data>
+  <data name="Chế độ không hợp lệ." xml:space="preserve"><value>Invalid mode.</value></data>
+  <data name="Chọn ít nhất một vai trò cần bắt buộc 2FA." xml:space="preserve"><value>Choose at least one role that requires 2FA.</value></data>
+  <data name="Đã lưu chính sách xác thực 2 lớp. Người dùng chưa bật sẽ được yêu cầu cài đặt ngay ở lần truy cập tiếp theo." xml:space="preserve"><value>Two-factor policy saved. Users who have not set it up will be asked to do so on their next visit.</value></data>
+  <data name="Đã lưu cấu hình SAML." xml:space="preserve"><value>SAML settings saved.</value></data>
+  <data name="Đã tắt SAML." xml:space="preserve"><value>SAML turned off.</value></data>
+  <data name="Đã thu hồi token SCIM. IdP không còn đồng bộ được." xml:space="preserve"><value>SCIM token revoked. The IdP can no longer sync.</value></data>
+  <data name="Chọn file ảnh logo." xml:space="preserve"><value>Choose a logo image file.</value></data>
+  <data name="Đã cập nhật logo." xml:space="preserve"><value>Logo updated.</value></data>
+  <data name="Đã xoá logo." xml:space="preserve"><value>Logo removed.</value></data>
+  <data name="Đã lưu vị trí kế nhiệm." xml:space="preserve"><value>Succession position saved.</value></data>
+  <data name="Đã xoá vị trí kế nhiệm." xml:space="preserve"><value>Succession position deleted.</value></data>
+  <data name="Đã cập nhật ứng viên kế nhiệm." xml:space="preserve"><value>Successor candidate updated.</value></data>
+  <data name="Không có khoảng cách năng lực nào cần thêm (hoặc đã có mục tiêu)." xml:space="preserve"><value>No competency gaps to add (or goals already exist).</value></data>
+  <data name="Đã thêm mục tiêu vào kế hoạch phát triển của ứng viên." xml:space="preserve"><value>Goals added to the candidate's development plan.</value></data>
+  <data name="Đã bỏ ứng viên." xml:space="preserve"><value>Candidate removed.</value></data>
+  <data name="Đã lưu khảo sát." xml:space="preserve"><value>Survey saved.</value></data>
+  <data name="Đã đóng khảo sát." xml:space="preserve"><value>Survey closed.</value></data>
+  <data name="Đã xoá khảo sát." xml:space="preserve"><value>Survey deleted.</value></data>
+  <data name="Đã lưu người dùng." xml:space="preserve"><value>User saved.</value></data>
+  <data name="Đã tắt xác thực 2 lớp của người dùng." xml:space="preserve"><value>Two-factor authentication turned off for the user.</value></data>
+  <data name="Đã đặt lại mật khẩu." xml:space="preserve"><value>Password reset.</value></data>
+  <data name="Đã thêm địa chỉ nhận webhook. Hãy sao chép khoá ký ngay bây giờ." xml:space="preserve"><value>Webhook endpoint added. Copy the signing key now.</value></data>
+  <data name="Đã bật." xml:space="preserve"><value>Enabled.</value></data>
+  <data name="Đã tắt." xml:space="preserve"><value>Disabled.</value></data>
+  <data name="Đã xoá địa chỉ nhận và lịch sử gửi." xml:space="preserve"><value>Endpoint and delivery history deleted.</value></data>
+  <data name="Đã đổi khoá ký. Cập nhật khoá mới ở hệ thống nhận." xml:space="preserve"><value>Signing key rotated. Update the new key in the receiving system.</value></data>
+  <data name="Đã đưa lại vào hàng đợi gửi." xml:space="preserve"><value>Requeued for delivery.</value></data>
+  <data name="Đã cập nhật." xml:space="preserve"><value>Updated.</value></data>
+  <data name="Đã lưu đánh giá năng lực." xml:space="preserve"><value>Competency assessment saved.</value></data>
+  <data name="Dữ liệu vừa được người khác cập nhật. Vui lòng tải lại trang và thử lại." xml:space="preserve"><value>This data was just updated by someone else. Please reload the page and try again.</value></data>
 </root>

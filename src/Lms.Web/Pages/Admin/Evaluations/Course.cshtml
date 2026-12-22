@@ -59,7 +59,7 @@
                     <td class="text-end">@m.Metric.Baseline.ToString("0.##")</td><td class="text-end">@m.Metric.Target.ToString("0.##")</td><td class="text-end">@(m.Metric.Actual?.ToString("0.##") ?? "—")</td>
                     <td>@if (a is { } x) { <div class="progress" style="height:8px"><div class="progress-bar @(x >= 100 ? "bg-success" : x >= 50 ? "" : "bg-warning")" style="width:@(Math.Clamp(x, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div></div><small>@x.ToString("0.#")%</small> } else { <span class="small text-muted">chưa đo</span> }</td>
                     <td class="text-end small">@(m.Benefit is { } bn ? PlanLabels.Money(bn) : (m.Metric.ValuePerUnit is null ? "—" : "chưa đo"))</td>
-                    <td class="text-end"><form method="post" asp-page-handler="DeleteMetric" asp-route-id="@r.CourseId" asp-route-metricId="@m.Metric.Id" onsubmit="return confirm('Xoá chỉ số?')"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button></form></td></tr>
+                    <td class="text-end"><form method="post" asp-page-handler="DeleteMetric" asp-route-id="@r.CourseId" asp-route-metricId="@m.Metric.Id" data-confirm="Xoá chỉ số?"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button></form></td></tr>
             }
             </tbody>
         </table></div>

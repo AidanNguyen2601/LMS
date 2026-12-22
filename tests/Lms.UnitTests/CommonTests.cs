@@ -526,4 +526,60 @@ public class HtmlTranslatorWhitespaceTests
         var result = Lms.SharedKernel.Text.HtmlTranslator.Translate(html, k => dict.GetValueOrDefault(k));
         Assert.Equal("<p class=\"x\">\n    Recalculated at period end.\n</p><input placeholder=\"Search by name\">", result);
     }
+
+    [Fact]
+    public void DataConfirm_IsTranslated_ButNotPartOfOtherAttributeNames()
+    {
+        var dict = new Dictionary<string, string> { ["Xoá khoá học này?"] = "Delete this course?", ["Tên"] = "Name" };
+        var html = "<form data-confirm=\"Xoá khoá học này?\"><span data-title=\"Tên\" title=\"Tên\"></span></form>";
+        Assert.Equal("<form data-confirm=\"Delete this course?\"><span data-title=\"Tên\" title=\"Name\"></span></form>",
+            Lms.SharedKernel.Text.HtmlTranslator.Translate(html, k => dict.GetValueOrDefault(k)));
+    }
+}
+
+/// <summary>Chữ do JavaScript tạo: mọi lms.t('...') phải có trong JsStrings.cs, mọi khoá JsStrings và mọi câu data-confirm phải có bản dịch.</summary>
+public class JsStringsTests
+{
+    private static string Root()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Lms.sln"))) dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "src", "Lms.Web");
+    }
+
+    private static HashSet<string> ResxKeys(string web) =>
+        System.Xml.Linq.XDocument.Load(Path.Combine(web, "Resources", "SharedResource.en.resx")).Root!.Elements("data")
+            .Select(d => ((string)d.Attribute("name")!).ToLowerInvariant()).ToHashSet();
+
+    [Fact]
+    public void JsKeys_AreListed_AndTranslated()
+    {
+        var web = Root();
+        var jsStrings = File.ReadAllText(Path.Combine(web, "Infrastructure", "JsStrings.cs"));
+        var keysBlock = jsStrings[jsStrings.IndexOf("Keys =", StringComparison.Ordinal)..jsStrings.IndexOf("];", StringComparison.Ordinal)];
+        var listed = System.Text.RegularExpressions.Regex.Matches(keysBlock, "\"((?:[^\"\\\\]|\\\\.)*)\"").Select(m => m.Groups[1].Value.Replace("\\\"", "\"")).ToHashSet();
+        Assert.True(listed.Count > 40);
+
+        var sources = Directory.GetFiles(Path.Combine(web, "wwwroot", "js"), "*.js").Concat(Directory.GetFiles(Path.Combine(web, "Pages"), "*.cshtml", SearchOption.AllDirectories));
+        var used = new List<string>();
+        foreach (var f in sources)
+            used.AddRange(System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"lms\.t\('([^']*)'").Select(m => m.Groups[1].Value));
+        Assert.All(used, k => Assert.True(listed.Contains(k), $"Thiếu trong JsStrings.Keys: {k}"));
+
+        var resx = ResxKeys(web);
+        Assert.All(listed, k => Assert.True(resx.Contains(k.ToLowerInvariant()), $"Thiếu bản dịch: {k}"));
+    }
+
+    [Fact]
+    public void DataConfirm_Questions_AreTranslated()
+    {
+        var web = Root();
+        var resx = ResxKeys(web);
+        var confirms = Directory.GetFiles(Path.Combine(web, "Pages"), "*.cshtml", SearchOption.AllDirectories)
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "data-confirm=\"([^\"@]+)\"").Select(m => m.Groups[1].Value)).ToList();
+        Assert.True(confirms.Count > 40);
+        Assert.All(confirms, c => Assert.True(resx.Contains(System.Net.WebUtility.HtmlDecode(c).ToLowerInvariant()), $"Thiếu bản dịch: {c}"));
+        Assert.All(Directory.GetFiles(Path.Combine(web, "Pages"), "*.cshtml", SearchOption.AllDirectories),
+            f => Assert.DoesNotContain("return confirm(", File.ReadAllText(f)));   // câu xác nhận viết thẳng trong JS không dịch được
+    }
 }

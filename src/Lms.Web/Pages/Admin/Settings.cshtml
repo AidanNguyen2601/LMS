@@ -28,7 +28,7 @@
             </form>
             @if (t.LogoKey is not null)
             {
-                <form method="post" asp-page-handler="RemoveLogo" onsubmit="return confirm('Xoá logo?')"><button class="btn btn-sm btn-outline-danger" title="Xoá logo"><i class="bi bi-trash"></i></button></form>
+                <form method="post" asp-page-handler="RemoveLogo" data-confirm="Xoá logo?"><button class="btn btn-sm btn-outline-danger" title="Xoá logo"><i class="bi bi-trash"></i></button></form>
             }
         </div>
         <div class="form-text">PNG, JPG, WebP hoặc GIF, tối đa 1 MB. Nên dùng ảnh nền trong suốt, tỉ lệ ngang. Logo hiện ở menu, trang đăng nhập (tên miền riêng).</div>
@@ -61,10 +61,10 @@
         <dt class="col-sm-3">Ánh xạ</dt><dd class="col-sm-9">userName/emails → email đăng nhập · displayName → họ tên · employeeNumber → mã nhân viên · department/title → khớp tên hoặc mã phòng ban/chức danh có sẵn · manager → quản lý trực tiếp · active → trạng thái</dd>
     </dl>
     <div class="d-flex gap-2">
-        <form method="post" asp-page-handler="ScimGenerate" onsubmit="return @(Model.ScimEnabled ? "confirm('Tạo token mới sẽ làm token cũ hết hiệu lực. Tiếp tục?')" : "true")"><button class="btn btn-primary">@(Model.ScimEnabled ? "Tạo token mới" : "Bật và tạo token")</button></form>
+        <form method="post" asp-page-handler="ScimGenerate" data-confirm="@(Model.ScimEnabled ? "Tạo token mới sẽ làm token cũ hết hiệu lực. Tiếp tục?" : null)"><button class="btn btn-primary">@(Model.ScimEnabled ? "Tạo token mới" : "Bật và tạo token")</button></form>
         @if (Model.ScimEnabled)
         {
-            <form method="post" asp-page-handler="ScimRevoke" onsubmit="return confirm('Thu hồi token? IdP sẽ không đồng bộ được nữa.')"><button class="btn btn-outline-danger">Thu hồi (tắt SCIM)</button></form>
+            <form method="post" asp-page-handler="ScimRevoke" data-confirm="Thu hồi token? IdP sẽ không đồng bộ được nữa."><button class="btn btn-outline-danger">Thu hồi (tắt SCIM)</button></form>
         }
     </div>
 </div></div>
@@ -84,7 +84,7 @@
     </form>
     @if (Model.Saml is not null)
     {
-        <form method="post" asp-page-handler="SamlClear" class="mt-2" onsubmit="return confirm('Tắt đăng nhập SAML của doanh nghiệp?')"><button class="btn btn-outline-danger">Tắt SAML</button></form>
+        <form method="post" asp-page-handler="SamlClear" class="mt-2" data-confirm="Tắt đăng nhập SAML của doanh nghiệp?"><button class="btn btn-outline-danger">Tắt SAML</button></form>
     }
 </div></div>
 <div class="card mt-4" id="twofactor"><div class="card-header">Bắt buộc xác thực 2 lớp (2FA)</div><div class="card-body">

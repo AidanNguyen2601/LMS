@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Lms.SharedKernel.Text;
 
 /// <summary>
-/// Dịch HTML đã dựng: thay từng đoạn chữ và các thuộc tính hiển thị (placeholder, title, aria-label, alt) nếu <b>khớp nguyên văn</b> một mục trong từ điển.
+/// Dịch HTML đã dựng: thay từng đoạn chữ và các thuộc tính hiển thị (placeholder, title, aria-label, alt, data-confirm — câu hỏi xác nhận) nếu <b>khớp nguyên văn</b> một mục trong từ điển.
 /// Không đụng vào script/style/textarea/pre, không dịch đoạn chỉ có một phần khớp — nên dữ liệu người dùng (tên khoá học, tên nhân viên...) không bị dịch nhầm.
 /// Giữ nguyên mọi byte còn lại của trang. Thuần C# — xem tests.
 /// </summary>
@@ -12,7 +12,7 @@ public static partial class HtmlTranslator
 {
     private static readonly string[] RawTextTags = ["script", "style", "textarea", "pre", "code"];
 
-    [GeneratedRegex("""\b(placeholder|title|aria-label|alt)\s*=\s*"([^"]*)""", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("""(?<![\w-])(placeholder|title|aria-label|alt|data-confirm)\s*=\s*"([^"]*)""", RegexOptions.IgnoreCase)]
     private static partial Regex Attr();
 
     /// <summary>lookup: văn bản gốc (đã giải mã HTML, đã cắt khoảng trắng đầu/cuối) → bản dịch hoặc null nếu chưa có.</summary>

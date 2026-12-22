@@ -43,7 +43,7 @@
                         @if (!string.IsNullOrEmpty(r.DecisionNote)) { <div class="small text-muted">Ghi chú: @r.DecisionNote</div> }</td>
                     <td class="small text-nowrap">@r.EstimatedCost.ToString("N0") đ</td>
                     <td>@switch (r.Status) { case TrainingRequestStatus.Pending: @Labels.Badge("Chờ duyệt", "warning"); break; case TrainingRequestStatus.Approved: @Labels.Badge("Đã duyệt", "success"); break; case TrainingRequestStatus.Rejected: @Labels.Badge("Từ chối", "danger"); break; default: @Labels.Badge("Đã rút", "secondary"); break; }</td>
-                    <td class="text-end">@if (r.Status == TrainingRequestStatus.Pending) { <form method="post" asp-page-handler="Cancel" asp-route-id="@r.Id" onsubmit="return confirm('Rút đề xuất này?')"><button class="btn btn-sm btn-outline-secondary">Rút lại</button></form> }</td>
+                    <td class="text-end">@if (r.Status == TrainingRequestStatus.Pending) { <form method="post" asp-page-handler="Cancel" asp-route-id="@r.Id" data-confirm="Rút đề xuất này?"><button class="btn btn-sm btn-outline-secondary">Rút lại</button></form> }</td>
                 </tr>
             }
             </tbody>

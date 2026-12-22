@@ -28,7 +28,7 @@
                     <div class="flex-grow-1"><span class="fw-medium">@r.Name</span> @if (r.IsSystem) { <span class="badge text-bg-light border">mẫu</span> }<div class="small text-muted">@r.Description</div></div>
                     <span class="small text-muted">@r.UserCount người</span>
                     <a class="btn btn-sm btn-light" asp-route-editId="@r.Id"><i class="bi bi-pencil"></i></a>
-                    @if (!r.IsSystem) { <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" onsubmit="return confirm('Xoá vai trò?')"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form> }
+                    @if (!r.IsSystem) { <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" data-confirm="Xoá vai trò?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form> }
                 </div>
                 <div class="small mt-1">@r.Permissions.Count quyền</div>
             </div>

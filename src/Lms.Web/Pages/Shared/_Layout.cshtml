@@ -80,6 +80,7 @@
         </main>
     </div>
 </div>
+@if (Lms.Web.Infrastructure.Loc.IsEnglish) { <script type="application/json" id="lms-i18n">@Html.Raw(Lms.Web.Infrastructure.JsStrings.Json(Lms.Web.Infrastructure.Loc.Lookup))</script> }
 <script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)

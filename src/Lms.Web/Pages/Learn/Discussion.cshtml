@@ -4,6 +4,7 @@
 @{ ViewData["Title"] = "Hỏi đáp"; var d = Model.Detail; }
 <div class="lms-page-header"><div><h1>Hỏi đáp</h1><div class="text-muted">@Model.CourseTitle</div></div>
     <a class="btn btn-outline-secondary" asp-page="Course" asp-route-id="@Model.CourseId"><i class="bi bi-arrow-left me-1"></i>Về khoá học</a></div>
+<div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="card mb-3"><div class="card-header">Đặt câu hỏi</div><div class="card-body">
@@ -26,7 +27,7 @@
     {
         <div class="card mb-3"><div class="card-body">
             <div class="d-flex justify-content-between"><h5>@d.Title</h5>
-                @if (d.UserId == Model.Me || Model.Moderator) { <form method="post" asp-page-handler="DeleteThread" asp-route-courseId="@Model.CourseId" asp-route-thread="@d.Id" onsubmit="return confirm('Xoá câu hỏi và mọi trả lời?')"><button class="btn btn-sm btn-outline-danger">Xoá</button></form> }</div>
+                @if (d.UserId == Model.Me || Model.Moderator) { <form method="post" asp-page-handler="DeleteThread" asp-route-courseId="@Model.CourseId" asp-route-thread="@d.Id" data-confirm="Xoá câu hỏi và mọi trả lời?"><button class="btn btn-sm btn-outline-danger">Xoá</button></form> }</div>
             <div class="small text-muted mb-2">@d.Author · @Time.Format(d.CreatedAt)</div>
             <div style="white-space:pre-wrap">@d.Body</div></div></div>
         @foreach (var r in d.Replies)
@@ -35,7 +36,7 @@
                 <div class="d-flex justify-content-between small text-muted"><span>@r.Author · @Time.Format(r.CreatedAt) @if (r.Accepted) { <span class="badge text-bg-success ms-1">Câu trả lời đúng</span> }</span>
                     <span class="d-flex gap-1">
                     @if (d.UserId == Model.Me || Model.Moderator) { <form method="post" asp-page-handler="Accept" asp-route-courseId="@Model.CourseId" asp-route-thread="@d.Id" asp-route-replyId="@r.Id"><button class="btn btn-sm btn-outline-success">@(r.Accepted ? "Bỏ chọn" : "Chọn đúng")</button></form> }
-                    @if (r.UserId == Model.Me || Model.Moderator) { <form method="post" asp-page-handler="DeleteReply" asp-route-courseId="@Model.CourseId" asp-route-thread="@d.Id" asp-route-replyId="@r.Id" onsubmit="return confirm('Xoá trả lời này?')"><button class="btn btn-sm btn-outline-danger">Xoá</button></form> }
+                    @if (r.UserId == Model.Me || Model.Moderator) { <form method="post" asp-page-handler="DeleteReply" asp-route-courseId="@Model.CourseId" asp-route-thread="@d.Id" asp-route-replyId="@r.Id" data-confirm="Xoá trả lời này?"><button class="btn btn-sm btn-outline-danger">Xoá</button></form> }
                     </span></div>
                 <div style="white-space:pre-wrap">@r.Body</div></div></div>
         }

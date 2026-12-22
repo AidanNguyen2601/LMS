@@ -23,11 +23,11 @@
         }
         @if (Model.CanApprove && p.Status is PlanStatus.Approved or PlanStatus.Closed)
         {
-            <form method="post" asp-page-handler="Reopen" asp-route-id="@p.Id" onsubmit="return confirm('Mở lại kế hoạch về Nháp để điều chỉnh dự toán? Cần gửi duyệt lại.')"><button class="btn btn-outline-warning">Mở lại</button></form>
+            <form method="post" asp-page-handler="Reopen" asp-route-id="@p.Id" data-confirm="Mở lại kế hoạch về Nháp để điều chỉnh dự toán? Cần gửi duyệt lại."><button class="btn btn-outline-warning">Mở lại</button></form>
         }
         @if (Model.CanManage && running)
         {
-            <form method="post" asp-page-handler="Close" asp-route-id="@p.Id" onsubmit="return confirm('Đóng kế hoạch? Sau khi đóng không ghi thêm chi phí.')"><button class="btn btn-outline-dark">Đóng kế hoạch</button></form>
+            <form method="post" asp-page-handler="Close" asp-route-id="@p.Id" data-confirm="Đóng kế hoạch? Sau khi đóng không ghi thêm chi phí."><button class="btn btn-outline-dark">Đóng kế hoạch</button></form>
         }
         <partial name="_ExportMenu" model="@(new[] { "xlsx", "pdf" })" />
     </div>
@@ -88,7 +88,7 @@
                     @if (Model.CanManage && (editable || running)) { <a class="btn btn-sm btn-outline-secondary" asp-page="Item" asp-route-planId="@p.Id" asp-route-id="@i.Id" title="Sửa"><i class="bi bi-pencil"></i></a> }
                     @if (Model.CanManage && editable)
                     {
-                        <form method="post" asp-page-handler="DeleteItem" asp-route-id="@p.Id" asp-route-itemId="@i.Id" class="d-inline" onsubmit="return confirm('Xoá hạng mục này?')"><button class="btn btn-sm btn-outline-danger" title="Xoá"><i class="bi bi-trash"></i></button></form>
+                        <form method="post" asp-page-handler="DeleteItem" asp-route-id="@p.Id" asp-route-itemId="@i.Id" class="d-inline" data-confirm="Xoá hạng mục này?"><button class="btn btn-sm btn-outline-danger" title="Xoá"><i class="bi bi-trash"></i></button></form>
                     }
                 </td>
             </tr>
@@ -188,7 +188,7 @@
                 <td class="small">@PlanLabels.Of(e.Category)</td><td class="small">@e.Vendor @(e.InvoiceNo is null ? "" : "· " + e.InvoiceNo)</td>
                 <td class="text-end">@M(e.Amount)</td>
                 <td class="text-end">@if (Model.CanManage && p.Status != PlanStatus.Closed) {
-                    <form method="post" asp-page-handler="DeleteExpense" asp-route-id="@p.Id" asp-route-expenseId="@e.Id" onsubmit="return confirm('Xoá chi phí này?')"><button class="btn btn-sm btn-link text-danger p-0" title="Xoá"><i class="bi bi-trash"></i></button></form> }</td></tr>
+                    <form method="post" asp-page-handler="DeleteExpense" asp-route-id="@p.Id" asp-route-expenseId="@e.Id" data-confirm="Xoá chi phí này?"><button class="btn btn-sm btn-link text-danger p-0" title="Xoá"><i class="bi bi-trash"></i></button></form> }</td></tr>
         }
         </tbody>
     </table></div>
@@ -197,7 +197,7 @@
 @if (Model.CanManage && editable)
 {
     <div class="card"><div class="card-header d-flex justify-content-between"><span>Thông tin kế hoạch</span>
-        <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" onsubmit="return confirm('Xoá kế hoạch này?')"><button class="btn btn-sm btn-outline-danger">Xoá kế hoạch</button></form></div>
+        <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" data-confirm="Xoá kế hoạch này?"><button class="btn btn-sm btn-outline-danger">Xoá kế hoạch</button></form></div>
     <div class="card-body">
         <form method="post" asp-page-handler="Update" asp-route-id="@p.Id" class="row g-3">
             <div class="col-md-2"><label class="form-label">Năm</label><input class="form-control" type="number" name="Input.Year" value="@Model.Input.Year" required /></div>
@@ -222,9 +222,9 @@ else if (!string.IsNullOrWhiteSpace(p.Notes))
     const q = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(s.ByQuarter.Select(x => new { x.Quarter, x.Estimated, x.Actual })));
     const money = v => new Intl.NumberFormat('vi-VN').format(v) + ' đ';
     new Chart(document.getElementById('qChart'), { type: 'bar',
-        data: { labels: q.map(x => 'Quý ' + x.Quarter), datasets: [
-            { label: 'Dự toán', data: q.map(x => x.Estimated), backgroundColor: '#a5d8ff' },
-            { label: 'Thực chi', data: q.map(x => x.Actual), backgroundColor: '#1971c2' } ] },
+        data: { labels: q.map(x => lms.t('Quý {0}', x.Quarter)), datasets: [
+            { label: lms.t('Dự toán'), data: q.map(x => x.Estimated), backgroundColor: '#a5d8ff' },
+            { label: lms.t('Thực chi'), data: q.map(x => x.Actual), backgroundColor: '#1971c2' } ] },
         options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + money(c.raw) } } },
             scales: { y: { ticks: { callback: v => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(v) } } } } });
     const cEl = document.getElementById('cChart');

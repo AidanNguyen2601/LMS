@@ -17,9 +17,9 @@
         clearTimeout(timers.get(card));
         timers.set(card, setTimeout(async () => {
             const { qid, body } = answerOf(card);
-            state.textContent = 'Đang lưu...';
-            try { await lms.api('PUT', `/api/v1/attempts/${attemptId}/answers/${qid}`, body); state.textContent = 'Đã lưu ' + new Date().toLocaleTimeString('vi-VN'); }
-            catch (e) { state.textContent = 'Chưa lưu được: ' + e.message; }
+            state.textContent = lms.t('Đang lưu...');
+            try { await lms.api('PUT', `/api/v1/attempts/${attemptId}/answers/${qid}`, body); state.textContent = lms.t('Đã lưu {0}', new Date().toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'vi-VN')); }
+            catch (e) { state.textContent = lms.t('Chưa lưu được: {0}', e.message); }
         }, delay));
     }
     form.querySelectorAll('.lms-question').forEach(card => {
@@ -32,7 +32,7 @@
         const unanswered = [...form.querySelectorAll('.lms-question')].filter(c => {
             const a = answerOf(c).body; return a.selected.length === 0 && !(a.text && a.text.trim());
         }).length;
-        const ok = confirm(unanswered > 0 ? `Còn ${unanswered} câu chưa trả lời. Vẫn nộp bài?` : 'Nộp bài?');
+        const ok = confirm(unanswered > 0 ? lms.t('Còn {0} câu chưa trả lời. Vẫn nộp bài?', unanswered) : lms.t('Nộp bài?'));
         if (ok) submitting = true;
         return ok;
     };
@@ -77,8 +77,8 @@
             if (violations <= 0) return;
             warn.hidden = false;
             warn.textContent = maxViolations > 0
-                ? `Cảnh báo: bạn đã rời khỏi bài thi ${violations}/${maxViolations} lần. Đủ ${maxViolations} lần bài thi sẽ tự nộp.`
-                : `Cảnh báo: hệ thống đã ghi nhận ${violations} lần bạn rời khỏi bài thi.`;
+                ? lms.t('Cảnh báo: bạn đã rời khỏi bài thi {0}/{1} lần. Đủ {1} lần bài thi sẽ tự nộp.', violations, maxViolations)
+                : lms.t('Cảnh báo: hệ thống đã ghi nhận {0} lần bạn rời khỏi bài thi.', violations);
         }
         showViolations();
 
@@ -95,7 +95,7 @@
         // Toàn màn hình
         const inFullscreen = () => !!document.fullscreenElement;
         if (needFullscreen) document.addEventListener('fullscreenchange', () => {
-            if (started && !inFullscreen()) { report(3); openGate('Bạn đã thoát chế độ toàn màn hình. Bấm nút để quay lại làm bài.'); }
+            if (started && !inFullscreen()) { report(3); openGate(lms.t('Bạn đã thoát chế độ toàn màn hình. Bấm nút để quay lại làm bài.')); }
         });
 
         // Camera + ảnh chụp định kỳ
@@ -115,7 +115,7 @@
         async function startCamera() {
             stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 }, audio: false });
             video.srcObject = stream; video.hidden = false;
-            stream.getVideoTracks()[0].addEventListener('ended', () => { stream = null; report(6); openGate('Camera đã bị tắt. Bật lại camera để tiếp tục làm bài.'); });
+            stream.getVideoTracks()[0].addEventListener('ended', () => { stream = null; report(6); openGate(lms.t('Camera đã bị tắt. Bật lại camera để tiếp tục làm bài.')); });
             setInterval(snapshot, parseInt(form.dataset.snapshotInterval || '60', 10) * 1000);
             setTimeout(snapshot, 4000);
         }
@@ -134,8 +134,8 @@
             } catch (e) {
                 if (needCamera && !stream) report(6);
                 gateMsg.textContent = needCamera && !stream
-                    ? 'Bài thi yêu cầu camera. Hãy cho phép trình duyệt dùng camera (biểu tượng ổ khoá cạnh thanh địa chỉ) rồi bấm lại.'
-                    : 'Không vào được chế độ toàn màn hình. Hãy thử lại.';
+                    ? lms.t('Bài thi yêu cầu camera. Hãy cho phép trình duyệt dùng camera (biểu tượng ổ khoá cạnh thanh địa chỉ) rồi bấm lại.')
+                    : lms.t('Không vào được chế độ toàn màn hình. Hãy thử lại.');
             }
         });
         // Phải có thao tác bấm của người dùng mới vào được toàn màn hình/camera → luôn mở cổng khi tải trang

@@ -43,20 +43,20 @@
             let file = input.files && input.files[0];
             if (!file) return;
             file = await shrink(file);
-            if (file.size > 5 * 1024 * 1024) { alert('Ảnh tối đa 5 MB.'); return; }
+            if (file.size > 5 * 1024 * 1024) { alert(lms.t('Ảnh tối đa 5 MB.')); return; }
             try {
                 const res = await fetch('/api/v1/admin/editor-images', {
                     method: 'POST', credentials: 'same-origin',
                     headers: { 'X-CSRF-TOKEN': lms.csrf(), 'Content-Type': 'application/octet-stream' }, body: file,
                 });
                 const data = await res.json().catch(() => ({}));
-                if (!res.ok) { alert(data.detail || data.title || 'Không tải được ảnh.'); return; }
+                if (!res.ok) { alert(data.detail || data.title || lms.t('Không tải được ảnh.')); return; }
                 area.focus();
                 if (saved) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(saved); }
-                const alt = (prompt('Mô tả ảnh (cho người khiếm thị, có thể bỏ trống)', '') || '').replace(/[<>"&]/g, '');
+                const alt = (prompt(lms.t('Mô tả ảnh (cho người khiếm thị, có thể bỏ trống)'), '') || '').replace(/[<>"&]/g, '');
                 document.execCommand('insertHTML', false, '<img src="' + data.url + '" alt="' + alt + '">');
                 area.dispatchEvent(new Event('input'));
-            } catch (e) { alert('Không tải được ảnh. Kiểm tra kết nối mạng.'); }
+            } catch (e) { alert(lms.t('Không tải được ảnh. Kiểm tra kết nối mạng.')); }
         });
         input.click();
     }
@@ -66,7 +66,7 @@
         if (cmd === 'h2' || cmd === 'h3' || cmd === 'p' || cmd === 'blockquote') return document.execCommand('formatBlock', false, cmd.toUpperCase());
         if (cmd === 'image') return pickImage(area);
         if (cmd === 'table') {
-            const spec = prompt('Số hàng x số cột (ví dụ 3x3). Hàng đầu là tiêu đề.', '3x3');
+            const spec = prompt(lms.t('Số hàng x số cột (ví dụ 3x3). Hàng đầu là tiêu đề.'), '3x3');
             const m = spec && /^\s*(\d{1,2})\s*[xX×*]\s*(\d{1,2})\s*$/.exec(spec);
             if (!m) return;
             const rows = Math.min(+m[1], 30), cols = Math.min(+m[2], 10);
@@ -75,7 +75,7 @@
             return document.execCommand('insertHTML', false, h + '</tbody></table><p><br></p>');
         }
         if (cmd === 'link') {
-            const url = prompt('Địa chỉ liên kết (https://...)', 'https://');
+            const url = prompt(lms.t('Địa chỉ liên kết (https://...)'), 'https://');
             if (!url || !/^(https?:\/\/|mailto:)/i.test(url.trim())) return;
             document.execCommand('createLink', false, url.trim());
             const sel = window.getSelection();
@@ -104,7 +104,7 @@
         buttons.forEach(([cmd, icon, title]) => {
             if (cmd === '|') { const s = document.createElement('span'); s.className = 'lms-editor-sep'; bar.appendChild(s); return; }
             const b = document.createElement('button');
-            b.type = 'button'; b.className = 'btn btn-sm btn-light'; b.title = title; b.setAttribute('aria-label', title);
+            b.type = 'button'; b.className = 'btn btn-sm btn-light'; b.title = lms.t(title); b.setAttribute('aria-label', lms.t(title));
             b.innerHTML = '<i class="bi bi-' + icon + '"></i>';
             b.addEventListener('mousedown', e => e.preventDefault()); // giữ vùng chọn
             b.addEventListener('click', () => { exec(area, cmd); sync(); });
