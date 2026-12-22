@@ -5,7 +5,7 @@ using Lms.Modules.Organization.Application.Scim;
 namespace Lms.Web.Api;
 
 /// <summary>
-/// SCIM 2.0 (RFC 7644) cho đồng bộ nhân sự từ Entra ID/Okta/HRM: /scim/v2/Users. Xác thực bằng token của doanh nghiệp (Cấu hình → Đồng bộ nhân sự SCIM).
+/// SCIM 2.0 (RFC 7644) cho đồng bộ nhân sự từ Entra ID/Okta/HRM: /scim/v2/Users và /scim/v2/Groups (nhóm = phòng ban). Xác thực bằng token của doanh nghiệp (Cấu hình → Đồng bộ nhân sự SCIM).
 /// Không dùng cookie nên không chịu CSRF; mọi lỗi trả theo định dạng SCIM.
 /// </summary>
 public static class ScimEndpoints
@@ -27,14 +27,18 @@ public static class ScimEndpoints
         }));
         g.MapGet("/ResourceTypes", () => Ok(new Dictionary<string, object?>
         {
-            ["schemas"] = new[] { "urn:ietf:params:scim:api:messages:2.0:ListResponse" }, ["totalResults"] = 1, ["startIndex"] = 1, ["itemsPerPage"] = 1,
-            ["Resources"] = new[] { new { schemas = new[] { "urn:ietf:params:scim:schemas:core:2.0:ResourceType" }, id = "User", name = "User", endpoint = "/Users", schema = ScimService.UserSchema,
-                schemaExtensions = new[] { new { schema = ScimParser.EnterpriseSchema, required = false } } } },
+            ["schemas"] = new[] { "urn:ietf:params:scim:api:messages:2.0:ListResponse" }, ["totalResults"] = 2, ["startIndex"] = 1, ["itemsPerPage"] = 2,
+            ["Resources"] = new object[]
+            {
+                new { schemas = new[] { "urn:ietf:params:scim:schemas:core:2.0:ResourceType" }, id = "User", name = "User", endpoint = "/Users", schema = ScimService.UserSchema,
+                    schemaExtensions = new[] { new { schema = ScimParser.EnterpriseSchema, required = false } } },
+                new { schemas = new[] { "urn:ietf:params:scim:schemas:core:2.0:ResourceType" }, id = "Group", name = "Group", endpoint = "/Groups", schema = ScimGroupService.GroupSchema },
+            },
         }));
         g.MapGet("/Schemas", () => Ok(new Dictionary<string, object?>
         {
-            ["schemas"] = new[] { "urn:ietf:params:scim:api:messages:2.0:ListResponse" }, ["totalResults"] = 2, ["startIndex"] = 1, ["itemsPerPage"] = 2,
-            ["Resources"] = new[] { new { id = ScimService.UserSchema, name = "User" }, new { id = ScimParser.EnterpriseSchema, name = "EnterpriseUser" } },
+            ["schemas"] = new[] { "urn:ietf:params:scim:api:messages:2.0:ListResponse" }, ["totalResults"] = 3, ["startIndex"] = 1, ["itemsPerPage"] = 3,
+            ["Resources"] = new[] { new { id = ScimService.UserSchema, name = "User" }, new { id = ScimParser.EnterpriseSchema, name = "EnterpriseUser" }, new { id = ScimGroupService.GroupSchema, name = "Group" } },
         }));
 
         g.MapGet("/Users", async (ScimService s, string? filter, int? startIndex, int? count, CancellationToken ct) =>
@@ -56,11 +60,30 @@ public static class ScimEndpoints
         g.MapPatch("/Users/{id:guid}", async (Guid id, HttpRequest req, ScimService s, CancellationToken ct) => Ok(await s.PatchAsync(id, await BodyAsync(req, ct), ct)));
         g.MapDelete("/Users/{id:guid}", async (Guid id, ScimService s, CancellationToken ct) => { await s.DeactivateAsync(id, ct); return Results.NoContent(); });
 
-        // Groups: chưa hỗ trợ — trả danh sách rỗng để IdP không báo lỗi khi dò, các thao tác ghi trả 501
-        g.MapGet("/Groups", () => Ok(new Dictionary<string, object?> { ["schemas"] = new[] { "urn:ietf:params:scim:api:messages:2.0:ListResponse" }, ["totalResults"] = 0, ["startIndex"] = 1, ["itemsPerPage"] = 0, ["Resources"] = Array.Empty<object>() }));
-        g.MapMethods("/Groups/{**rest}", ["POST", "PUT", "PATCH", "DELETE", "GET"], () => Error(501, "", "Chưa hỗ trợ đồng bộ nhóm (Groups). Tắt \"Provision groups\" ở IdP."));
-        g.MapPost("/Groups", () => Error(501, "", "Chưa hỗ trợ đồng bộ nhóm (Groups). Tắt \"Provision groups\" ở IdP."));
+        // Groups = phòng ban (tên nhóm = tên phòng ban, thành viên = nhân viên của phòng ban). excludedAttributes=members: Entra dùng khi dò nhóm
+        g.MapGet("/Groups", async (ScimGroupService s, string? filter, int? startIndex, int? count, string? excludedAttributes, CancellationToken ct) =>
+        {
+            var r = await s.ListAsync(filter, startIndex ?? 1, count ?? ScimService.MaxCount, !Excludes(excludedAttributes, "members"), ct);
+            return Ok(new Dictionary<string, object?>
+            {
+                ["schemas"] = new[] { "urn:ietf:params:scim:api:messages:2.0:ListResponse" }, ["totalResults"] = r.Total, ["startIndex"] = r.StartIndex,
+                ["itemsPerPage"] = r.Resources.Count, ["Resources"] = r.Resources,
+            });
+        });
+        g.MapGet("/Groups/{id:guid}", async (Guid id, ScimGroupService s, string? excludedAttributes, CancellationToken ct) =>
+            Ok(await s.GetAsync(id, !Excludes(excludedAttributes, "members"), ct)));
+        g.MapPost("/Groups", async (HttpRequest req, ScimGroupService s, CancellationToken ct) =>
+        {
+            var created = await s.CreateAsync(await BodyAsync(req, ct), ct);
+            return Ok(created, 201, created["meta"] is Dictionary<string, object?> m ? m["location"]?.ToString() : null);
+        });
+        g.MapPut("/Groups/{id:guid}", async (Guid id, HttpRequest req, ScimGroupService s, CancellationToken ct) => Ok(await s.ReplaceAsync(id, await BodyAsync(req, ct), ct)));
+        g.MapPatch("/Groups/{id:guid}", async (Guid id, HttpRequest req, ScimGroupService s, CancellationToken ct) => Ok((await s.PatchAsync(id, await BodyAsync(req, ct), ct))!));
+        g.MapDelete("/Groups/{id:guid}", async (Guid id, ScimGroupService s, CancellationToken ct) => { await s.DeactivateAsync(id, ct); return Results.NoContent(); });
     }
+
+    private static bool Excludes(string? excludedAttributes, string attribute) =>
+        (excludedAttributes ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(attribute, StringComparer.OrdinalIgnoreCase);
 
     private static async Task<JsonElement> BodyAsync(HttpRequest req, CancellationToken ct)
     {

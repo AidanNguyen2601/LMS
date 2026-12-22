@@ -1761,4 +1761,5 @@
   <data name="Có địa chỉ này thì đăng xuất khỏi LMS sẽ đăng xuất luôn ở IdP, và IdP đăng xuất sẽ kết thúc phiên LMS." xml:space="preserve"><value>With this address, signing out of the LMS also signs out of the IdP, and an IdP sign-out ends the LMS session.</value></data>
   <data name="IdP yêu cầu yêu cầu đăng nhập (AuthnRequest) có chữ ký" xml:space="preserve"><value>The IdP requires signed sign-in requests (AuthnRequest)</value></data>
   <data name="Single Logout URL của IdP phải là địa chỉ https:// hợp lệ (hoặc để trống)." xml:space="preserve"><value>The IdP Single Logout URL must be a valid https:// address (or left empty).</value></data>
+  <data name="Bearer token (Secret Token) · hỗ trợ Users: tạo, sửa, PATCH, ngưng hoạt động, lọc theo userName/email · Groups: mỗi nhóm là một phòng ban (thành viên nhóm = nhân viên của phòng ban)" xml:space="preserve"><value>Bearer token (Secret Token) · supports Users: create, update, PATCH, deactivate, filter by userName/email · Groups: each group is a department (group members = the department's employees)</value></data>
 </root>

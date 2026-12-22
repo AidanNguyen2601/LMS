@@ -57,7 +57,7 @@
     <dl class="row small mb-3">
         <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">@(Model.ScimEnabled ? "Đang bật" : "Chưa bật")</dd>
         <dt class="col-sm-3">Tenant URL</dt><dd class="col-sm-9"><code class="user-select-all">@Model.ScimUrl</code></dd>
-        <dt class="col-sm-3">Xác thực</dt><dd class="col-sm-9">Bearer token (Secret Token) · hỗ trợ Users: tạo, sửa, PATCH, ngưng hoạt động, lọc theo userName/email · chưa hỗ trợ Groups (tắt "Provision groups")</dd>
+        <dt class="col-sm-3">Xác thực</dt><dd class="col-sm-9">Bearer token (Secret Token) · hỗ trợ Users: tạo, sửa, PATCH, ngưng hoạt động, lọc theo userName/email · Groups: mỗi nhóm là một phòng ban (thành viên nhóm = nhân viên của phòng ban)</dd>
         <dt class="col-sm-3">Ánh xạ</dt><dd class="col-sm-9">userName/emails → email đăng nhập · displayName → họ tên · employeeNumber → mã nhân viên · department/title → khớp tên hoặc mã phòng ban/chức danh có sẵn · manager → quản lý trực tiếp · active → trạng thái</dd>
     </dl>
     <div class="d-flex gap-2">
