@@ -57,7 +57,7 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
             var targets = await db.Set<AssignmentTarget>().Where(t => t.AssignmentId == a.Id && t.Status == TargetStatus.Completed).ToListAsync(ct);
             foreach (var t in targets.Where(t => RecurrencePolicy.ShouldRenew(t.CompletedAt, a.RecurrenceMonths, now)))
             {
-                var due = RecurrencePolicy.NextDue(t.CompletedAt!.Value, a.RecurrenceMonths!.Value);
+                var due = RecurrencePolicy.NextDue(t.CompletedAt!.Value, a.RecurrenceMonths!.Value, tz);
                 var dueText = $"{TenantZones.ToLocal(due, tz):dd/MM/yyyy}";
                 t.Cycle++;
                 t.Status = TargetStatus.Assigned;

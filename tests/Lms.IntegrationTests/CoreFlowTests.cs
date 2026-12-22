@@ -276,7 +276,7 @@ public class PathRecurrenceTests(LmsFixture f)
             var t = await db.Set<Lms.Modules.Training.Domain.AssignmentTarget>().SingleAsync(x => x.Id == targetId);
             Assert.Equal(2, t.Cycle);
             Assert.Equal(Lms.Modules.Training.Domain.TargetStatus.Assigned, t.Status);
-            Assert.Equal(completedAt.AddMonths(12), t.DueAt!.Value, TimeSpan.FromSeconds(1));
+            Assert.Equal(RecurrencePolicy.NextDue(completedAt, 12, TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh")), t.DueAt!.Value, TimeSpan.FromSeconds(1));   // 23:59 giờ VN
             var pe = await db.Set<PathEnrollment>().SingleAsync(x => x.Id == pathEnrollmentId);
             Assert.Equal(EnrollmentStatus.NotStarted, pe.Status);
             var courseIds = await db.Set<LearningPathItem>().Where(i => i.PathId == pe.PathId).Select(i => i.CourseId).ToListAsync();

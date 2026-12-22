@@ -94,10 +94,12 @@ public static class RecurrencePolicy
     /// <summary>Số ngày trước hạn đào tạo lại thì mở chu kỳ mới (để học viên có thời gian học).</summary>
     public const int RenewWindowDays = 30;
 
-    public static DateTime NextDue(DateTime completedAt, int months) => completedAt.AddMonths(months);
+    /// <summary>Hạn chu kỳ mới: cuối ngày (23:59 giờ doanh nghiệp) của ngày hoàn thành lần trước cộng N tháng.</summary>
+    public static DateTime NextDue(DateTime completedAt, int months, TimeZoneInfo tz) =>
+        DueDateCalculator.EndOfLocalDay(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(completedAt, DateTimeKind.Utc), tz).Date.AddMonths(months), tz);
 
     public static bool ShouldRenew(DateTime? completedAt, int? months, DateTime now) =>
-        completedAt is { } c && months is > 0 && now >= NextDue(c, months.Value).AddDays(-RenewWindowDays);
+        completedAt is { } c && months is > 0 && now >= c.AddMonths(months.Value).AddDays(-RenewWindowDays);
 }
 
 public enum ComplianceState { NotStarted, InProgress, CompletedOnTime, CompletedLate, Overdue, Exempt }

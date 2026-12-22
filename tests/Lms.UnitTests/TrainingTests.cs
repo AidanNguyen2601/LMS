@@ -64,6 +64,16 @@ public class DueDateTests
         Assert.True(RecurrencePolicy.ShouldRenew(completed, 12, new DateTime(2026, 12, 20, 0, 0, 0, DateTimeKind.Utc)));
         Assert.False(RecurrencePolicy.ShouldRenew(completed, null, DateTime.UtcNow.AddYears(5)));
     }
+
+    [Fact]
+    public void Recurrence_NextDue_IsEndOfLocalDay()
+    {
+        var vn = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+        // Hoàn thành 18:00 UTC 10/3/2026 = 01:00 ngày 11/3 giờ VN → hạn chu kỳ sau 23:59 ngày 11/3/2027 giờ VN
+        var due = RecurrencePolicy.NextDue(new DateTime(2026, 3, 10, 18, 0, 0, DateTimeKind.Utc), 12, vn);
+        var local = TimeZoneInfo.ConvertTimeFromUtc(due, vn);
+        Assert.Equal(new DateTime(2027, 3, 11, 23, 59, 59), local.AddTicks(-(local.Ticks % TimeSpan.TicksPerSecond)));
+    }
 }
 
 public class ReminderPlannerTests

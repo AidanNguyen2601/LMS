@@ -27,7 +27,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Tính năng | Trạng thái | Ghi chú |
 |---|---|---|
 | Phòng ban (cây), chức danh, quản lý trực tiếp, nhập CSV, API đồng bộ HRM | ✅ | |
-| Giao đào tạo theo đối tượng, hạn, tự giao nhân viên mới | ✅ | |
+| Giao đào tạo theo đối tượng, hạn, tự giao nhân viên mới | ✅ | Hạn tự tính (N ngày sau ngày giao) và hạn đào tạo lại là 23:59 theo giờ doanh nghiệp |
 | Nhắc hạn / quá hạn / báo quản lý, chống trùng | ✅ | Mẫu email theo doanh nghiệp (*Mẫu email*), gửi thử |
 | Đào tạo lại định kỳ, gia hạn, miễn | ✅ | Áp dụng cả khoá học và lộ trình (chứng chỉ lộ trình mới mỗi chu kỳ) |
 | Báo cáo tuân thủ, nhóm, thống kê khoá; xuất CSV/Excel/PDF; tuân thủ theo kỳ (tháng/quý) | ✅ | Theo kỳ tính lại từ dữ liệu giao; đào tạo lại chỉ chu kỳ hiện tại |
@@ -50,7 +50,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Giảng viên và đối tác đào tạo (hồ sơ nội bộ/bên ngoài, đơn giá giờ giảng, chống trùng lịch, giờ dạy, chi phí, điểm đánh giá, ghi chi phí giảng vào kế hoạch ngân sách) | ✅ | Trang *Giảng viên*; chọn hồ sơ khi tạo lớp |
 | Khung năng lực (năng lực cấp 1–5, ma trận theo chức danh, quản lý đánh giá, khoảng cách, gợi ý khoá học nâng cấp) | ✅ | *Khung năng lực*, *Ma trận năng lực*, *Năng lực của tôi*, *Năng lực nhân viên*; cấp hiện tại = cao nhất giữa đánh giá và khoá đã hoàn thành |
 | Kế hoạch phát triển cá nhân (IDP: mục tiêu theo năm, thêm từ khoảng cách năng lực, quản lý duyệt, tiến độ tự cập nhật theo khoá học) | ✅ | Trang *Kế hoạch phát triển*. |
-| Kế hoạch kế nhiệm (vị trí then chốt, ứng viên, mức sẵn sàng, độ phủ, % phù hợp năng lực, gợi ý ứng viên) | ✅ | Trang *Kế nhiệm* (`/Admin/Succession`, quyền `TrainingManage`); đo phù hợp theo ma trận năng lực của chức danh vị trí; vị trí quan trọng cao cần ≥2 ứng viên và 1 người sẵn sàng ngay; chưa tự tạo IDP cho ứng viên |
+| Kế hoạch kế nhiệm (vị trí then chốt, ứng viên, mức sẵn sàng, độ phủ, % phù hợp năng lực, gợi ý ứng viên) | ✅ | Trang *Kế nhiệm* (`/Admin/Succession`, quyền `TrainingManage`); đo phù hợp theo ma trận năng lực của chức danh vị trí; vị trí quan trọng cao cần ≥2 ứng viên và 1 người sẵn sàng ngay; nút *Lập mục tiêu* thêm mục tiêu phát triển từ khoảng cách năng lực vào kế hoạch phát triển của ứng viên |
 | Khảo sát độc lập và đo mức độ gắn kết (ẩn danh thật sự, theo phòng ban, chỉ số gắn kết 0–100, che nhóm dưới 5 người, tự đóng, xuất CSV) | ✅ | *Khảo sát & gắn kết* (cần quyền quản lý đào tạo) và *Khảo sát* của học viên |
 | Gợi ý khoá học theo luật (khoảng cách năng lực, đồng nghiệp cùng chức danh, cùng chủ đề đã học) | ✅ | Trang *Gợi ý cho bạn*, API `GET /api/v1/me/recommendations`; chưa dùng AI/học máy |
 | Bảng điều khiển đào tạo cho lãnh đạo (tuân thủ, quá hạn, dự báo nguy cơ quá hạn, xu hướng 12 tháng, so sánh phòng ban) | ✅ | Trang *Báo cáo → Bảng điều khiển* (`/Reports/Dashboard`, quyền `ReportsView`); nguy cơ = hạn ≤3 ngày tiến độ <90% hoặc hạn ≤14 ngày tiến độ <50% |
