@@ -21,7 +21,7 @@ public sealed class CustomModel(CustomReportService service, UserDirectory direc
     [BindProperty(SupportsGet = true)] public ReportDataset Dataset { get; set; }
     [BindProperty] public CustomReportInput Input { get; set; } = new();
 
-    private bool CanOrg => CurrentUser.HasPermission(Permissions.ReportsView);
+    public bool CanOrg => CurrentUser.HasPermission(Permissions.ReportsView);
     private bool CanTeam => CurrentUser.HasPermission(Permissions.ReportsTeam);
 
     public async Task<IActionResult> OnGetAsync()
@@ -45,7 +45,8 @@ public sealed class CustomModel(CustomReportService service, UserDirectory direc
         if (!CanOrg && !CanTeam) return Forbid();
         var saved = Guid.Empty;
         Input.Id = Id;
-        return await RunAsync(async () => saved = await service.SaveAsync(UserId, Input, Ct),
+        Dataset = Input.Dataset;   // lỗi nhập liệu → hiển thị lại đúng nguồn dữ liệu
+        return await RunAsync(async () => saved = await service.SaveAsync(UserId, Input, Ct, CanOrg),
             () => RedirectToPage(new { id = saved }), "Đã lưu báo cáo.", LoadAsync);
     }
 

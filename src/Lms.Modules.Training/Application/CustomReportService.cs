@@ -25,7 +25,7 @@ public sealed class CustomReportInput
 
 /// <summary>Báo cáo tự dựng: lưu định nghĩa, chạy, xuất CSV và gửi CSV qua email theo lịch.</summary>
 public sealed class CustomReportService(DbContext db, IClock clock, ITenantContext tenant, ComplianceReportService compliance, UserDirectory directory,
-    INotificationService notifications)
+    INotificationService notifications, IEnumerable<IReportRecordSource> sources)
 {
     public const int MaxPerUser = 50;
 
@@ -36,8 +36,10 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
         await db.Set<CustomReport>().FirstOrDefaultAsync(r => r.Id == id && r.OwnerId == userId, ct)
         ?? throw new NotFoundException("Không tìm thấy báo cáo.");
 
-    public async Task<Guid> SaveAsync(Guid userId, CustomReportInput input, CancellationToken ct = default)
+    public async Task<Guid> SaveAsync(Guid userId, CustomReportInput input, CancellationToken ct = default, bool canSeeAll = true)
     {
+        if (!Enum.IsDefined(input.Dataset)) throw new ValidationException("Nguồn dữ liệu không hợp lệ.");
+        if (CustomReportRules.RequiresOrgScope(input.Dataset) && !canSeeAll) throw new ForbiddenException("Bạn không có quyền xem báo cáo chi phí toàn doanh nghiệp.");
         new Guard().NotEmpty(input.Name, "Name", "Tên báo cáo").MaxLength(input.Name, 150, "Name", "Tên báo cáo").ThrowIfInvalid();
         if (input.Days is < 1 or > 3650) throw new ValidationException("Số ngày gần đây phải từ 1 đến 3650.");
         if (!string.IsNullOrEmpty(input.Status) && CustomReportRules.Statuses(input.Dataset).All(s => s.Key != input.Status))
@@ -75,13 +77,49 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
     public async Task<ReportTable> RunAsync(CustomReport r, bool canSeeAll, bool canSeeTeam, CancellationToken ct = default)
     {
         if (!canSeeAll && !canSeeTeam) throw new ForbiddenException("Bạn không có quyền xem báo cáo.");
+        if (CustomReportRules.RequiresOrgScope(r.Dataset) && !canSeeAll) throw new ForbiddenException("Bạn không có quyền xem báo cáo chi phí toàn doanh nghiệp.");
         IReadOnlyCollection<Guid>? userIds = canSeeAll ? null : await directory.GetReportIdsAsync(r.OwnerId, ct);
         var tz = await TenantZones.FindAsync(db, tenant.TenantId, ct);
         DateTime? since = r.Days is { } days ? clock.UtcNow.AddDays(-days) : null;
-        var records = r.Dataset == ReportDataset.Assignments
-            ? await AssignmentRecordsAsync(userIds, r.DepartmentId, since, tz, ct)
-            : await EnrollmentRecordsAsync(userIds, r.DepartmentId, since, tz, ct);
+        var records = r.Dataset switch
+        {
+            ReportDataset.Assignments => await AssignmentRecordsAsync(userIds, r.DepartmentId, since, tz, ct),
+            ReportDataset.Enrollments => await EnrollmentRecordsAsync(userIds, r.DepartmentId, since, tz, ct),
+            ReportDataset.Expenses => await ExpenseRecordsAsync(r.DepartmentId, since, tz, ct),
+            _ => await (sources.FirstOrDefault(s => s.Dataset == r.Dataset) ?? throw new ValidationException("Nguồn dữ liệu chưa được hỗ trợ."))
+                .LoadAsync(new ReportQuery(userIds, r.DepartmentId, since, tz), ct),
+        };
         return CustomReportRules.Build(r.Dataset, records, r.Columns, r.Status, r.GroupBy);
+    }
+
+    /// <summary>Người trong phạm vi (đã lọc phòng ban gồm phòng con) — dùng chung cho các nguồn dữ liệu theo nhân viên.</summary>
+    public static async Task<Dictionary<Guid, UserOrgInfo>> PeopleAsync(UserDirectory directory, IEnumerable<Guid> userIds, Guid? departmentId, CancellationToken ct = default)
+    {
+        var users = (await directory.GetManyAsync(userIds, ct)).ToDictionary(u => u.Id);
+        if (departmentId is not { } dep) return users;
+        var parents = await directory.GetDepartmentParentsAsync(ct);
+        return users.Values.Where(u => u.DepartmentId is { } d && AudienceResolver.InDepartment(d, dep, true, parents)).ToDictionary(u => u.Id);
+    }
+
+    private async Task<List<ReportRecord>> ExpenseRecordsAsync(Guid? departmentId, DateTime? since, TimeZoneInfo tz, CancellationToken ct)
+    {
+        var q = db.Set<TrainingExpense>().AsNoTracking().AsQueryable();
+        if (since is { } s)
+        {
+            var from = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(s, tz));
+            q = q.Where(e => e.SpentOn >= from);
+        }
+        var rows = await (from e in q join p in db.Set<TrainingPlan>() on e.PlanId equals p.Id orderby e.SpentOn
+                          select new { e.Category, e.Description, e.Amount, e.Vendor, e.InvoiceNo, e.DepartmentId, e.SpentOn, Plan = p.Title, p.Year }).ToListAsync(ct);
+        var parents = await directory.GetDepartmentParentsAsync(ct);
+        if (departmentId is { } dep) rows = rows.Where(r => r.DepartmentId is { } d && AudienceResolver.InDepartment(d, dep, true, parents)).ToList();
+        var names = (await directory.DepartmentsAsync(ct)).ToDictionary(d => d.Id, d => d.Name);
+        return rows.Select(r => new ReportRecord(new Dictionary<string, object?>
+        {
+            ["plan"] = r.Plan, ["year"] = r.Year, ["status"] = ExpenseLabels.Of(r.Category), ["description"] = r.Description,
+            ["department"] = r.DepartmentId is { } d ? names.GetValueOrDefault(d) : null, ["amount"] = r.Amount, ["vendor"] = r.Vendor,
+            ["invoice"] = r.InvoiceNo, ["start"] = r.SpentOn,
+        }, r.Category.ToString(), false, false, 0, r.Amount)).ToList();
     }
 
     public static byte[] ToCsv(ReportTable table) => Csv.Write(table.Headers, table.Rows);
@@ -96,7 +134,7 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
         var all = (await directory.UsersWithPermissionAsync(Permissions.ReportsView, ct)).ToHashSet();
         var team = (await directory.UsersWithPermissionAsync(Permissions.ReportsTeam, ct)).ToHashSet();
         var sent = 0;
-        foreach (var r in due.Where(r => all.Contains(r.OwnerId) || team.Contains(r.OwnerId)))
+        foreach (var r in due.Where(r => all.Contains(r.OwnerId) || (team.Contains(r.OwnerId) && !CustomReportRules.RequiresOrgScope(r.Dataset))))
         {
             var table = await RunAsync(r, all.Contains(r.OwnerId), team.Contains(r.OwnerId), ct);
             var csv = new EmailAttachment($"bao-cao-{now:yyyyMMdd}.csv", ToCsv(table), "text/csv");

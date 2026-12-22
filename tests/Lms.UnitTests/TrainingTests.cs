@@ -904,3 +904,41 @@ public class SystemAlertRulesTests
         Assert.False(Lms.Modules.Organization.Application.SystemAlertRules.IncludeStuck(now.AddHours(-23), now));
     }
 }
+
+public class CustomReportDatasetTests
+{
+    private static ReportRecord Exp(string plan, string cat, decimal amount) =>
+        new(new Dictionary<string, object?> { ["plan"] = plan, ["status"] = cat, ["amount"] = amount }, cat, false, false, 0, amount);
+
+    [Fact]
+    public void EveryDataset_HasColumnsStatusesAndGroups()
+    {
+        foreach (var d in Enum.GetValues<ReportDataset>())
+        {
+            Assert.NotEmpty(CustomReportRules.Columns(d));
+            Assert.NotEmpty(CustomReportRules.Statuses(d));
+            Assert.NotEmpty(CustomReportRules.Groups(d));
+            Assert.Equal(CustomReportRules.Columns(d).Count, CustomReportRules.Columns(d).Select(c => c.Key).Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public void Expenses_GroupedByPlan_SumsAmount()
+    {
+        var t = CustomReportRules.Build(ReportDataset.Expenses, [Exp("KH 2026", "Venue", 1_000_000), Exp("KH 2026", "Travel", 500_000), Exp("KH 2027", "Venue", 200_000)], null, null, "plan");
+        Assert.Equal(["Kế hoạch", "Số khoản chi", "Tổng chi phí"], t.Headers);
+        Assert.Equal([2, 1_500_000m], t.Rows.Single(r => (string)r[0]! == "KH 2026").Skip(1));
+        var venue = CustomReportRules.Build(ReportDataset.Expenses, [Exp("KH 2026", "Venue", 1_000_000), Exp("KH 2026", "Travel", 500_000)], "amount", "Venue", null);
+        Assert.Equal(1_000_000m, Assert.Single(venue.Rows)[0]);
+    }
+
+    [Fact]
+    public void Exams_RateIgnoresUnfinishedAttempts()
+    {
+        ReportRecord A(string st, decimal score) => new(new Dictionary<string, object?> { ["title"] = "Đề 1" }, st, st == "Passed", st is "InProgress" or "PendingReview", score);
+        var t = CustomReportRules.Build(ReportDataset.ExamAttempts, [A("Passed", 90), A("Failed", 40), A("InProgress", 0)], null, null, "title");
+        Assert.Equal([3, 1, 50m, 43], t.Rows[0].Skip(1));
+        Assert.True(CustomReportRules.RequiresOrgScope(ReportDataset.Expenses));
+        Assert.False(CustomReportRules.RequiresOrgScope(ReportDataset.Certificates));
+    }
+}

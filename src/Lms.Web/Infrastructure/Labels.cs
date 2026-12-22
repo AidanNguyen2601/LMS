@@ -94,11 +94,7 @@ public static class PlanLabels
     {
         DeliveryMethod.Online => "Trực tuyến", DeliveryMethod.Classroom => "Tập trung", DeliveryMethod.Blended => "Kết hợp", _ => "Thuê ngoài",
     };
-    public static string Of(ExpenseCategory c) => c switch
-    {
-        ExpenseCategory.Instructor => "Giảng viên", ExpenseCategory.Venue => "Địa điểm", ExpenseCategory.Material => "Tài liệu",
-        ExpenseCategory.Travel => "Đi lại, lưu trú", ExpenseCategory.ExternalCourse => "Khoá học bên ngoài", ExpenseCategory.Platform => "Nền tảng, bản quyền", _ => "Khác",
-    };
+    public static string Of(ExpenseCategory c) => Lms.Modules.Training.Application.ExpenseLabels.Of(c);
     private static readonly System.Globalization.CultureInfo Vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
     /// <summary>Tiền VND: 12.500.000 đ</summary>
     public static string Money(decimal v) => v.ToString("#,0", Vi) + " đ";

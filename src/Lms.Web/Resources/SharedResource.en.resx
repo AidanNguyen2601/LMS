@@ -744,4 +744,38 @@
   <data name="Tiến độ TB %" xml:space="preserve"><value>Average progress %</value></data>
   <data name="Đã lưu báo cáo." xml:space="preserve"><value>Report saved.</value></data>
   <data name="Đã xoá báo cáo." xml:space="preserve"><value>Report deleted.</value></data>
+  <data name="Mới: kết quả thi" xml:space="preserve"><value>New: exam results</value></data>
+  <data name="Mới: chứng chỉ" xml:space="preserve"><value>New: certificates</value></data>
+  <data name="Mới: chi phí đào tạo" xml:space="preserve"><value>New: training costs</value></data>
+  <data name="Báo cáo mới: kết quả thi" xml:space="preserve"><value>New report: exam results</value></data>
+  <data name="Báo cáo mới: chứng chỉ" xml:space="preserve"><value>New report: certificates</value></data>
+  <data name="Báo cáo mới: chi phí đào tạo" xml:space="preserve"><value>New report: training costs</value></data>
+  <data name="Sửa báo cáo: đào tạo được giao" xml:space="preserve"><value>Edit report: assigned training</value></data>
+  <data name="Sửa báo cáo: ghi danh khoá học" xml:space="preserve"><value>Edit report: course enrollments</value></data>
+  <data name="Sửa báo cáo: kết quả thi" xml:space="preserve"><value>Edit report: exam results</value></data>
+  <data name="Sửa báo cáo: chứng chỉ" xml:space="preserve"><value>Edit report: certificates</value></data>
+  <data name="Sửa báo cáo: chi phí đào tạo" xml:space="preserve"><value>Edit report: training costs</value></data>
+  <data name="Hạng mục chi" xml:space="preserve"><value>Expense category</value></data>
+  <data name="Mọi hạng mục" xml:space="preserve"><value>All categories</value></data>
+  <data name="Lần thi" xml:space="preserve"><value>Attempt</value></data>
+  <data name="Điểm %" xml:space="preserve"><value>Score %</value></data>
+  <data name="Bắt đầu" xml:space="preserve"><value>Started</value></data>
+  <data name="Vi phạm giám sát" xml:space="preserve"><value>Proctoring violations</value></data>
+  <data name="Mã chứng chỉ" xml:space="preserve"><value>Certificate code</value></data>
+  <data name="Ngày cấp" xml:space="preserve"><value>Issued on</value></data>
+  <data name="Hết hạn" xml:space="preserve"><value>Expires</value></data>
+  <data name="Năm" xml:space="preserve"><value>Year</value></data>
+  <data name="Số tiền" xml:space="preserve"><value>Amount</value></data>
+  <data name="Nhà cung cấp" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Số hoá đơn" xml:space="preserve"><value>Invoice no.</value></data>
+  <data name="Ngày chi" xml:space="preserve"><value>Spent on</value></data>
+  <data name="Số lượt thi" xml:space="preserve"><value>Attempts</value></data>
+  <data name="Không đạt" xml:space="preserve"><value>Failed</value></data>
+  <data name="Tỷ lệ đạt %" xml:space="preserve"><value>Pass rate %</value></data>
+  <data name="Điểm TB %" xml:space="preserve"><value>Average score %</value></data>
+  <data name="Số chứng chỉ" xml:space="preserve"><value>Certificates</value></data>
+  <data name="Còn hiệu lực" xml:space="preserve"><value>Valid</value></data>
+  <data name="Tỷ lệ còn hiệu lực %" xml:space="preserve"><value>Valid rate %</value></data>
+  <data name="Số khoản chi" xml:space="preserve"><value>Expenses</value></data>
+  <data name="Tổng chi phí" xml:space="preserve"><value>Total cost</value></data>
 </root>

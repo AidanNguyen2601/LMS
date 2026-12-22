@@ -20,16 +20,19 @@
                 @if (Model.Reports.Count == 0) { <div class="list-group-item text-muted">Chưa có báo cáo nào.</div> }
             </div>
             <div class="card-body d-flex flex-wrap gap-2">
-                <a class="btn btn-sm btn-outline-primary" asp-page="Custom" asp-route-dataset="Assignments">Mới: đào tạo được giao</a>
-                <a class="btn btn-sm btn-outline-primary" asp-page="Custom" asp-route-dataset="Enrollments">Mới: ghi danh khoá học</a>
+                @foreach (var ds in Enum.GetValues<ReportDataset>().Where(d => Model.CanOrg || !CustomReportRules.RequiresOrgScope(d)))
+                {
+                    <a class="btn btn-sm btn-outline-primary" asp-page="Custom" asp-route-dataset="@ds">Mới: @CustomReportRules.DatasetLabel(ds)</a>
+                }
             </div>
         </div>
     </div>
     <div class="col-lg-8">
         <div class="card">
-            <div class="card-header">@(cur is null ? (Model.Dataset == ReportDataset.Assignments ? "Báo cáo mới: đào tạo được giao" : "Báo cáo mới: ghi danh khoá học") : "Sửa báo cáo")</div>
+            <div class="card-header">@(cur is null ? "Báo cáo mới: " + CustomReportRules.DatasetLabel(Model.Dataset) : "Sửa báo cáo: " + CustomReportRules.DatasetLabel(cur.Dataset))</div>
             <div class="card-body">
                 <form method="post" asp-route-id="@cur?.Id" class="row g-2">
+                    <div asp-validation-summary="All" class="text-danger small col-12"></div>
                     <input type="hidden" name="Input.Dataset" value="@Model.Dataset" />
                     <div class="col-12"><label class="form-label small mb-0">Tên báo cáo</label><input class="form-control" name="Input.Name" value="@cur?.Name" required maxlength="150" /></div>
                     <div class="col-12"><div class="form-label small mb-0">Cột hiển thị</div>
@@ -40,7 +43,7 @@
                     </div>
                     <div class="col-md-6"><label class="form-label small mb-0">Phòng ban</label><select class="form-select" name="Input.DepartmentId"><option value="">Mọi phòng ban</option>
                         @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == cur?.DepartmentId)">@d.Name</option> }</select></div>
-                    <div class="col-md-6"><label class="form-label small mb-0">Trạng thái</label><select class="form-select" name="Input.Status"><option value="">Mọi trạng thái</option>
+                    <div class="col-md-6"><label class="form-label small mb-0">@CustomReportRules.StatusLabel(Model.Dataset)</label><select class="form-select" name="Input.Status"><option value="">@(Model.Dataset == ReportDataset.Expenses ? "Mọi hạng mục" : "Mọi trạng thái")</option>
                         @foreach (var s in CustomReportRules.Statuses(Model.Dataset)) { <option value="@s.Key" selected="@(s.Key == cur?.Status)">@s.Label</option> }</select></div>
                     <div class="col-md-4"><label class="form-label small mb-0">Trong số ngày gần đây</label><input type="number" class="form-control" name="Input.Days" min="1" max="3650" value="@cur?.Days" placeholder="Tất cả" /></div>
                     <div class="col-md-4"><label class="form-label small mb-0">Gộp nhóm theo</label><select class="form-select" name="Input.GroupBy"><option value="">Không gộp</option>
@@ -69,7 +72,7 @@
                 <tbody>
                     @foreach (var row in table.Rows.Take(CustomModel.PreviewRows))
                     {
-                        <tr>@foreach (var v in row) { <td>@(v is DateTime dt ? dt.ToString("dd/MM/yyyy HH:mm") : v)</td> }</tr>
+                        <tr>@foreach (var v in row) { <td>@(v switch { DateTime dt => dt.ToString("dd/MM/yyyy HH:mm"), DateOnly d => d.ToString("dd/MM/yyyy"), decimal m => m.ToString("#,0.##", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")), _ => v })</td> }</tr>
                     }
                 </tbody>
             </table>

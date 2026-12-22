@@ -409,7 +409,7 @@ public sealed class ReportSubscription : TenantEntity
 }
 
 // ---------- Báo cáo tự dựng ----------
-public enum ReportDataset { Assignments = 0, Enrollments = 1 }
+public enum ReportDataset { Assignments = 0, Enrollments = 1, ExamAttempts = 2, Certificates = 3, Expenses = 4 }
 
 /// <summary>Định nghĩa báo cáo do người dùng tự dựng (chỉ chủ báo cáo xem); phạm vi dữ liệu theo quyền của chủ báo cáo tại lúc chạy.</summary>
 public sealed class CustomReport : TenantEntity

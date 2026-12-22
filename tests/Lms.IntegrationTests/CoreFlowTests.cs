@@ -2401,3 +2401,35 @@ public class FormVersionExpectationTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class CustomReportDatasetTests(LmsFixture f)
+{
+    [Fact]
+    public async Task AllDatasets_Run_AndExpensesNeedOrgScope()
+    {
+        var admin = await f.DemoUserAsync("admin@demo.vn");
+        var manager = await f.DemoUserAsync("truongphong.it@demo.vn");
+        await using var s = f.Scope();
+        var svc = s.ServiceProvider.GetRequiredService<CustomReportService>();
+        var ids = new List<Guid>();
+        try
+        {
+            foreach (var d in Enum.GetValues<ReportDataset>())
+            {
+                var id = await svc.SaveAsync(admin.Id, new CustomReportInput { Name = "PW " + d, Dataset = d });
+                ids.Add(id);
+                var table = await svc.RunAsync(await svc.GetAsync(id, admin.Id), canSeeAll: true, canSeeTeam: true);
+                Assert.Equal(CustomReportRules.Columns(d).Count, table.Headers.Count);
+                var grouped = await svc.SaveAsync(admin.Id, new CustomReportInput { Id = id, Name = "PW " + d, Dataset = d, GroupBy = CustomReportRules.Groups(d)[0].Key });
+                Assert.Equal(id, grouped);
+                await svc.RunAsync(await svc.GetAsync(id, admin.Id), canSeeAll: true, canSeeTeam: true);
+            }
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.SaveAsync(manager.Id, new CustomReportInput { Name = "PW chi phí", Dataset = ReportDataset.Expenses }, canSeeAll: false));
+        }
+        finally
+        {
+            foreach (var id in ids) await svc.DeleteAsync(id, admin.Id);
+        }
+    }
+}
