@@ -10,6 +10,7 @@ internal sealed class AssignmentConfig : IEntityTypeConfiguration<TrainingAssign
 {
     public void Configure(EntityTypeBuilder<TrainingAssignment> b)
     {
+        b.Property<uint>("Version").IsRowVersion();   // xmin: chặn ghi đè khi sửa đồng thời
         b.ToTable("assignments", Schema.Name);
         b.Property(x => x.Title).HasMaxLength(300);
         b.Property(x => x.ReminderDaysBefore).HasMaxLength(100);

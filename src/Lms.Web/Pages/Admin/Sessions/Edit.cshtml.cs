@@ -27,6 +27,7 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
     public async Task OnGetAsync(Guid? id)
     {
         await LoadAsync(id);
+        if (id is { } sid) await LoadFormVersionAsync<VirtualSession>(sid);
         if (Session is { } s)
             Input = new SessionInput
             {
@@ -39,6 +40,7 @@ public sealed class EditModel(SessionService sessions, CourseAdminService course
     {
         Input.StartAtUtc = Time.ToUtc(StartLocal);
         VirtualSession? saved = null;
+        ExpectFormVersion<VirtualSession>(id);
         return await RunAsync(async () => saved = await sessions.SaveAsync(id, Input, Ct), () => RedirectToPage(new { id = saved!.Id }), "Đã lưu lớp học.", () => LoadAsync(id));
     }
 

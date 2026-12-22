@@ -17,7 +17,8 @@ namespace Lms.Infrastructure.Persistence;
 /// - Tự lọc mọi bảng ITenantEntity theo tenant hiện tại (global query filter).
 /// - Tự điền TenantId, CreatedAt/By, UpdatedAt/By; ghi audit log khi thêm/sửa/xoá.
 /// </summary>
-public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, ITenantContext tenant, ICurrentUser user, IClock clock) : DbContext(options)
+public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, ITenantContext tenant, ICurrentUser user, IClock clock, ConcurrencyExpectations expectations)
+    : DbContext(options)
 {
     public static readonly Assembly[] ModuleAssemblies =
         [OrganizationModule.Assembly, LearningModule.Assembly, AssessmentModule.Assembly, TrainingModule.Assembly, EngagementModule.Assembly];
@@ -55,22 +56,53 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, ITenant
         b.HasIndex(e => e.TenantId);
     }
 
+    private const string ConflictMessage = "Dữ liệu vừa được người khác cập nhật. Vui lòng tải lại trang và thử lại.";
+
     public override int SaveChanges()
     {
+        var applied = ApplyExpectations();
         BeforeSave();
-        return base.SaveChanges();
+        try { var n = base.SaveChanges(); Consume(applied); return n; }
+        catch (DbUpdateConcurrencyException) { throw new Lms.SharedKernel.Errors.ConflictException(ConflictMessage); }
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        var applied = ApplyExpectations();
         BeforeSave();
-        return SaveDetectingConflictAsync(cancellationToken);
+        return SaveDetectingConflictAsync(applied, cancellationToken);
     }
 
-    private async Task<int> SaveDetectingConflictAsync(CancellationToken ct)
+    private async Task<int> SaveDetectingConflictAsync(List<(Type, Guid)> applied, CancellationToken ct)
     {
-        try { return await base.SaveChangesAsync(ct); }
-        catch (DbUpdateConcurrencyException) { throw new Lms.SharedKernel.Errors.ConflictException("Dữ liệu vừa được người khác cập nhật. Vui lòng tải lại trang và thử lại."); }
+        try { var n = await base.SaveChangesAsync(ct); Consume(applied); return n; }
+        catch (DbUpdateConcurrencyException) { throw new Lms.SharedKernel.Errors.ConflictException(ConflictMessage); }
+    }
+
+    /// <summary>
+    /// Đặt phiên bản form đã đọc (ConcurrencyExpectations) làm giá trị gốc của xmin → UPDATE/DELETE chỉ chạy khi chưa ai lưu chen vào.
+    /// Bản ghi cha chưa đổi gì (VD chỉ sửa bảng con) vẫn bị buộc UPDATE để kiểm tra phiên bản.
+    /// </summary>
+    private List<(Type, Guid)> ApplyExpectations()
+    {
+        var applied = new List<(Type, Guid)>();
+        if (!expectations.Any) return applied;
+        foreach (var entry in ChangeTracker.Entries<Entity>())
+        {
+            var type = entry.Entity.GetType();
+            if (!expectations.TryGet(type, entry.Entity.Id, out var version) || entry.Metadata.FindProperty(ConcurrencyExpectations.VersionProperty) is null) continue;
+            if (entry.State == EntityState.Unchanged) entry.Property(nameof(Entity.UpdatedAt)).IsModified = true;
+            if (entry.State is not (EntityState.Modified or EntityState.Deleted)) continue;
+            entry.Property<uint>(ConcurrencyExpectations.VersionProperty).OriginalValue = version;
+            applied.Add((type, entry.Entity.Id));
+        }
+        return applied;
+    }
+
+    /// <summary>Đã lưu thành công → bỏ kỳ vọng (xmin đã đổi; lần lưu sau trong cùng request dùng giá trị EF vừa đọc lại).</summary>
+    private void Consume(List<(Type, Guid)> applied)
+    {
+        foreach (var (t, id) in applied) expectations.Remove(t, id);
     }
 
     private void BeforeSave()
@@ -178,6 +210,6 @@ public sealed class LmsDbContextFactory : Microsoft.EntityFrameworkCore.Design.I
         var conn = Environment.GetEnvironmentVariable("ConnectionStrings__Default") ?? "Host=127.0.0.1;Port=5432;Database=lms;Username=lms;Password=lms";
         var options = new DbContextOptionsBuilder<LmsDbContext>().UseNpgsql(conn).Options;
         var ctx = new Context.RequestContext();
-        return new LmsDbContext(options, ctx, ctx, new Context.SystemClock());
+        return new LmsDbContext(options, ctx, ctx, new Context.SystemClock(), new ConcurrencyExpectations());
     }
 }

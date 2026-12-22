@@ -30,6 +30,7 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
         await LoadAsync();
         if (Id is { } id)
         {
+            await LoadFormVersionAsync<TrainingAssignment>(id);
             var a = await assignments.GetAsync(id, Ct);
             Input = new AssignmentInput
             {
@@ -57,6 +58,7 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
         SyncResult? result = null;
         return await RunAsync(async () =>
         {
+            ExpectFormVersion<TrainingAssignment>(Id);
             saved = await assignments.SaveAsync(Id, Input, Ct);
             if (sync) result = await assignments.SyncAsync(saved.Id, Ct);
         }, () =>

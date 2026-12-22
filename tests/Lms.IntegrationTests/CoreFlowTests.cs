@@ -2355,3 +2355,49 @@ public class SystemAlertTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class FormVersionExpectationTests(LmsFixture f)
+{
+    [Fact]
+    public async Task StaleFormVersion_IsRejected_FreshOneSaves()
+    {
+        Guid id;
+        uint opened;
+        await using (var s = f.Scope())
+        {
+            var path = await s.ServiceProvider.GetRequiredService<LearningPathService>()
+                .SaveAsync(null, "PW lộ trình phiên bản", null, false, false, CourseVisibility.AssignedOnly, PathStatus.Draft);
+            id = path.Id;
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            opened = await db.Set<LearningPath>().Where(p => p.Id == id).Select(p => EF.Property<uint>(p, "Version")).FirstAsync();
+        }
+        try
+        {
+            // Người khác lưu sau khi form được mở
+            await using (var s = f.Scope())
+                await s.ServiceProvider.GetRequiredService<LearningPathService>().SaveAsync(id, "PW lộ trình (người khác sửa)", null, false, false, CourseVisibility.AssignedOnly, PathStatus.Draft);
+
+            await using (var s = f.Scope())
+            {
+                s.ServiceProvider.GetRequiredService<ConcurrencyExpectations>().Expect<LearningPath>(id, opened);
+                await Assert.ThrowsAsync<ConflictException>(() =>
+                    s.ServiceProvider.GetRequiredService<LearningPathService>().SaveAsync(id, "PW ghi đè", null, false, false, CourseVisibility.AssignedOnly, PathStatus.Draft));
+            }
+            await using (var s = f.Scope())
+            {
+                var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+                Assert.Equal("PW lộ trình (người khác sửa)", (await db.Set<LearningPath>().AsNoTracking().FirstAsync(p => p.Id == id)).Title);
+                var fresh = await db.Set<LearningPath>().Where(p => p.Id == id).Select(p => EF.Property<uint>(p, "Version")).FirstAsync();
+                s.ServiceProvider.GetRequiredService<ConcurrencyExpectations>().Expect<LearningPath>(id, fresh);
+                await s.ServiceProvider.GetRequiredService<LearningPathService>().SaveAsync(id, "PW lưu đúng phiên bản", null, false, false, CourseVisibility.AssignedOnly, PathStatus.Draft);
+            }
+        }
+        finally
+        {
+            await using var s = f.Scope();
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            await db.Set<LearningPath>().Where(p => p.Id == id).ExecuteDeleteAsync();
+        }
+    }
+}

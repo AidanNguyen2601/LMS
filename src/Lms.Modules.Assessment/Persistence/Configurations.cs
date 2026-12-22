@@ -37,6 +37,7 @@ internal sealed class ExamConfig : IEntityTypeConfiguration<Exam>
 {
     public void Configure(EntityTypeBuilder<Exam> b)
     {
+        b.Property<uint>("Version").IsRowVersion();   // xmin: chặn ghi đè khi sửa đồng thời
         b.ToTable("exams", Schema.Name);
         b.Property(x => x.Title).HasMaxLength(300);
         b.Property(x => x.PassScorePercent).HasPrecision(5, 2);

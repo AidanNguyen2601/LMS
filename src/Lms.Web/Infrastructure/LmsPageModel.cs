@@ -16,6 +16,21 @@ public abstract class LmsPageModel : PageModel
     protected TenantTime Time => HttpContext.RequestServices.GetRequiredService<TenantTime>();
     protected CancellationToken Ct => HttpContext.RequestAborted;
 
+    /// <summary>Phiên bản dữ liệu lúc mở form sửa (ô ẩn name="FormVersion"); dùng với LoadFormVersionAsync / ExpectFormVersion.</summary>
+    [BindProperty] public uint? FormVersion { get; set; }
+
+    /// <summary>Đọc phiên bản (xmin) hiện tại của bản ghi để đặt vào form sửa.</summary>
+    protected async Task LoadFormVersionAsync<T>(Guid id) where T : Lms.SharedKernel.Domain.Entity
+    {
+        var db = HttpContext.RequestServices.GetRequiredService<Microsoft.EntityFrameworkCore.DbContext>();
+        FormVersion = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+            db.Set<T>().Where(e => e.Id == id).Select(e => (uint?)Microsoft.EntityFrameworkCore.EF.Property<uint>(e, ConcurrencyExpectations.VersionProperty)), Ct);
+    }
+
+    /// <summary>Gọi trước service lưu: người khác đã lưu sau lúc mở form → lỗi "vừa được người khác cập nhật" thay vì ghi đè.</summary>
+    protected void ExpectFormVersion<T>(Guid? id) where T : class =>
+        HttpContext.RequestServices.GetRequiredService<ConcurrencyExpectations>().Expect<T>(id, FormVersion);
+
     /// <summary>Chạy thao tác; lỗi nghiệp vụ → hiện trên form (trả về Page), thành công → redirect với thông báo.</summary>
     protected async Task<IActionResult> RunAsync(Func<Task> action, Func<IActionResult> onSuccess, string? successMessage = null, Func<Task>? reload = null)
     {

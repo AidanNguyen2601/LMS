@@ -20,6 +20,7 @@
         <div class="card"><div class="card-body">
             <h2 class="h6 text-uppercase text-muted mb-3">@(s is null ? "Tạo khảo sát" : "Thông tin khảo sát")</h2>
             <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="vstack gap-2">
+                <input type="hidden" name="FormVersion" value="@Model.FormVersion" />
                 <div asp-validation-summary="All" class="text-danger small"></div>
                 <input class="form-control" asp-for="Input.Title" maxlength="300" placeholder="Tên khảo sát" required disabled="@(!draft)" />
                 <textarea class="form-control" rows="2" asp-for="Input.Description" placeholder="Mô tả, lời mời" disabled="@(!draft)"></textarea>

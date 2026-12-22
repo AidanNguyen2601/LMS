@@ -18,6 +18,7 @@ public sealed class EditModel(ExamAdminService exams, QuestionBankService banks)
     public async Task OnGetAsync(Guid? id)
     {
         await LoadAsync(id);
+        if (id is { } eid) await LoadFormVersionAsync<Exam>(eid);
         if (Exam is { } e)
             Input = new ExamInput
             {
@@ -33,6 +34,7 @@ public sealed class EditModel(ExamAdminService exams, QuestionBankService banks)
         Input.AvailableFrom = Time.ToUtc(Input.AvailableFrom);
         Input.AvailableTo = Time.ToUtc(Input.AvailableTo);
         Exam? saved = null;
+        ExpectFormVersion<Exam>(id);
         return await RunAsync(async () => saved = await exams.SaveAsync(id, Input, Ct), () => RedirectToPage(new { id = saved!.Id }), "Đã lưu đề thi.", () => LoadAsync(id));
     }
 

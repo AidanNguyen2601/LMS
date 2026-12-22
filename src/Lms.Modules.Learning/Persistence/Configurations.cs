@@ -73,6 +73,7 @@ internal sealed class PathConfig : IEntityTypeConfiguration<LearningPath>
 {
     public void Configure(EntityTypeBuilder<LearningPath> b)
     {
+        b.Property<uint>("Version").IsRowVersion();   // xmin: chặn ghi đè khi sửa đồng thời
         b.ToTable("learning_paths", Schema.Name);
         b.Property(x => x.Title).HasMaxLength(300);
         b.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.PathId).OnDelete(DeleteBehavior.Cascade);

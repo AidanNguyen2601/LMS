@@ -18,6 +18,7 @@
 <div class="row g-4">
     <div class="col-xl-5"><div class="card"><div class="card-header">Cấu hình</div><div class="card-body">
         <form method="post" asp-page-handler="Save" asp-route-id="@e?.Id" class="row g-3">
+            <input type="hidden" name="FormVersion" value="@Model.FormVersion" />
             <div asp-validation-summary="All" class="text-danger small col-12"></div>
             <div class="col-12"><label class="form-label">Tên đề *</label><input class="form-control" asp-for="Input.Title" required /></div>
             <div class="col-12"><label class="form-label">Hướng dẫn</label><textarea class="form-control" asp-for="Input.Description" rows="2"></textarea></div>

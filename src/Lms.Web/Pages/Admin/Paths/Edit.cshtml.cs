@@ -13,11 +13,16 @@ public sealed class EditModel(LearningPathService paths, CourseAdminService cour
     public LearningPath? PathEntity { get; private set; }
     public List<LookupItem> Courses { get; private set; } = [];
 
-    public async Task OnGetAsync(Guid? id) => await LoadAsync(id);
+    public async Task OnGetAsync(Guid? id)
+    {
+        await LoadAsync(id);
+        if (id is { } pid) await LoadFormVersionAsync<LearningPath>(pid);
+    }
 
     public async Task<IActionResult> OnPostSaveAsync(Guid? id, string title, string? description, bool sequential, bool certificate, CourseVisibility visibility, PathStatus status)
     {
         LearningPath? saved = null;
+        ExpectFormVersion<LearningPath>(id);
         return await RunAsync(async () => saved = await paths.SaveAsync(id, title, description, sequential, certificate, visibility, status, Ct),
             () => RedirectToPage(new { id = saved!.Id }), "Đã lưu lộ trình.", () => LoadAsync(id));
     }

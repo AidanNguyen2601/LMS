@@ -25,6 +25,7 @@ public sealed class SurveysModel(SurveyService surveys, UserDirectory directory)
     {
         Input.CloseAtUtc = CloseLocal is { } l ? Time.ToUtc(l) : null;
         Survey? saved = null;
+        ExpectFormVersion<Survey>(Id);
         return await RunAsync(async () => saved = await surveys.SaveAsync(Id, Input, Ct), () => RedirectToPage(new { id = saved!.Id }), "Đã lưu khảo sát.", () => LoadAsync(false));
     }
 
@@ -56,6 +57,7 @@ public sealed class SurveysModel(SurveyService surveys, UserDirectory directory)
             Survey = await surveys.GetAsync(id, Ct);
             if (fill)
             {
+                await LoadFormVersionAsync<Survey>(id);
                 Input = new SurveyInput { Title = Survey.Title, Description = Survey.Description, Anonymous = Survey.Anonymous, IsEngagement = Survey.IsEngagement, DepartmentIds = Survey.Audience.Select(a => a.DepartmentId).ToList() };
                 CloseLocal = Survey.CloseAt is { } c ? Time.ToLocal(c) : null;
             }

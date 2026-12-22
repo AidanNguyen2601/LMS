@@ -6,6 +6,7 @@
 <div class="row g-4">
     <div class="col-lg-5"><div class="card"><div class="card-body">
         <form method="post" asp-page-handler="Save" asp-route-id="@p?.Id" class="vstack gap-3">
+            <input type="hidden" name="FormVersion" value="@Model.FormVersion" />
             <div asp-validation-summary="All" class="text-danger small"></div>
             <div><label class="form-label">Tên lộ trình *</label><input class="form-control" name="title" value="@p?.Title" required /></div>
             <div><label class="form-label">Mô tả</label><textarea class="form-control" name="description" rows="3">@p?.Description</textarea></div>

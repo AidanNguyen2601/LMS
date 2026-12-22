@@ -89,6 +89,7 @@ Mỗi module: `Domain/` (entity), `Application/` (service, logic thuần, handle
 ### Razor Pages
 - Chuỗi giao diện tiếng Việt mới ở trang học viên/khung → thêm bản dịch vào `src/Lms.Web/Resources/SharedResource.en.resx` (khoá = câu tiếng Việt, xem README "Thêm/sửa bản dịch"). Câu có dữ liệu xen kẽ dùng mẫu `{0}` (số/ngày) hoặc `{s0}` (chữ).
 - PageModel kế thừa `LmsPageModel`; dùng `RunAsync` (lỗi hiện trên form) hoặc `RunAndRedirectAsync` (thông báo flash).
+- Form sửa chống ghi đè: entity có `b.Property<uint>("Version").IsRowVersion()`; OnGet gọi `LoadFormVersionAsync<T>(id)`, form có `<input type="hidden" name="FormVersion" value="@Model.FormVersion" />`, OnPost gọi `ExpectFormVersion<T>(id)` trước service (xem `ConcurrencyExpectations`).
 - POST luôn có antiforgery (mặc định Razor Pages). JS gọi API dùng `lms.api(...)` (tự gửi header `X-CSRF-TOKEN`).
 - `<option selected="@(bool)">` hoạt động vì OptionTagHelper đã tắt trong `_ViewImports.cshtml`.
 - Checkbox bool trong model có giá trị mặc định `true`: đặt `<input type="hidden" value="false">` **sau** checkbox (hoặc dùng `asp-for`).
