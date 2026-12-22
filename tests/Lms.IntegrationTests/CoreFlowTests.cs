@@ -2432,4 +2432,18 @@ public class CustomReportDatasetTests(LmsFixture f)
             foreach (var id in ids) await svc.DeleteAsync(id, admin.Id);
         }
     }
+
+    [Fact]
+    public async Task ExamAttempts_DemoData_HasPassAndFail()
+    {
+        await using var s = f.Scope();
+        var source = s.ServiceProvider.GetServices<IReportRecordSource>().Single(x => x.Dataset == ReportDataset.ExamAttempts);
+        var records = await source.LoadAsync(new ReportQuery(null, null, null, TimeZoneInfo.Utc));
+        Assert.Contains(records, r => r.Status == "Passed" && r.Values["name"] as string == "Hoàng Văn An" && r.Progress == 100);
+        Assert.Contains(records, r => r.Status == "Failed" && r.Values["name"] as string == "Vũ Thị Bình");
+        var byExam = CustomReportRules.Build(ReportDataset.ExamAttempts, records, null, null, "title");
+        var row = Assert.Single(byExam.Rows, r => r[0] as string == "Kiểm tra An toàn thông tin");
+        Assert.Equal(2, Convert.ToInt32(row[1]));   // 2 lượt
+        Assert.Equal(1, Convert.ToInt32(row[2]));   // 1 đạt
+    }
 }

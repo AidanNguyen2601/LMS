@@ -186,10 +186,37 @@ internal static class DemoSeeder
         await enroll.EnrollSelfAsync(learners[4], soft.Id, ct);
         await progress.MarkCompleteAsync(learners[4], softLessons[0].Id, ct);
 
+        // ---- Lượt thi mẫu: An đạt, Bình trượt (để báo cáo kết quả thi có dữ liệu) ----
+        var attempts = sp.GetRequiredService<AttemptService>();
+        await TakeExamAsync(db, attempts, learners[0], exam.Id, correct: true, ct);
+        await TakeExamAsync(db, attempts, learners[1], exam.Id, correct: false, ct);
+
         await sp.GetRequiredService<SessionService>().SaveAsync(null, new SessionInput
         {
             Title = "Hỏi đáp An toàn thông tin (trực tuyến)", CourseId = security.Id, Provider = SessionProvider.Manual,
             StartAtUtc = DateTime.UtcNow.Date.AddDays(7).AddHours(2), DurationMinutes = 60, JoinUrl = "https://example.com/meeting/demo", InstructorId = teacher,
         }, ct);
+    }
+
+    /// <summary>Làm bài thi qua đúng service như học viên: chọn toàn đáp án đúng hoặc toàn đáp án sai rồi nộp.</summary>
+    private static async Task TakeExamAsync(LmsDbContext db, AttemptService attempts, Guid userId, Guid examId, bool correct, CancellationToken ct)
+    {
+        var attempt = await attempts.StartAsync(userId, examId, false, ct);
+        var view = await attempts.GetTakeViewAsync(userId, attempt.Id, ct);
+        var questionIds = attempt.Questions.ToDictionary(q => q.Id, q => q.QuestionId);
+        foreach (var q in view.Questions)
+        {
+            var options = await db.Set<QuestionOption>().AsNoTracking().Where(o => o.QuestionId == questionIds[q.AttemptQuestionId]).ToListAsync(ct);
+            if (q.Type == QuestionType.FillBlank)
+            {
+                var text = correct ? options.First(o => o.IsCorrect).Text : "Không biết";
+                await attempts.SaveAnswerAsync(userId, attempt.Id, q.AttemptQuestionId, [], text, ct);
+                continue;
+            }
+            var pick = options.Where(o => o.IsCorrect == correct).Select(o => o.Id).ToList();
+            if (q.Type != QuestionType.MultipleChoice) pick = pick.Take(1).ToList();
+            await attempts.SaveAnswerAsync(userId, attempt.Id, q.AttemptQuestionId, pick, null, ct);
+        }
+        await attempts.SubmitAsync(userId, attempt.Id, ct);
     }
 }
