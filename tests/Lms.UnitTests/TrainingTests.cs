@@ -842,3 +842,17 @@ public class CustomReportRulesTests
         Assert.Equal(0m, t.Rows.Single(r => (string)r[0]! == "(Chưa có)")[3]);
     }
 }
+
+public class ComplianceCsvTests
+{
+    [Fact]
+    public void ToCsv_ConvertsTimesToTenantZone()
+    {
+        var utc = new DateTime(2026, 12, 1, 20, 30, 0, DateTimeKind.Utc);
+        var row = new TargetRow(Guid.NewGuid(), Guid.NewGuid(), "An", "an@demo.vn", "IT", 1, utc, null, null, 0, ComplianceState.NotStarted, null);
+        var group = new ComplianceGroup("x", 1, 0, 0, 0, 1, 0, 0, 0);
+        var report = new ComplianceReport(group, [], [], [new ComplianceRow(row, "Đợt 1")]);
+        var csv = System.Text.Encoding.UTF8.GetString(ComplianceReportService.ToCsv(report, TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh")));
+        Assert.Contains("2026-12-02 03:30", csv);   // 20:30 UTC = 03:30 hôm sau giờ Việt Nam
+    }
+}

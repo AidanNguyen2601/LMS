@@ -76,7 +76,7 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
     {
         if (!canSeeAll && !canSeeTeam) throw new ForbiddenException("Bạn không có quyền xem báo cáo.");
         IReadOnlyCollection<Guid>? userIds = canSeeAll ? null : await directory.GetReportIdsAsync(r.OwnerId, ct);
-        var tz = await TimeZoneAsync(ct);
+        var tz = await TenantZones.FindAsync(db, tenant.TenantId, ct);
         DateTime? since = r.Days is { } days ? clock.UtcNow.AddDays(-days) : null;
         var records = r.Dataset == ReportDataset.Assignments
             ? await AssignmentRecordsAsync(userIds, r.DepartmentId, since, tz, ct)
@@ -109,15 +109,7 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
         return sent;
     }
 
-    private async Task<TimeZoneInfo> TimeZoneAsync(CancellationToken ct)
-    {
-        var id = await db.Set<Tenant>().Where(t => t.Id == tenant.TenantId).Select(t => t.TimeZoneId).FirstOrDefaultAsync(ct);
-        try { return TimeZoneInfo.FindSystemTimeZoneById(id ?? "Asia/Ho_Chi_Minh"); }
-        catch (TimeZoneNotFoundException) { return TimeZoneInfo.Utc; }
-    }
-
-    private static DateTime? Local(DateTime? utc, TimeZoneInfo tz) =>
-        utc is { } u ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(u, DateTimeKind.Utc), tz) : null;
+    private static DateTime? Local(DateTime? utc, TimeZoneInfo tz) => TenantZones.ToLocal(utc, tz);
 
     private async Task<List<ReportRecord>> AssignmentRecordsAsync(IReadOnlyCollection<Guid>? userIds, Guid? departmentId, DateTime? since, TimeZoneInfo tz, CancellationToken ct)
     {

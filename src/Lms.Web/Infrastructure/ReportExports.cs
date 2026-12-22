@@ -18,6 +18,8 @@ public sealed class ReportExports(TenantTime time, IReportPdfRenderer pdf)
     private static readonly string[] DetailHeaders =
         ["Đợt giao", "Họ tên", "Email", "Phòng ban", "Chu kỳ", "Ngày giao", "Hạn", "Hoàn thành lúc", "Tiến độ %", "Trạng thái", "Lý do miễn"];
 
+    public TimeZoneInfo Zone => time.Zone;
+
     public string FileName(string stem, string ext) => $"{stem}-{time.ToLocal(DateTime.UtcNow):yyyyMMdd-HHmm}.{ext}";
 
     // ---------- Tuân thủ ----------
