@@ -64,7 +64,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Webhook gửi sự kiện ra ngoài (người dùng mới, hoàn thành khoá/lộ trình, đạt thi, cấp chứng chỉ; ký HMAC-SHA256, thử lại 6 lần lùi dần, tự tắt khi lỗi liên tiếp) | ✅ | *Webhook* trong menu Hệ thống; đã gửi thật qua HTTP tới chính ứng dụng; chưa thử với ERP thật |
 | REST API v1 cho mobile | ✅ | Đăng ký thiết bị `/me/devices` + push qua FCM (Android, iOS qua FCM, web) |
 | Push notification mobile (FCM HTTP v1: JWT service account, hàng đợi nền, tự xoá token hết hiệu lực) | 🟡 | Đã thử đường HTTP với máy chủ FCM giả; chưa gửi thật qua Firebase (cần service account); APNs trực tiếp ⬜; tắt push theo loại thông báo ✅ (trang Tài khoản + `GET/PUT /api/v1/me/push-preferences`) |
-| Đa ngôn ngữ giao diện (EN) | 🟡 | Nút VI/EN (cookie), từ điển resx ~490 mục, dịch HTML lúc xuất (khớp nguyên văn + mẫu `{0}`): khung, đăng nhập, tài khoản, mọi trang học viên, menu, nhãn trạng thái, thông báo lỗi của luồng học viên. Chưa dịch: trang quản trị (menu có, nội dung chưa), email, PDF/Excel, thông báo trong chuông, chuỗi trong JS, nội dung khoá học (dữ liệu người dùng) |
+| Đa ngôn ngữ giao diện (EN) | 🟡 | Nút VI/EN (cookie), từ điển resx ~1.370 mục, dịch HTML lúc xuất (khớp nguyên văn + mẫu `{0}`/`{s0}`, gộp khoảng trắng): mọi trang học viên, quản lý và quản trị (đã quét 190 trang ở chế độ EN, phần còn lại là dữ liệu người dùng). Chưa dịch: email, PDF/Excel, nội dung thông báo trong chuông (lưu sẵn bằng tiếng Việt lúc tạo), chuỗi trong JS (thanh soạn thảo, xác nhận xoá), nội dung khoá học (dữ liệu người dùng). Email/PDF cần lưu ngôn ngữ ưa thích của từng người dùng |
 
 ## Kỹ thuật
 | Việc | Ưu tiên |

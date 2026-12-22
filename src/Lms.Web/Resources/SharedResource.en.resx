@@ -778,4 +778,601 @@
   <data name="Tỷ lệ còn hiệu lực %" xml:space="preserve"><value>Valid rate %</value></data>
   <data name="Số khoản chi" xml:space="preserve"><value>Expenses</value></data>
   <data name="Tổng chi phí" xml:space="preserve"><value>Total cost</value></data>
+  <data name="% đạt = (thực tế − ban đầu) ÷ (mục tiêu − ban đầu); dùng được cho chỉ số cần giảm (VD sự cố: 10 → 2)." xml:space="preserve"><value>% achieved = (actual − baseline) ÷ (target − baseline); also works for metrics that should go down (e.g. incidents: 10 → 2).</value></data>
+  <data name="(Chưa chọn)" xml:space="preserve"><value>(Not selected)</value></data>
+  <data name="(Chưa có phòng ban)" xml:space="preserve"><value>(No department)</value></data>
+  <data name="(Chọn gói)" xml:space="preserve"><value>(Choose a package)</value></data>
+  <data name="(Chọn khoá học đã xuất bản)" xml:space="preserve"><value>(Choose a published course)</value></data>
+  <data name="(Chọn lớp)" xml:space="preserve"><value>(Choose a class)</value></data>
+  <data name="(Chọn ngân hàng để thêm câu)" xml:space="preserve"><value>(Choose a bank to add questions)</value></data>
+  <data name="(Chọn đề thi)" xml:space="preserve"><value>(Choose an exam)</value></data>
+  <data name="(Chọn)" xml:space="preserve"><value>(Choose)</value></data>
+  <data name="(Cấp cao nhất)" xml:space="preserve"><value>(Top level)</value></data>
+  <data name="(Không có)" xml:space="preserve"><value>(None)</value></data>
+  <data name="(Không gửi)" xml:space="preserve"><value>(Do not send)</value></data>
+  <data name="(Không)" xml:space="preserve"><value>(No)</value></data>
+  <data name="(chuông + email, tối đa 3 giờ một lần) khi có sự kiện hết lượt chạy lại, sự kiện kẹt quá 1 giờ, webhook tự tắt, gửi email lỗi hoặc job nền lỗi." xml:space="preserve"><value>(bell + email, at most once every 3 hours) when an event has used up its retries, an event has been stuck for over 1 hour, a webhook switched itself off, an email failed to send or a background job failed.</value></data>
+  <data name="(khoá chưa có học viên)." xml:space="preserve"><value>(the course has no learners yet).</value></data>
+  <data name="(mặc định) {{NoiDung}}" xml:space="preserve"><value>(default) {{NoiDung}}</value></data>
+  <data name="(mặc định) {{TieuDe}}" xml:space="preserve"><value>(default) {{TieuDe}}</value></data>
+  <data name="). Vị trí quan trọng cao cần ít nhất 2 ứng viên, trong đó có 1 người sẵn sàng ngay." xml:space="preserve"><value>). High-criticality positions need at least 2 candidates, including 1 who is ready now.</value></data>
+  <data name="1 người" xml:space="preserve"><value>1 person</value></data>
+  <data name="Ai thêm/sửa/xoá dữ liệu gì, lúc nào (200 dòng gần nhất theo bộ lọc)" xml:space="preserve"><value>Who added/changed/deleted what, and when (latest 200 rows matching the filter)</value></data>
+  <data name="Ban đầu" xml:space="preserve"><value>Baseline</value></data>
+  <data name="Bearer token (Secret Token) · hỗ trợ Users: tạo, sửa, PATCH, ngưng hoạt động, lọc theo userName/email · chưa hỗ trợ Groups (tắt &quot;Provision groups&quot;)" xml:space="preserve"><value>Bearer token (Secret Token) · supports Users: create, update, PATCH, deactivate, filter by userName/email · Groups not supported yet (turn off &quot;Provision groups&quot;)</value></data>
+  <data name="Biến riêng:" xml:space="preserve"><value>Specific variables:</value></data>
+  <data name="Biểu tượng" xml:space="preserve"><value>Icon</value></data>
+  <data name="Buổi" xml:space="preserve"><value>Session</value></data>
+  <data name="Bài" xml:space="preserve"><value>Lesson</value></data>
+  <data name="Bài hoàn thành khi học viên thi đạt." xml:space="preserve"><value>The lesson is completed when the learner passes the exam.</value></data>
+  <data name="Bài hoàn thành khi học viên được điểm danh." xml:space="preserve"><value>The lesson is completed when the learner's attendance is recorded.</value></data>
+  <data name="Bài kiểm tra đầu vào (so sánh cấp 2)" xml:space="preserve"><value>Pre-test (level 2 comparison)</value></data>
+  <data name="Bài thi tự luận đã chấm" xml:space="preserve"><value>Essay exam graded</value></data>
+  <data name="Báo quản lý trực tiếp khi nhân viên quá hạn" xml:space="preserve"><value>Notify the line manager when an employee is overdue</value></data>
+  <data name="Báo quản lý: chứng chỉ của nhân viên sắp hết hạn" xml:space="preserve"><value>Manager notice: employee certificate expiring</value></data>
+  <data name="Báo quản lý: nhân viên quá hạn" xml:space="preserve"><value>Manager notice: employee overdue</value></data>
+  <data name="Bên ngoài / đối tác" xml:space="preserve"><value>External / partner</value></data>
+  <data name="Bước xử lý tự động sau một sự kiện (cộng điểm, gửi thông báo, giao đào tạo...) bị lỗi sẽ nằm ở đây. Hệ thống tự chạy lại tối đa 6 lần; hết số lần thì cần chạy lại bằng tay. Chạy lại có thể lặp một phần tác dụng nếu lần trước đã làm dở." xml:space="preserve"><value>Automatic steps after an event (awarding points, sending notifications, assigning training...) that failed are listed here. The system retries up to 6 times; after that they must be re-run manually. Re-running may repeat part of the effect if the previous run was half done.</value></data>
+  <data name="Bảng điều khiển đào tạo" xml:space="preserve"><value>Training dashboard</value></data>
+  <data name="Bảo vệ tài khoản bằng mã 6 số trên điện thoại, ngoài mật khẩu" xml:space="preserve"><value>Protect accounts with a 6-digit code on the phone in addition to the password</value></data>
+  <data name="Bật và tạo token" xml:space="preserve"><value>Enable and create token</value></data>
+  <data name="Bật điểm thưởng &amp; huy hiệu" xml:space="preserve"><value>Enable points &amp; badges</value></data>
+  <data name="Bắt buộc (tính vào báo cáo tuân thủ)" xml:space="preserve"><value>Mandatory (counts in compliance reports)</value></data>
+  <data name="Bắt buộc học tuần tự" xml:space="preserve"><value>Sequential order required</value></data>
+  <data name="Bắt buộc toàn màn hình (thoát ra tính là vi phạm)" xml:space="preserve"><value>Require full screen (leaving counts as a violation)</value></data>
+  <data name="Bắt buộc với mọi người dùng" xml:space="preserve"><value>Required for all users</value></data>
+  <data name="Bắt buộc xác thực 2 lớp (2FA)" xml:space="preserve"><value>Require two-factor authentication (2FA)</value></data>
+  <data name="Bố cục chung (mọi email)" xml:space="preserve"><value>Common layout (all emails)</value></data>
+  <data name="Chi phí dự kiến" xml:space="preserve"><value>Estimated cost</value></data>
+  <data name="Chi tiết gần nhất" xml:space="preserve"><value>Latest details</value></data>
+  <data name="Cho Microsoft Entra ID, Okta hoặc hệ thống HRM tự tạo, cập nhật và ngưng hoạt động nhân viên. Ngưng hoạt động không xoá dữ liệu lịch sử đào tạo." xml:space="preserve"><value>Lets Microsoft Entra ID, Okta or an HRM system create, update and deactivate employees automatically. Deactivation does not delete training history.</value></data>
+  <data name="Cho học viên tự đăng ký (hiện ở &quot;Lớp mở đăng ký&quot;; hết chỗ thì vào danh sách chờ)" xml:space="preserve"><value>Allow learners to self-register (shown under &quot;Open classes&quot;; when full they join the waiting list)</value></data>
+  <data name="Cho phép tự đăng ký" xml:space="preserve"><value>Allow self-registration</value></data>
+  <data name="Cho phép đăng nhập bằng mật khẩu" xml:space="preserve"><value>Allow password sign-in</value></data>
+  <data name="Cho xem thử" xml:space="preserve"><value>Allow preview</value></data>
+  <data name="Cho xem đáp án đúng sau khi thi" xml:space="preserve"><value>Show correct answers after the exam</value></data>
+  <data name="Cho điểm từng phần câu nhiều đáp án" xml:space="preserve"><value>Partial credit for multiple-answer questions</value></data>
+  <data name="Chuyên môn" xml:space="preserve"><value>Specialty</value></data>
+  <data name="Chuyển về nháp" xml:space="preserve"><value>Back to draft</value></data>
+  <data name="Chuẩn" xml:space="preserve"><value>Standard</value></data>
+  <data name="Chào {{HoTen}}," xml:space="preserve"><value>Dear {{HoTen}},</value></data>
+  <data name="Chân thư (chữ ký, đầu mối liên hệ)" xml:space="preserve"><value>Footer (signature, contact person)</value></data>
+  <data name="Chưa có giảng viên." xml:space="preserve"><value>No instructors yet.</value></data>
+  <data name="Chưa có gói nào." xml:space="preserve"><value>No packages yet.</value></data>
+  <data name="Chưa có khoá mẫu nào." xml:space="preserve"><value>No template courses yet.</value></data>
+  <data name="Chưa có khảo sát." xml:space="preserve"><value>No surveys yet.</value></data>
+  <data name="Chưa có kế hoạch đào tạo nào." xml:space="preserve"><value>No training plans yet.</value></data>
+  <data name="Chưa có logo — đang dùng biểu tượng mặc định." xml:space="preserve"><value>No logo yet — using the default icon.</value></data>
+  <data name="Chưa có lượt thi." xml:space="preserve"><value>No attempts yet.</value></data>
+  <data name="Chưa có mẫu phiếu." xml:space="preserve"><value>No form templates yet.</value></data>
+  <data name="Chưa có người được giao. Bấm &quot;Đồng bộ đối tượng&quot;." xml:space="preserve"><value>No one assigned yet. Click &quot;Sync audience&quot;.</value></data>
+  <data name="Chưa có nhân viên cấp dưới nào được giao đào tạo. Quản lý trực tiếp được khai báo ở hồ sơ người dùng." xml:space="preserve"><value>None of your reports has been assigned training. Line managers are set in the user profile.</value></data>
+  <data name="Chưa có năng lực." xml:space="preserve"><value>No competencies yet.</value></data>
+  <data name="Chưa có phiếu nào đến hạn." xml:space="preserve"><value>No forms due yet.</value></data>
+  <data name="Chưa có phiếu nào." xml:space="preserve"><value>No forms yet.</value></data>
+  <data name="Chưa có vị trí nào." xml:space="preserve"><value>No positions yet.</value></data>
+  <data name="Chưa có đánh giá." xml:space="preserve"><value>No reviews yet.</value></data>
+  <data name="Chưa có địa chỉ nhận nào." xml:space="preserve"><value>No endpoints yet.</value></data>
+  <data name="Chưa có đợt nào — khoá học đang cho đăng ký tự do." xml:space="preserve"><value>No intakes yet — the course is open for free enrollment.</value></data>
+  <data name="Chưa xong, còn hạn" xml:space="preserve"><value>Not done, still within the deadline</value></data>
+  <data name="Chương" xml:space="preserve"><value>Chapter</value></data>
+  <data name="Chỉ một đáp án đúng." xml:space="preserve"><value>Only one correct answer.</value></data>
+  <data name="Chỉ số" xml:space="preserve"><value>Metric</value></data>
+  <data name="Chỉ số cấp 4" xml:space="preserve"><value>Level 4 metrics</value></data>
+  <data name="Chỉ với các vai trò được chọn" xml:space="preserve"><value>Only for the selected roles</value></data>
+  <data name="Chọn bài kiểm tra đầu vào ở phần thiết lập để đo mức tiến bộ." xml:space="preserve"><value>Choose a pre-test in the settings to measure progress.</value></data>
+  <data name="Chọn hoặc tạo một khảo sát." xml:space="preserve"><value>Choose or create a survey.</value></data>
+  <data name="Chọn loại thông báo muốn nhận qua push. Chuông và email trong hệ thống không bị ảnh hưởng." xml:space="preserve"><value>Choose which notifications to receive by push. In-app bell and email are not affected.</value></data>
+  <data name="Chọn một giảng viên để xem lịch bận, giờ dạy và chi phí." xml:space="preserve"><value>Choose an instructor to see their schedule, teaching hours and costs.</value></data>
+  <data name="Chọn một năng lực để gắn khoá học." xml:space="preserve"><value>Choose a competency to link courses.</value></data>
+  <data name="Chọn một vị trí để xem ứng viên kế nhiệm." xml:space="preserve"><value>Choose a position to see its successors.</value></data>
+  <data name="Chụp ảnh camera mỗi 60 giây (học viên phải cấp quyền camera; ảnh tự xoá sau 90 ngày, chỉ giám khảo xem)" xml:space="preserve"><value>Take a camera snapshot every 60 seconds (learners must allow camera access; snapshots are deleted after 90 days and only examiners can see them)</value></data>
+  <data name="Chức danh của vị trí" xml:space="preserve"><value>Position job title</value></data>
+  <data name="Chức vụ người ký" xml:space="preserve"><value>Signer's title</value></data>
+  <data name="Chứng chỉ &amp; thi" xml:space="preserve"><value>Certificates &amp; exams</value></data>
+  <data name="Chứng chỉ bị thu hồi" xml:space="preserve"><value>Certificate revoked</value></data>
+  <data name="Chứng chỉ hết hạn sau (tháng)" xml:space="preserve"><value>Certificate expires after (months)</value></data>
+  <data name="Chứng chỉ ký công khai của IdP (X.509, PEM hoặc Base64)" xml:space="preserve"><value>IdP public signing certificate (X.509, PEM or Base64)</value></data>
+  <data name="Chứng chỉ sắp hết hạn / đã hết hạn" xml:space="preserve"><value>Certificate expiring / expired</value></data>
+  <data name="Cách dùng biến:" xml:space="preserve"><value>Using variables:</value></data>
+  <data name="Câu cố định" xml:space="preserve"><value>Fixed questions</value></data>
+  <data name="Câu ngẫu nhiên" xml:space="preserve"><value>Random questions</value></data>
+  <data name="Có" xml:space="preserve"><value>Yes</value></data>
+  <data name="Có mặt" xml:space="preserve"><value>Present</value></data>
+  <data name="Có thể nhiều đáp án đúng." xml:space="preserve"><value>More than one answer may be correct.</value></data>
+  <data name="Có đề xuất đào tạo chờ duyệt" xml:space="preserve"><value>Training request awaiting approval</value></data>
+  <data name="Cảnh báo hệ thống" xml:space="preserve"><value>System alert</value></data>
+  <data name="Cấp 1" xml:space="preserve"><value>Level 1</value></data>
+  <data name="Cấp 2" xml:space="preserve"><value>Level 2</value></data>
+  <data name="Cấp 3" xml:space="preserve"><value>Level 3</value></data>
+  <data name="Cấp 4" xml:space="preserve"><value>Level 4</value></data>
+  <data name="Cấp chứng chỉ" xml:space="preserve"><value>Issue certificate</value></data>
+  <data name="Cấp chứng chỉ khi hoàn thành" xml:space="preserve"><value>Issue a certificate on completion</value></data>
+  <data name="Cấp chứng chỉ khi hoàn thành lộ trình" xml:space="preserve"><value>Issue a certificate when the path is completed</value></data>
+  <data name="Cấp độ tối thiểu (1–5) mà mỗi chức danh phải đạt; để trống/0 nếu không yêu cầu." xml:space="preserve"><value>Minimum level (1–5) each job title must reach; leave empty/0 if not required.</value></data>
+  <data name="Cấu hình Zoom/Teams trong biến môi trường để tạo phòng tự động." xml:space="preserve"><value>Configure Zoom/Teams in environment variables to create meetings automatically.</value></data>
+  <data name="Cấu hình chung" xml:space="preserve"><value>General settings</value></data>
+  <data name="Cấu hình doanh nghiệp" xml:space="preserve"><value>Organization settings</value></data>
+  <data name="Cấu hình doanh nghiệp, SSO, thương hiệu" xml:space="preserve"><value>Organization settings, SSO, branding</value></data>
+  <data name="Cấu hình điểm thưởng, huy hiệu" xml:space="preserve"><value>Configure points and badges</value></data>
+  <data name="Cần có ít nhất một chức danh và một năng lực đang dùng." xml:space="preserve"><value>At least one job title and one active competency are required.</value></data>
+  <data name="Cập nhật" xml:space="preserve"><value>Update</value></data>
+  <data name="Cột trong file" xml:space="preserve"><value>File columns</value></data>
+  <data name="Cột: Loai (mot/nhieu/dungsai/dien/tuluan), CauHoi, DapAn (phân cách bằng |, đáp án đúng có * ở đầu), Diem, DoKho (de/tb/kho), GiaiThich. Lưu file UTF-8." xml:space="preserve"><value>Columns: Loai (mot/nhieu/dungsai/dien/tuluan), CauHoi, DapAn (separated by |, correct answers start with *), Diem, DoKho (de/tb/kho), GiaiThich. Save the file as UTF-8.</value></data>
+  <data name="Danh mục cha" xml:space="preserve"><value>Parent category</value></data>
+  <data name="Danh mục khoá học" xml:space="preserve"><value>Course categories</value></data>
+  <data name="Danh mục năng lực (cấp 1–5) và khoá học giúp đạt từng cấp. Yêu cầu theo chức danh đặt ở" xml:space="preserve"><value>Competency catalogue (levels 1–5) and the courses that help reach each level. Requirements per job title are set in the</value></data>
+  <data name="Danh sách khoá học" xml:space="preserve"><value>Course list</value></data>
+  <data name="Dung lượng" xml:space="preserve"><value>Size</value></data>
+  <data name="Duyệt / từ chối / mở lại kế hoạch và ngân sách đào tạo" xml:space="preserve"><value>Approve / reject / reopen training plans and budgets</value></data>
+  <data name="Dữ liệu" xml:space="preserve"><value>Data</value></data>
+  <data name="Dự toán" xml:space="preserve"><value>Estimate</value></data>
+  <data name="Email đăng nhập" xml:space="preserve"><value>Sign-in email</value></data>
+  <data name="Entity ID của IdP" xml:space="preserve"><value>IdP Entity ID</value></data>
+  <data name="File khởi chạy" xml:space="preserve"><value>Launch file</value></data>
+  <data name="File đính kèm" xml:space="preserve"><value>Attachment</value></data>
+  <data name="Ghi chú (rủi ro, thời điểm dự kiến nghỉ...)" xml:space="preserve"><value>Notes (risks, expected leaving date...)</value></data>
+  <data name="Ghi chú / mục tiêu" xml:space="preserve"><value>Notes / goals</value></data>
+  <data name="Ghi chú / nguồn số liệu" xml:space="preserve"><value>Notes / data source</value></data>
+  <data name="Ghi chú của người duyệt" xml:space="preserve"><value>Approver's note</value></data>
+  <data name="Ghi danh học viên vào khoá học" xml:space="preserve"><value>Enroll learners in courses</value></data>
+  <data name="Ghi danh người dùng (giữ Ctrl để chọn nhiều)" xml:space="preserve"><value>Enroll users (hold Ctrl to select several)</value></data>
+  <data name="Ghi nhận: chuyển tab/rời cửa sổ, thoát toàn màn hình, sao chép/dán, chuột phải; chặn sao chép/dán/chuột phải trong bài. Học viên phải đồng ý điều khoản trước khi thi và chỉ làm được trên trình duyệt web (không làm qua app mobile). Đây là biện pháp răn đe và làm bằng chứng, không ngăn tuyệt đối được gian lận." xml:space="preserve"><value>Records: switching tabs/leaving the window, leaving full screen, copy/paste, right-click; blocks copy/paste/right-click in the exam. Learners must accept the terms before starting and can only take the exam in a web browser (not in the mobile app). This deters cheating and provides evidence; it cannot fully prevent it.</value></data>
+  <data name="Ghép nhiều khoá học thành chương trình (hội nhập, phát triển quản lý...)" xml:space="preserve"><value>Combine several courses into a programme (onboarding, management development...)</value></data>
+  <data name="Gia hạn" xml:space="preserve"><value>Extend</value></data>
+  <data name="Giao khoá học bắt buộc, hạn hoàn thành, nhắc nhở" xml:space="preserve"><value>Assign mandatory courses, deadlines, reminders</value></data>
+  <data name="Giao khoá học/lộ trình bắt buộc theo phòng ban, chức danh; nhắc hạn tự động; đào tạo lại định kỳ" xml:space="preserve"><value>Assign mandatory courses/paths by department or job title; automatic reminders; periodic retraining</value></data>
+  <data name="Giá trị quy đổi (đ) mỗi đơn vị cải thiện — để tính ROI" xml:space="preserve"><value>Value (VND) per unit of improvement — used for ROI</value></data>
+  <data name="Giám sát khi thi (chống gian lận)" xml:space="preserve"><value>Exam proctoring (anti-cheating)</value></data>
+  <data name="Giải thích (hiện sau khi thi)" xml:space="preserve"><value>Explanation (shown after the exam)</value></data>
+  <data name="Giảng viên &amp; đối tác đào tạo" xml:space="preserve"><value>Instructors &amp; training partners</value></data>
+  <data name="Giới thiệu" xml:space="preserve"><value>About</value></data>
+  <data name="Giờ" xml:space="preserve"><value>Hours</value></data>
+  <data name="Giờ bắt đầu (HH:mm dd/MM/yyyy)" xml:space="preserve"><value>Start time (HH:mm dd/MM/yyyy)</value></data>
+  <data name="Giữ Ctrl để chọn nhiều. Người thuộc bất kỳ điều kiện nào đều được giao." xml:space="preserve"><value>Hold Ctrl to select several. Anyone matching any condition is assigned.</value></data>
+  <data name="Gói SCORM / xAPI" xml:space="preserve"><value>SCORM / xAPI packages</value></data>
+  <data name="Gắn vào bài giảng loại &quot;Bài thi&quot; để tính hoàn thành khoá học" xml:space="preserve"><value>Attach to an &quot;Exam&quot; lesson so it counts towards course completion</value></data>
+  <data name="Gửi sau (ngày)" xml:space="preserve"><value>Send after (days)</value></data>
+  <data name="Gửi thông báo khi giao" xml:space="preserve"><value>Notify on assignment</value></data>
+  <data name="Gửi thử tới email của tôi" xml:space="preserve"><value>Send a test to my email</value></data>
+  <data name="Hiển thị" xml:space="preserve"><value>Visibility</value></data>
+  <data name="Hiện kết quả" xml:space="preserve"><value>Show results</value></data>
+  <data name="Hiệu lực" xml:space="preserve"><value>Validity</value></data>
+  <data name="Hoàn thành khoá học" xml:space="preserve"><value>Course completed</value></data>
+  <data name="Hoàn thành trong kỳ" xml:space="preserve"><value>Completed in period</value></data>
+  <data name="Hoàn thành trễ" xml:space="preserve"><value>Completed late</value></data>
+  <data name="Hoặc tải file video ở khung bên phải. YouTube/Vimeo không đo được % xem — đặt &quot;Xem tối thiểu&quot; = 0 để học viên tự đánh dấu hoàn thành." xml:space="preserve"><value>Or upload a video file in the panel on the right. YouTube/Vimeo cannot measure % watched — set &quot;Minimum watched&quot; = 0 so learners mark it complete themselves.</value></data>
+  <data name="Huỷ lớp" xml:space="preserve"><value>Cancel class</value></data>
+  <data name="Hành vi — quản lý đánh giá áp dụng" xml:space="preserve"><value>Behaviour — manager rates on-the-job application</value></data>
+  <data name="Hướng dẫn" xml:space="preserve"><value>Instructions</value></data>
+  <data name="Hạn của chu kỳ mới" xml:space="preserve"><value>Deadline of the new cycle</value></data>
+  <data name="Hạn hoàn thành" xml:space="preserve"><value>Deadline</value></data>
+  <data name="Hạn hoàn thành (dd/MM/yyyy, trống nếu không có)" xml:space="preserve"><value>Deadline (dd/MM/yyyy, empty if none)</value></data>
+  <data name="Hết hạn hoặc sắp hết hạn (60 ngày)" xml:space="preserve"><value>Expired or expiring (60 days)</value></data>
+  <data name="Họ tên *" xml:space="preserve"><value>Full name *</value></data>
+  <data name="Họ tên người nhận" xml:space="preserve"><value>Recipient's full name</value></data>
+  <data name="Họ tên người đề xuất" xml:space="preserve"><value>Requester's full name</value></data>
+  <data name="Họ tên nhân viên" xml:space="preserve"><value>Employee's full name</value></data>
+  <data name="Họ tên nhân viên quá hạn" xml:space="preserve"><value>Name of the overdue employee</value></data>
+  <data name="Học tuần tự (khoá cứng): phải hoàn thành khoá bắt buộc phía trước mới mở khoá sau" xml:space="preserve"><value>Sequential (strict): the previous required course must be completed before the next one unlocks</value></data>
+  <data name="Học viên khoá học" xml:space="preserve"><value>Course learners</value></data>
+  <data name="Học và thi" xml:space="preserve"><value>Learn and take exams</value></data>
+  <data name="Hồ sơ giảng viên" xml:space="preserve"><value>Instructor profile</value></data>
+  <data name="Hồ sơ, đơn giá giờ giảng, giờ dạy, đánh giá; chi phí giảng ghi thẳng vào kế hoạch ngân sách" xml:space="preserve"><value>Profiles, hourly rates, teaching hours, reviews; teaching costs go straight into the budget plan</value></data>
+  <data name="Hỗ trợ SCORM 1.2, SCORM 2004 (imsmanifest.xml) và xAPI/Tin Can (tincan.xml). Sau khi tải lên, tạo bài giảng loại &quot;SCORM / xAPI&quot; và chọn gói." xml:space="preserve"><value>Supports SCORM 1.2, SCORM 2004 (imsmanifest.xml) and xAPI/Tin Can (tincan.xml). After uploading, create a &quot;SCORM / xAPI&quot; lesson and choose the package.</value></data>
+  <data name="Khai báo các thông tin dưới đây vào IdP (ứng dụng SAML), rồi dán thông tin của IdP vào form bên dưới. Email của người dùng phải thuộc tên miền SSO đã khai ở phần cấu hình trên." xml:space="preserve"><value>Enter the details below in the IdP (SAML application), then paste the IdP details into the form below. Users' emails must belong to the SSO domain set in the settings above.</value></data>
+  <data name="Khi khoá học có ít nhất một đợt, học viên chỉ tự đăng ký được vào đợt đang mở. Hạn hoàn thành của đợt trở thành hạn học của học viên. Giao bắt buộc và ghi danh bởi quản trị không bị ảnh hưởng." xml:space="preserve"><value>When a course has at least one intake, learners can only self-enroll in an open intake. The intake's deadline becomes the learner's deadline. Mandatory assignments and admin enrollments are not affected.</value></data>
+  <data name="Khoá" xml:space="preserve"><value>Courses</value></data>
+  <data name="Khoá học (đã xuất bản)" xml:space="preserve"><value>Course (published)</value></data>
+  <data name="Khoá học liên quan" xml:space="preserve"><value>Related courses</value></data>
+  <data name="Khoá học trong lộ trình" xml:space="preserve"><value>Courses in the path</value></data>
+  <data name="Khoá mẫu" xml:space="preserve"><value>Template courses</value></data>
+  <data name="Khoá mẫu không hiện trong danh mục của học viên. Để đặt một khoá làm mẫu: mở khoá học → menu" xml:space="preserve"><value>Template courses are hidden from the learner catalogue. To make a course a template: open the course → menu</value></data>
+  <data name="Khung năng lực" xml:space="preserve"><value>Competency framework</value></data>
+  <data name="Không chọn = nhận tất cả." xml:space="preserve"><value>None selected = receive all.</value></data>
+  <data name="Không có bài nào chờ chấm." xml:space="preserve"><value>Nothing awaiting grading.</value></data>
+  <data name="Không có lớp." xml:space="preserve"><value>No classes.</value></data>
+  <data name="Không có rủi ro." xml:space="preserve"><value>No risks.</value></data>
+  <data name="Không có sự cố." xml:space="preserve"><value>No incidents.</value></data>
+  <data name="Không có sự kiện lỗi." xml:space="preserve"><value>No failed events.</value></data>
+  <data name="Không có." xml:space="preserve"><value>None.</value></data>
+  <data name="Không giới hạn" xml:space="preserve"><value>Unlimited</value></data>
+  <data name="Không thời hạn" xml:space="preserve"><value>No expiry</value></data>
+  <data name="Khảo sát &amp; gắn kết" xml:space="preserve"><value>Surveys &amp; engagement</value></data>
+  <data name="Khảo sát &amp; mức độ gắn kết" xml:space="preserve"><value>Surveys &amp; engagement level</value></data>
+  <data name="Khảo sát gắn kết (tính chỉ số gắn kết từ các câu chấm điểm)" xml:space="preserve"><value>Engagement survey (engagement score from the rating questions)</value></data>
+  <data name="Khảo sát độc lập gửi toàn công ty hoặc theo phòng ban; ẩn danh hoặc nêu tên" xml:space="preserve"><value>Stand-alone surveys for the whole company or by department; anonymous or named</value></data>
+  <data name="Kiến thức — điểm thi" xml:space="preserve"><value>Knowledge — exam scores</value></data>
+  <data name="Kế hoạch &amp; ngân sách đào tạo" xml:space="preserve"><value>Training plans &amp; budgets</value></data>
+  <data name="Kế hoạch kế nhiệm" xml:space="preserve"><value>Succession plan</value></data>
+  <data name="Kế hoạch năm theo doanh nghiệp/phòng ban: dự toán, duyệt, theo dõi chi phí thực tế" xml:space="preserve"><value>Annual plans by organization/department: estimates, approval, tracking actual costs</value></data>
+  <data name="Kế nhiệm" xml:space="preserve"><value>Succession</value></data>
+  <data name="Kết quả học hết hiệu lực trong 30 ngày" xml:space="preserve"><value>Learning results expiring within 30 days</value></data>
+  <data name="Kết quả thi" xml:space="preserve"><value>Exam results</value></data>
+  <data name="Kết quả — chỉ số kinh doanh" xml:space="preserve"><value>Results — business metrics</value></data>
+  <data name="Kỳ" xml:space="preserve"><value>Period</value></data>
+  <data name="Loại" xml:space="preserve"><value>Type</value></data>
+  <data name="Loại bài" xml:space="preserve"><value>Lesson type</value></data>
+  <data name="Loại câu hỏi" xml:space="preserve"><value>Question type</value></data>
+  <data name="Lên" xml:space="preserve"><value>Up</value></data>
+  <data name="Lý do miễn" xml:space="preserve"><value>Exemption reason</value></data>
+  <data name="Lý do thu hồi" xml:space="preserve"><value>Revocation reason</value></data>
+  <data name="Lý do thu hồi (người nhận sẽ thấy lý do này)" xml:space="preserve"><value>Revocation reason (the recipient will see this)</value></data>
+  <data name="Lưu &amp; giao ngay" xml:space="preserve"><value>Save &amp; assign now</value></data>
+  <data name="Lưu &amp; thêm câu khác" xml:space="preserve"><value>Save &amp; add another</value></data>
+  <data name="Lưu bài giảng" xml:space="preserve"><value>Save lesson</value></data>
+  <data name="Lưu chính sách" xml:space="preserve"><value>Save policy</value></data>
+  <data name="Lưu câu hỏi" xml:space="preserve"><value>Save question</value></data>
+  <data name="Lưu cấu hình" xml:space="preserve"><value>Save settings</value></data>
+  <data name="Lưu lớp học" xml:space="preserve"><value>Save class</value></data>
+  <data name="Lưu mẫu rồi gửi thử" xml:space="preserve"><value>Save the template, then send a test</value></data>
+  <data name="Lưu thiết lập" xml:space="preserve"><value>Save settings</value></data>
+  <data name="Lưu thông tin" xml:space="preserve"><value>Save details</value></data>
+  <data name="Lưu tên chương" xml:space="preserve"><value>Save chapter name</value></data>
+  <data name="Lưu tất cả" xml:space="preserve"><value>Save all</value></data>
+  <data name="Lưu vai trò" xml:space="preserve"><value>Save role</value></data>
+  <data name="Lưu đợt" xml:space="preserve"><value>Save intake</value></data>
+  <data name="Lượt hoàn thành khoá 30 ngày (so với 30 ngày trước)" xml:space="preserve"><value>Course completions in 30 days (vs. previous 30 days)</value></data>
+  <data name="Lượt hoàn thành khoá học theo tháng" xml:space="preserve"><value>Course completions per month</value></data>
+  <data name="Lượt thi" xml:space="preserve"><value>Attempts</value></data>
+  <data name="Lấy câu ngẫu nhiên mỗi lượt thi" xml:space="preserve"><value>Random questions per attempt</value></data>
+  <data name="Lần cuối" xml:space="preserve"><value>Last seen</value></data>
+  <data name="Lập kế hoạch" xml:space="preserve"><value>Planning</value></data>
+  <data name="Lập kế hoạch đào tạo năm, dự toán và ghi nhận chi phí" xml:space="preserve"><value>Prepare annual training plans, estimates and record costs</value></data>
+  <data name="Lọc" xml:space="preserve"><value>Filter</value></data>
+  <data name="Lọc theo năm" xml:space="preserve"><value>Filter by year</value></data>
+  <data name="Lộ trình (đã xuất bản)" xml:space="preserve"><value>Path (published)</value></data>
+  <data name="Lớp trực tuyến sắp diễn ra" xml:space="preserve"><value>Upcoming online class</value></data>
+  <data name="Lời chào" xml:space="preserve"><value>Greeting</value></data>
+  <data name="Lợi ích quy đổi" xml:space="preserve"><value>Monetized benefit</value></data>
+  <data name="Ma trận năng lực" xml:space="preserve"><value>Competency matrix</value></data>
+  <data name="Màn hình điểm danh QR" xml:space="preserve"><value>QR check-in screen</value></data>
+  <data name="Màu" xml:space="preserve"><value>Colour</value></data>
+  <data name="Màu chủ đạo" xml:space="preserve"><value>Primary colour</value></data>
+  <data name="Mã" xml:space="preserve"><value>Code</value></data>
+  <data name="Mã *" xml:space="preserve"><value>Code *</value></data>
+  <data name="Mã NV" xml:space="preserve"><value>Emp. code</value></data>
+  <data name="Mã QR" xml:space="preserve"><value>QR code</value></data>
+  <data name="Mã chứng chỉ, tên người nhận, tên khoá học/lộ trình" xml:space="preserve"><value>Certificate code, recipient name, course/path name</value></data>
+  <data name="Mã doanh nghiệp:" xml:space="preserve"><value>Organization code:</value></data>
+  <data name="Mô hình Kirkpatrick: (1) Phản ứng của học viên · (2) Kiến thức qua điểm thi · (3) Hành vi do quản lý đánh giá · (4) Kết quả kinh doanh" xml:space="preserve"><value>Kirkpatrick model: (1) Learner reaction · (2) Knowledge via exam scores · (3) Behaviour rated by managers · (4) Business results</value></data>
+  <data name="Mô tả" xml:space="preserve"><value>Description</value></data>
+  <data name="Mô tả, lời mời" xml:space="preserve"><value>Description, invitation</value></data>
+  <data name="Múi giờ" xml:space="preserve"><value>Time zone</value></data>
+  <data name="Mẫu phiếu đánh giá" xml:space="preserve"><value>Evaluation form templates</value></data>
+  <data name="Mật khẩu ban đầu" xml:space="preserve"><value>Initial password</value></data>
+  <data name="Mọi danh mục" xml:space="preserve"><value>All categories</value></data>
+  <data name="Mọi loại dữ liệu" xml:space="preserve"><value>All data types</value></data>
+  <data name="Mọi trạng thái" xml:space="preserve"><value>All statuses</value></data>
+  <data name="Mọi độ khó" xml:space="preserve"><value>All difficulties</value></data>
+  <data name="Mọi đợt giao bắt buộc" xml:space="preserve"><value>All mandatory assignments</value></data>
+  <data name="Mời học viên của khoá" xml:space="preserve"><value>Invite the course's learners</value></data>
+  <data name="Mở chu kỳ mới trước hạn 30 ngày. Lộ trình: học lại mọi khoá trong lộ trình, nhận chứng chỉ lộ trình mới." xml:space="preserve"><value>A new cycle opens 30 days before the deadline. Paths: all courses in the path are retaken and a new path certificate is issued.</value></data>
+  <data name="Mở đăng ký" xml:space="preserve"><value>Registration opens</value></data>
+  <data name="Mở đề từ" xml:space="preserve"><value>Opens from</value></data>
+  <data name="Mở ứng dụng LMS trên điện thoại, quét mã này để điểm danh. Mã tự đổi mỗi phút." xml:space="preserve"><value>Open the LMS app on your phone and scan this code to check in. The code changes every minute.</value></data>
+  <data name="Mục tiêu" xml:space="preserve"><value>Target</value></data>
+  <data name="Mức quan trọng" xml:space="preserve"><value>Criticality</value></data>
+  <data name="Nguy cơ" xml:space="preserve"><value>At risk</value></data>
+  <data name="Nguy cơ quá hạn (14 ngày tới)" xml:space="preserve"><value>Risk of being overdue (next 14 days)</value></data>
+  <data name="Ngày hạn" xml:space="preserve"><value>Due date</value></data>
+  <data name="Ngày hết hạn (dd/MM/yyyy)" xml:space="preserve"><value>Expiry date (dd/MM/yyyy)</value></data>
+  <data name="Ngày vào làm" xml:space="preserve"><value>Hire date</value></data>
+  <data name="Ngày đo" xml:space="preserve"><value>Measured on</value></data>
+  <data name="Ngân sách" xml:space="preserve"><value>Budget</value></data>
+  <data name="Ngân sách (đ)" xml:space="preserve"><value>Budget (VND)</value></data>
+  <data name="Người có quyền cấu hình hệ thống nhận" xml:space="preserve"><value>Users with the system settings permission receive a</value></data>
+  <data name="Người dùng mới nhận mật khẩu tạm ngẫu nhiên (dùng &quot;Đặt lại mật khẩu&quot; hoặc đăng nhập SSO). Tích hợp tự động:" xml:space="preserve"><value>New users get a random temporary password (use &quot;Reset password&quot; or SSO sign-in). Automatic integration:</value></data>
+  <data name="Người dùng mới được tạo" xml:space="preserve"><value>New user created</value></data>
+  <data name="Người dùng đang hoạt động" xml:space="preserve"><value>Active users</value></data>
+  <data name="Người dùng đăng nhập bằng mật khẩu mà chưa bật 2FA sẽ bị chuyển tới trang cài đặt 2FA cho tới khi hoàn tất. Tài khoản SSO không áp dụng (IdP tự lo xác thực nhiều lớp). Người mất điện thoại được quản trị viên đặt lại 2FA ở trang Người dùng." xml:space="preserve"><value>Users who sign in with a password without 2FA are sent to the 2FA setup page until they finish. SSO accounts are exempt (the IdP handles multi-factor authentication). Users who lose their phone can have 2FA reset by an administrator on the Users page.</value></data>
+  <data name="Người ký chứng chỉ" xml:space="preserve"><value>Certificate signer</value></data>
+  <data name="Người nhận" xml:space="preserve"><value>Recipient</value></data>
+  <data name="Người thực hiện" xml:space="preserve"><value>Performed by</value></data>
+  <data name="Người đang giữ vị trí" xml:space="preserve"><value>Current incumbent</value></data>
+  <data name="Người được giao" xml:space="preserve"><value>Assignees</value></data>
+  <data name="Nháp + Đã xuất bản" xml:space="preserve"><value>Draft + Published</value></data>
+  <data name="Nhân bản" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="Nhân viên có nguy cơ quá hạn (sắp đến hạn, tiến độ thấp)" xml:space="preserve"><value>Employees at risk of being overdue (deadline near, low progress)</value></data>
+  <data name="Nhận chứng chỉ mới" xml:space="preserve"><value>New certificate received</value></data>
+  <data name="Nhập" xml:space="preserve"><value>Import</value></data>
+  <data name="Nhập câu hỏi" xml:space="preserve"><value>Import questions</value></data>
+  <data name="Nhập người dùng từ file CSV" xml:space="preserve"><value>Import users from a CSV file</value></data>
+  <data name="Nhập từ file" xml:space="preserve"><value>Import from file</value></data>
+  <data name="Nhập từ file CSV" xml:space="preserve"><value>Import from CSV file</value></data>
+  <data name="Nhắc nhở" xml:space="preserve"><value>Reminders</value></data>
+  <data name="Nhắc sắp đến hạn" xml:space="preserve"><value>Due-soon reminder</value></data>
+  <data name="Nhắc trước hạn (ngày)" xml:space="preserve"><value>Remind before deadline (days)</value></data>
+  <data name="Nhắc đã quá hạn" xml:space="preserve"><value>Overdue reminder</value></data>
+  <data name="Nên bật 2FA cho chính tài khoản quản trị trước khi áp dụng." xml:space="preserve"><value>Turn on 2FA for your own administrator account before enforcing it.</value></data>
+  <data name="Năng lực" xml:space="preserve"><value>Competencies</value></data>
+  <data name="Nếu bạn thấy thông báo này trên điện thoại, push đã hoạt động." xml:space="preserve"><value>If you see this notification on your phone, push is working.</value></data>
+  <data name="Nội bộ" xml:space="preserve"><value>Internal</value></data>
+  <data name="Nội dung &amp; hạn" xml:space="preserve"><value>Content &amp; deadline</value></data>
+  <data name="Nội dung / ghi chú" xml:space="preserve"><value>Content / notes</value></data>
+  <data name="Nội dung câu hỏi *" xml:space="preserve"><value>Question text *</value></data>
+  <data name="Nội dung e-learning đóng gói từ Articulate, iSpring, Adobe Captivate..." xml:space="preserve"><value>Packaged e-learning content from Articulate, iSpring, Adobe Captivate...</value></data>
+  <data name="Nội dung là văn bản thuần: xuống dòng giữ nguyên, để một dòng trống để tách đoạn. Không nhập HTML." xml:space="preserve"><value>Plain text: line breaks are kept; leave an empty line between paragraphs. Do not enter HTML.</value></data>
+  <data name="Nội dung mặc định của hệ thống" xml:space="preserve"><value>System default content</value></data>
+  <data name="Nộp" xml:space="preserve"><value>Submitted</value></data>
+  <data name="PNG, JPG, WebP hoặc GIF, tối đa 1 MB. Nên dùng ảnh nền trong suốt, tỉ lệ ngang. Logo hiện ở menu, trang đăng nhập (tên miền riêng)." xml:space="preserve"><value>PNG, JPG, WebP or GIF, up to 1 MB. A landscape image with a transparent background works best. The logo is shown in the menu and on the sign-in page (custom domain).</value></data>
+  <data name="Phiếu cấp 1 (học viên, khi hoàn thành)" xml:space="preserve"><value>Level 1 form (learner, on completion)</value></data>
+  <data name="Phiếu cấp 1 tự gửi khi học viên hoàn thành khoá học; phiếu cấp 3 gửi quản lý trực tiếp sau số ngày thiết lập (nhân viên cần có quản lý trực tiếp trong hồ sơ)." xml:space="preserve"><value>The level 1 form is sent automatically when a learner completes the course; the level 3 form goes to the line manager after the configured number of days (the employee needs a line manager in their profile).</value></data>
+  <data name="Phiếu cấp 3 (quản lý trực tiếp)" xml:space="preserve"><value>Level 3 form (line manager)</value></data>
+  <data name="Phiếu được tạo khi học viên hoàn thành khoá học" xml:space="preserve"><value>Forms are created when learners complete the course</value></data>
+  <data name="Phòng ban (gồm phòng ban con)" xml:space="preserve"><value>Department (including sub-departments)</value></data>
+  <data name="Phòng ban (không chọn = toàn công ty)" xml:space="preserve"><value>Departments (none = whole company)</value></data>
+  <data name="Phương án (đánh dấu đáp án đúng)" xml:space="preserve"><value>Options (mark the correct answers)</value></data>
+  <data name="Phạm vi" xml:space="preserve"><value>Scope</value></data>
+  <data name="Phản ứng — học viên đánh giá khoá học" xml:space="preserve"><value>Reaction — learners rate the course</value></data>
+  <data name="Quan trọng" xml:space="preserve"><value>Important</value></data>
+  <data name="Quay lại" xml:space="preserve"><value>Back</value></data>
+  <data name="Quay lại khoá học" xml:space="preserve"><value>Back to course</value></data>
+  <data name="Quyền theo tính năng. Học viên không cần quyền riêng để học, thi, xem chứng chỉ." xml:space="preserve"><value>Permissions per feature. Learners need no special permission to learn, take exams or view certificates.</value></data>
+  <data name="Quá hạn nhắc lại mỗi (ngày)" xml:space="preserve"><value>When overdue, remind every (days)</value></data>
+  <data name="Quản lý chương trình đào tạo, giao khoá học, báo cáo" xml:space="preserve"><value>Manage training programmes, course assignments, reports</value></data>
+  <data name="Quản lý giảng viên" xml:space="preserve"><value>Manage instructors</value></data>
+  <data name="Quản lý lớp" xml:space="preserve"><value>Manage class</value></data>
+  <data name="Quản lý lớp học trực tuyến (Zoom/Teams) và điểm danh" xml:space="preserve"><value>Manage online classes (Zoom/Teams) and attendance</value></data>
+  <data name="Quản lý ngân hàng câu hỏi và đề thi" xml:space="preserve"><value>Manage question banks and exams</value></data>
+  <data name="Quản lý người dùng, nhập từ file" xml:space="preserve"><value>Manage users, import from file</value></data>
+  <data name="Quản lý năng lực" xml:space="preserve"><value>Manage competencies</value></data>
+  <data name="Quản lý phòng ban" xml:space="preserve"><value>Department manager</value></data>
+  <data name="Quản lý phòng ban, chức danh" xml:space="preserve"><value>Manage departments, job titles</value></data>
+  <data name="Quản lý trực tiếp" xml:space="preserve"><value>Line manager</value></data>
+  <data name="Quản lý vai trò và phân quyền" xml:space="preserve"><value>Manage roles and permissions</value></data>
+  <data name="Quản lý đề thi" xml:space="preserve"><value>Manage exams</value></data>
+  <data name="Quản trị hệ thống" xml:space="preserve"><value>System administrator</value></data>
+  <data name="Quản trị viên chưa bật vẫn vào được trang Cấu hình này để chỉnh lại chính sách." xml:space="preserve"><value>Administrators without 2FA can still open this Settings page to change the policy.</value></data>
+  <data name="Rủi ro theo phòng ban" xml:space="preserve"><value>Risk by department</value></data>
+  <data name="SSO URL của IdP (https)" xml:space="preserve"><value>IdP SSO URL (https)</value></data>
+  <data name="So sánh tuân thủ giữa các phòng ban" xml:space="preserve"><value>Compliance comparison across departments</value></data>
+  <data name="Soạn bài giảng, xuất bản, theo dõi học viên" xml:space="preserve"><value>Author lessons, publish, follow learners</value></data>
+  <data name="Soạn bài giảng, đề thi, chấm bài, dạy lớp trực tuyến" xml:space="preserve"><value>Author lessons and exams, grade, teach online classes</value></data>
+  <data name="Sĩ số" xml:space="preserve"><value>Class size</value></data>
+  <data name="Sĩ số tối đa" xml:space="preserve"><value>Maximum class size</value></data>
+  <data name="Số khoá" xml:space="preserve"><value>Courses</value></data>
+  <data name="Số kỳ" xml:space="preserve"><value>Number of periods</value></data>
+  <data name="Số lượt (0=∞)" xml:space="preserve"><value>Attempts (0=∞)</value></data>
+  <data name="Số lần" xml:space="preserve"><value>Count</value></data>
+  <data name="Số lần vi phạm giám sát" xml:space="preserve"><value>Proctoring violations</value></data>
+  <data name="Số ngày" xml:space="preserve"><value>Days</value></data>
+  <data name="Sức chứa" xml:space="preserve"><value>Capacity</value></data>
+  <data name="Sử dụng ngân sách" xml:space="preserve"><value>Budget use</value></data>
+  <data name="Sửa" xml:space="preserve"><value>Edit</value></data>
+  <data name="Sửa bài giảng" xml:space="preserve"><value>Edit lesson</value></data>
+  <data name="Sửa chức danh" xml:space="preserve"><value>Edit job title</value></data>
+  <data name="Sửa câu hỏi" xml:space="preserve"><value>Edit question</value></data>
+  <data name="Sửa danh mục" xml:space="preserve"><value>Edit category</value></data>
+  <data name="Sửa huy hiệu" xml:space="preserve"><value>Edit badge</value></data>
+  <data name="Sửa phòng ban" xml:space="preserve"><value>Edit department</value></data>
+  <data name="Sửa đợt giao" xml:space="preserve"><value>Edit assignment</value></data>
+  <data name="Sự cố gần đây (30 ngày)" xml:space="preserve"><value>Recent incidents (30 days)</value></data>
+  <data name="Sự kiện" xml:space="preserve"><value>Event</value></data>
+  <data name="Sự kiện lỗi" xml:space="preserve"><value>Failed events</value></data>
+  <data name="Thao tác" xml:space="preserve"><value>Action</value></data>
+  <data name="Thay đổi" xml:space="preserve"><value>Changes</value></data>
+  <data name="Theo dõi tiến độ học của nhân viên cấp dưới" xml:space="preserve"><value>Follow the learning progress of your reports</value></data>
+  <data name="Theo quý" xml:space="preserve"><value>Quarterly</value></data>
+  <data name="Theo tháng" xml:space="preserve"><value>Monthly</value></data>
+  <data name="Thi &amp; đánh giá" xml:space="preserve"><value>Exams &amp; assessment</value></data>
+  <data name="Thiết lập" xml:space="preserve"><value>Settings</value></data>
+  <data name="Thu hồi" xml:space="preserve"><value>Revoke</value></data>
+  <data name="Thu hồi chứng chỉ cấp sai hoặc vi phạm; trang tra cứu công khai và file PDF sẽ ghi &quot;đã thu hồi&quot;" xml:space="preserve"><value>Revoke certificates issued by mistake or for violations; the public verification page and the PDF will show &quot;revoked&quot;</value></data>
+  <data name="Thêm / sửa đợt" xml:space="preserve"><value>Add / edit intake</value></data>
+  <data name="Thêm bài" xml:space="preserve"><value>Add lesson</value></data>
+  <data name="Thêm chương" xml:space="preserve"><value>Add chapter</value></data>
+  <data name="Thêm chức danh" xml:space="preserve"><value>Add job title</value></data>
+  <data name="Thêm câu hỏi" xml:space="preserve"><value>Add question</value></data>
+  <data name="Thêm danh mục" xml:space="preserve"><value>Add category</value></data>
+  <data name="Thêm giảng viên" xml:space="preserve"><value>Add instructor</value></data>
+  <data name="Thêm huy hiệu" xml:space="preserve"><value>Add badge</value></data>
+  <data name="Thêm người dùng" xml:space="preserve"><value>Add user</value></data>
+  <data name="Thêm năng lực" xml:space="preserve"><value>Add competency</value></data>
+  <data name="Thêm phòng ban" xml:space="preserve"><value>Add department</value></data>
+  <data name="Thêm vai trò" xml:space="preserve"><value>Add role</value></data>
+  <data name="Thêm vị trí then chốt" xml:space="preserve"><value>Add key position</value></data>
+  <data name="Thêm địa chỉ nhận" xml:space="preserve"><value>Add endpoint</value></data>
+  <data name="Thông báo đẩy trên điện thoại" xml:space="preserve"><value>Mobile push notifications</value></data>
+  <data name="Thông tin khoá học" xml:space="preserve"><value>Course details</value></data>
+  <data name="Thông tin kế nhiệm là dữ liệu nhạy cảm, chỉ người có quyền quản lý đào tạo xem được. Mức sẵn sàng đo bằng khoảng cách năng lực so với chức danh của vị trí (xem" xml:space="preserve"><value>Succession data is sensitive; only users with the training management permission can see it. Readiness is measured by the competency gap against the position's job title (see</value></data>
+  <data name="Thư viện khoá mẫu" xml:space="preserve"><value>Template course library</value></data>
+  <data name="Thương hiệu &amp; đăng nhập" xml:space="preserve"><value>Branding &amp; sign-in</value></data>
+  <data name="Thưởng điểm tuyệt đối" xml:space="preserve"><value>Perfect score bonus</value></data>
+  <data name="Thấp" xml:space="preserve"><value>Low</value></data>
+  <data name="Thẻ" xml:space="preserve"><value>Tags</value></data>
+  <data name="Thẻ (cách nhau dấu phẩy)" xml:space="preserve"><value>Tags (comma separated)</value></data>
+  <data name="Thời gian (phút)" xml:space="preserve"><value>Time (minutes)</value></data>
+  <data name="Thời hạn của link (phút)" xml:space="preserve"><value>Link validity (minutes)</value></data>
+  <data name="Thời lượng (phút)" xml:space="preserve"><value>Duration (minutes)</value></data>
+  <data name="Thứ tự" xml:space="preserve"><value>Order</value></data>
+  <data name="Thực tế" xml:space="preserve"><value>Actual</value></data>
+  <data name="Tiêu đề" xml:space="preserve"><value>Title</value></data>
+  <data name="Tiêu đề mặc định của hệ thống" xml:space="preserve"><value>System default subject</value></data>
+  <data name="Tiến độ %" xml:space="preserve"><value>Progress %</value></data>
+  <data name="Tiến độ TB" xml:space="preserve"><value>Avg. progress</value></data>
+  <data name="Toàn quyền trong doanh nghiệp" xml:space="preserve"><value>Full access within the organization</value></data>
+  <data name="Truy cập gần nhất" xml:space="preserve"><value>Last access</value></data>
+  <data name="Trình độ" xml:space="preserve"><value>Level</value></data>
+  <data name="Trực thuộc" xml:space="preserve"><value>Parent</value></data>
+  <data name="Tuần tự" xml:space="preserve"><value>Sequential</value></data>
+  <data name="Tuỳ chỉnh lời lẽ email hệ thống gửi cho nhân viên. Để trống = dùng nội dung mặc định. Logo, màu và nút &quot;Mở trên hệ thống&quot; được thêm tự động." xml:space="preserve"><value>Customize the wording of system emails sent to employees. Leave empty to use the default text. The logo, colours and the &quot;Open in the system&quot; button are added automatically.</value></data>
+  <data name="Tài khoản" xml:space="preserve"><value>Account</value></data>
+  <data name="Tài khoản (nội bộ)" xml:space="preserve"><value>Account (internal)</value></data>
+  <data name="Tên" xml:space="preserve"><value>Name</value></data>
+  <data name="Tên *" xml:space="preserve"><value>Name *</value></data>
+  <data name="Tên bài *" xml:space="preserve"><value>Lesson title *</value></data>
+  <data name="Tên bài mới" xml:space="preserve"><value>New lesson title</value></data>
+  <data name="Tên chương mới" xml:space="preserve"><value>New chapter name</value></data>
+  <data name="Tên chương trình đề xuất" xml:space="preserve"><value>Proposed programme name</value></data>
+  <data name="Tên chỉ số (VD: Số sự cố bảo mật/tháng)" xml:space="preserve"><value>Metric name (e.g. Security incidents/month)</value></data>
+  <data name="Tên chứng chỉ" xml:space="preserve"><value>Certificate name</value></data>
+  <data name="Tên doanh nghiệp" xml:space="preserve"><value>Organization name</value></data>
+  <data name="Tên hiển thị (để trống = lấy từ manifest)" xml:space="preserve"><value>Display name (empty = taken from the manifest)</value></data>
+  <data name="Tên khoá học" xml:space="preserve"><value>Course name</value></data>
+  <data name="Tên khoá học *" xml:space="preserve"><value>Course name *</value></data>
+  <data name="Tên khảo sát" xml:space="preserve"><value>Survey name</value></data>
+  <data name="Tên kế hoạch" xml:space="preserve"><value>Plan name</value></data>
+  <data name="Tên lộ trình" xml:space="preserve"><value>Path name</value></data>
+  <data name="Tên lộ trình *" xml:space="preserve"><value>Path name *</value></data>
+  <data name="Tên lớp" xml:space="preserve"><value>Class name</value></data>
+  <data name="Tên lớp *" xml:space="preserve"><value>Class name *</value></data>
+  <data name="Tên miền email được SSO (Microsoft/Google)" xml:space="preserve"><value>Email domains allowed for SSO (Microsoft/Google)</value></data>
+  <data name="Tên mẫu phiếu mới" xml:space="preserve"><value>New form template name</value></data>
+  <data name="Tên trong" xml:space="preserve"><value>Name in</value></data>
+  <data name="Tên vai trò *" xml:space="preserve"><value>Role name *</value></data>
+  <data name="Tên vị trí, VD: Trưởng phòng Kinh doanh" xml:space="preserve"><value>Position name, e.g. Head of Sales</value></data>
+  <data name="Tên đề" xml:space="preserve"><value>Exam name</value></data>
+  <data name="Tên đề *" xml:space="preserve"><value>Exam name *</value></data>
+  <data name="Tên đề thi" xml:space="preserve"><value>Exam name</value></data>
+  <data name="Tên đợt" xml:space="preserve"><value>Intake name</value></data>
+  <data name="Tên đợt giao" xml:space="preserve"><value>Assignment name</value></data>
+  <data name="Tên đợt giao *" xml:space="preserve"><value>Assignment name *</value></data>
+  <data name="Tên, email, mã nhân viên" xml:space="preserve"><value>Name, email, employee code</value></data>
+  <data name="Tìm học viên" xml:space="preserve"><value>Search learners</value></data>
+  <data name="Tìm nội dung câu hỏi" xml:space="preserve"><value>Search question text</value></data>
+  <data name="Tìm theo tên hoặc mã" xml:space="preserve"><value>Search by name or code</value></data>
+  <data name="Tình trạng đào tạo bắt buộc tại cuối mỗi tháng/quý — dùng cho báo cáo định kỳ, so sánh xu hướng" xml:space="preserve"><value>Mandatory training status at the end of each month/quarter — for periodic reports and trend comparison</value></data>
+  <data name="Tóm tắt" xml:space="preserve"><value>Summary</value></data>
+  <data name="Tạo" xml:space="preserve"><value>Create</value></data>
+  <data name="Tạo khoá học" xml:space="preserve"><value>Create course</value></data>
+  <data name="Tạo khoá học mới" xml:space="preserve"><value>Create a new course</value></data>
+  <data name="Tạo khảo sát" xml:space="preserve"><value>Create survey</value></data>
+  <data name="Tạo kế hoạch" xml:space="preserve"><value>Create plan</value></data>
+  <data name="Tạo lộ trình" xml:space="preserve"><value>Create path</value></data>
+  <data name="Tạo lớp" xml:space="preserve"><value>Create class</value></data>
+  <data name="Tạo lớp học" xml:space="preserve"><value>Create class</value></data>
+  <data name="Tạo mẫu phiếu chuẩn (cấp 1 + cấp 3)" xml:space="preserve"><value>Create standard form templates (level 1 + level 3)</value></data>
+  <data name="Tạo mẫu phiếu trước" xml:space="preserve"><value>Create a form template first</value></data>
+  <data name="Tạo ngân hàng" xml:space="preserve"><value>Create bank</value></data>
+  <data name="Tạo đề thi" xml:space="preserve"><value>Create exam</value></data>
+  <data name="Tạo đợt giao" xml:space="preserve"><value>Create assignment</value></data>
+  <data name="Tạo đợt giao đào tạo" xml:space="preserve"><value>Create training assignment</value></data>
+  <data name="Tạo, sửa khoá học, bài giảng, danh mục, lộ trình, gói SCORM" xml:space="preserve"><value>Create and edit courses, lessons, categories, paths, SCORM packages</value></data>
+  <data name="Tải file mẫu" xml:space="preserve"><value>Download template</value></data>
+  <data name="Tải gói mới" xml:space="preserve"><value>Upload new package</value></data>
+  <data name="Tải logo" xml:space="preserve"><value>Upload logo</value></data>
+  <data name="Tải lên" xml:space="preserve"><value>Upload</value></data>
+  <data name="Tất cả" xml:space="preserve"><value>All</value></data>
+  <data name="Tự giao cho nhân viên mới thuộc đối tượng" xml:space="preserve"><value>Automatically assign to new employees in the audience</value></data>
+  <data name="Tự nộp bài sau" xml:space="preserve"><value>Auto-submit after</value></data>
+  <data name="Tự tạo tài khoản khi nhân viên đăng nhập SSO lần đầu" xml:space="preserve"><value>Create accounts automatically on an employee's first SSO sign-in</value></data>
+  <data name="Tự đóng lúc (tuỳ chọn)" xml:space="preserve"><value>Closes automatically at (optional)</value></data>
+  <data name="Tự động báo cho HRM/ERP/BI khi có sự kiện: hoàn thành khoá học, cấp chứng chỉ, đạt bài thi..." xml:space="preserve"><value>Notify HRM/ERP/BI automatically on events: course completed, certificate issued, exam passed...</value></data>
+  <data name="Tỷ lệ hoàn thành" xml:space="preserve"><value>Completion rate</value></data>
+  <data name="Tỷ lệ tuân thủ và số lượt quá hạn cuối kỳ" xml:space="preserve"><value>Compliance rate and overdue count at period end</value></data>
+  <data name="Tỷ lệ tuân thủ đào tạo bắt buộc" xml:space="preserve"><value>Mandatory training compliance rate</value></data>
+  <data name="Tỷ lệ đạt" xml:space="preserve"><value>Pass rate</value></data>
+  <data name="VD: An toàn lao động 2026" xml:space="preserve"><value>e.g. Workplace safety 2026</value></data>
+  <data name="VD: Kế hoạch đào tạo 2027" xml:space="preserve"><value>e.g. Training plan 2027</value></data>
+  <data name="VD: Đợt 1 - Quý 1/2027" xml:space="preserve"><value>e.g. Intake 1 - Q1/2027</value></data>
+  <data name="Vai trò" xml:space="preserve"><value>Roles</value></data>
+  <data name="Vai trò &amp; phân quyền" xml:space="preserve"><value>Roles &amp; permissions</value></data>
+  <data name="Vai trò cho người dùng mới" xml:space="preserve"><value>Roles for new users</value></data>
+  <data name="Video: MP4/WEBM. Tài liệu: PDF (xem trực tiếp), Word, PowerPoint, Excel. Tối đa 2 GB." xml:space="preserve"><value>Video: MP4/WEBM. Documents: PDF (viewed in the browser), Word, PowerPoint, Excel. Up to 2 GB.</value></data>
+  <data name="Vị trí" xml:space="preserve"><value>Position</value></data>
+  <data name="Xem báo cáo nhân viên cấp dưới" xml:space="preserve"><value>View reports on your direct and indirect reports</value></data>
+  <data name="Xem báo cáo toàn doanh nghiệp" xml:space="preserve"><value>View organization-wide reports</value></data>
+  <data name="Xem như học viên" xml:space="preserve"><value>View as learner</value></data>
+  <data name="Xem nhật ký thao tác" xml:space="preserve"><value>View the activity log</value></data>
+  <data name="Xem tối thiểu (%)" xml:space="preserve"><value>Minimum watched (%)</value></data>
+  <data name="Xoá chương" xml:space="preserve"><value>Delete chapter</value></data>
+  <data name="Xuất CSV" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="Xuống" xml:space="preserve"><value>Down</value></data>
+  <data name="Xác nhận thu hồi" xml:space="preserve"><value>Confirm revocation</value></data>
+  <data name="Xác thực" xml:space="preserve"><value>Authentication</value></data>
+  <data name="Zoom, Microsoft Teams hoặc link họp có sẵn; điểm danh tính hoàn thành bài" xml:space="preserve"><value>Zoom, Microsoft Teams or an existing meeting link; attendance completes the lesson</value></data>
+  <data name="gõ" xml:space="preserve"><value>type</value></data>
+  <data name="https://zoom.us/j/... hoặc https://teams.microsoft.com/..." xml:space="preserve"><value>https://zoom.us/j/... or https://teams.microsoft.com/...</value></data>
+  <data name="khi bật thiết lập." xml:space="preserve"><value>when the setting is on.</value></data>
+  <data name="lần vi phạm (0 = chỉ ghi nhận, không tự nộp)" xml:space="preserve"><value>violations (0 = record only, no auto-submit)</value></data>
+  <data name="mẫu" xml:space="preserve"><value>template</value></data>
+  <data name="userName/emails → email đăng nhập · displayName → họ tên · employeeNumber → mã nhân viên · department/title → khớp tên hoặc mã phòng ban/chức danh có sẵn · manager → quản lý trực tiếp · active → trạng thái" xml:space="preserve"><value>userName/emails → sign-in email · displayName → full name · employeeNumber → employee code · department/title → matched to an existing department/job title name or code · manager → line manager · active → status</value></data>
+  <data name="vào tiêu đề hoặc nội dung. Biến chung:" xml:space="preserve"><value>into the subject or body. Common variables:</value></data>
+  <data name="với nội dung CSV." xml:space="preserve"><value>with CSV content.</value></data>
+  <data name="Ánh xạ" xml:space="preserve"><value>Mapping</value></data>
+  <data name="Đang dùng" xml:space="preserve"><value>Active</value></data>
+  <data name="Đang hiệu lực" xml:space="preserve"><value>Valid</value></data>
+  <data name="Đang quá hạn" xml:space="preserve"><value>Overdue</value></data>
+  <data name="Đang sử dụng" xml:space="preserve"><value>In use</value></data>
+  <data name="Điều kiện" xml:space="preserve"><value>Condition</value></data>
+  <data name="Điểm / bài học" xml:space="preserve"><value>Points / lesson</value></data>
+  <data name="Điểm / khoá học" xml:space="preserve"><value>Points / course</value></data>
+  <data name="Điểm / lộ trình" xml:space="preserve"><value>Points / path</value></data>
+  <data name="Điểm / thi đạt" xml:space="preserve"><value>Points / exam passed</value></data>
+  <data name="Điểm TB cuối khoá" xml:space="preserve"><value>Avg. final score</value></data>
+  <data name="Điểm TB đầu vào" xml:space="preserve"><value>Avg. pre-test score</value></data>
+  <data name="Điểm cuối khoá lấy từ các bài thi trong khoá học. Giao bài kiểm tra đầu vào trước khi học (VD là bài đầu tiên của khoá)." xml:space="preserve"><value>Final scores come from the exams in the course. Give the pre-test before learning (e.g. as the first lesson of the course).</value></data>
+  <data name="Điểm thưởng cấu hình ở" xml:space="preserve"><value>Points are configured under</value></data>
+  <data name="Điểm thưởng, chứng chỉ, nhắc nhở" xml:space="preserve"><value>Points, certificates, reminders</value></data>
+  <data name="Điểm và Đạt/Chưa đạt (trống nếu đề thi ẩn kết quả)" xml:space="preserve"><value>Score and Pass/Fail (empty if the exam hides results)</value></data>
+  <data name="Điểm đạt (%)" xml:space="preserve"><value>Pass mark (%)</value></data>
+  <data name="Điện thoại" xml:space="preserve"><value>Phone</value></data>
+  <data name="Đào tạo" xml:space="preserve"><value>Training</value></data>
+  <data name="Đào tạo bắt buộc" xml:space="preserve"><value>Mandatory training</value></data>
+  <data name="Đào tạo bắt buộc theo phòng ban và đợt giao" xml:space="preserve"><value>Mandatory training by department and assignment</value></data>
+  <data name="Đào tạo lại sau (tháng)" xml:space="preserve"><value>Retrain after (months)</value></data>
+  <data name="Đánh giá hiệu quả đào tạo theo 4 cấp Kirkpatrick" xml:space="preserve"><value>Training effectiveness on the 4 Kirkpatrick levels</value></data>
+  <data name="Đáp án đúng" xml:space="preserve"><value>Correct answer</value></data>
+  <data name="Đã chi" xml:space="preserve"><value>Spent</value></data>
+  <data name="Đã qua" xml:space="preserve"><value>Past</value></data>
+  <data name="Đã điểm danh" xml:space="preserve"><value>Checked in</value></data>
+  <data name="Đóng đăng ký" xml:space="preserve"><value>Registration closes</value></data>
+  <data name="Đóng đề lúc" xml:space="preserve"><value>Closes at</value></data>
+  <data name="Đăng ký cần quản lý trực tiếp duyệt" xml:space="preserve"><value>Registration needs line manager approval</value></data>
+  <data name="Đăng ký từ" xml:space="preserve"><value>Registration from</value></data>
+  <data name="Đăng nhập gần nhất" xml:space="preserve"><value>Last sign-in</value></data>
+  <data name="Đăng nhập một lần qua SAML 2.0 (Okta, ADFS, Keycloak…)" xml:space="preserve"><value>Single sign-on via SAML 2.0 (Okta, ADFS, Keycloak…)</value></data>
+  <data name="Đơn giá giờ giảng (đ)" xml:space="preserve"><value>Hourly teaching rate (VND)</value></data>
+  <data name="Đơn vị" xml:space="preserve"><value>Unit</value></data>
+  <data name="Đơn vị / đối tác" xml:space="preserve"><value>Organization / partner</value></data>
+  <data name="Đường dẫn mở trên hệ thống (nút bấm vẫn được thêm tự động)" xml:space="preserve"><value>Link opened in the system (the button is still added automatically)</value></data>
+  <data name="Được giao đào tạo mới" xml:space="preserve"><value>New training assigned</value></data>
+  <data name="Đạt bài thi" xml:space="preserve"><value>Exam passed</value></data>
+  <data name="Đảo thứ tự câu hỏi" xml:space="preserve"><value>Shuffle questions</value></data>
+  <data name="Đảo thứ tự đáp án" xml:space="preserve"><value>Shuffle answer options</value></data>
+  <data name="Đặt làm khoá mẫu" xml:space="preserve"><value>Make template</value></data>
+  <data name="Đến" xml:space="preserve"><value>To</value></data>
+  <data name="Đề xuất đào tạo đã được xử lý" xml:space="preserve"><value>Training request processed</value></data>
+  <data name="Để giao bắt buộc theo phòng ban/chức danh có nhắc hạn tự động, dùng" xml:space="preserve"><value>To assign mandatory training by department/job title with automatic reminders, use</value></data>
+  <data name="Để trống = không lặp lại" xml:space="preserve"><value>Empty = no repeat</value></data>
+  <data name="Để trống = vĩnh viễn" xml:space="preserve"><value>Empty = never expires</value></data>
+  <data name="Để trống để hệ thống sinh mật khẩu tạm" xml:space="preserve"><value>Leave empty to generate a temporary password</value></data>
+  <data name="Địa chỉ (URL)" xml:space="preserve"><value>Address (URL)</value></data>
+  <data name="Địa điểm (nếu học tập trung)" xml:space="preserve"><value>Location (for classroom sessions)</value></data>
+  <data name="Định dạng bằng thanh công cụ. Dán từ Word/web sẽ chỉ giữ chữ (định dạng lại sau khi dán)." xml:space="preserve"><value>Format with the toolbar. Pasting from Word/web keeps only the text (reformat after pasting).</value></data>
+  <data name="Đối tượng" xml:space="preserve"><value>Audience</value></data>
+  <data name="Đồng bộ" xml:space="preserve"><value>Sync</value></data>
+  <data name="Đồng bộ danh sách nhân sự từ hệ thống HRM (khớp theo email: có thì cập nhật, chưa có thì tạo mới)" xml:space="preserve"><value>Sync the staff list from the HRM system (matched by email: existing users are updated, new ones are created)</value></data>
+  <data name="Đồng bộ nhân sự tự động (SCIM 2.0)" xml:space="preserve"><value>Automatic staff sync (SCIM 2.0)</value></data>
+  <data name="Đồng bộ đối tượng" xml:space="preserve"><value>Sync audience</value></data>
+  <data name="Độ khó" xml:space="preserve"><value>Difficulty</value></data>
+  <data name="Đợt" xml:space="preserve"><value>Intake</value></data>
+  <data name="Đợt khai giảng" xml:space="preserve"><value>Intakes</value></data>
+  <data name="Ảnh bìa (PNG/JPG/WEBP)" xml:space="preserve"><value>Cover image (PNG/JPG/WEBP)</value></data>
+  <data name="Ẩn danh (không lưu ai trả lời gì)" xml:space="preserve"><value>Anonymous (who answered what is not stored)</value></data>
+  <data name="Ứng viên" xml:space="preserve"><value>Candidates</value></data>
+  <data name="— 1 đang làm, 0 nghỉ việc (tài khoản bị ngưng)" xml:space="preserve"><value>— 1 active, 0 left (account deactivated)</value></data>
+  <data name="— chọn —" xml:space="preserve"><value>— choose —</value></data>
+  <data name="— email quản lý trực tiếp" xml:space="preserve"><value>— line manager's email</value></data>
+  <data name="— theo mã đã khai báo" xml:space="preserve"><value>— by existing code</value></data>
+  <data name="— yyyy-MM-dd hoặc dd/MM/yyyy" xml:space="preserve"><value>— yyyy-MM-dd or dd/MM/yyyy</value></data>
+  <data name="— đang trống —" xml:space="preserve"><value>— empty —</value></data>
+  <data name="{0} quyền" xml:space="preserve"><value>{0} permissions</value></data>
+  <data name="{0} người" xml:space="preserve"><value>{0} people</value></data>
+  <data name="/ {0} người" xml:space="preserve"><value>/ {0} people</value></data>
+  <data name="{0} phiếu" xml:space="preserve"><value>{0} forms</value></data>
+  <data name="{0} câu đang dùng" xml:space="preserve"><value>{0} questions in use</value></data>
+  <data name="{0} câu trả lời đang chờ chấm" xml:space="preserve"><value>{0} answers awaiting grading</value></data>
+  <data name="({0} học viên)" xml:space="preserve"><value>({0} learners)</value></data>
+  <data name="Học viên &amp; điểm danh ({0})" xml:space="preserve"><value>Learners &amp; attendance ({0})</value></data>
+  <data name="Nội dung ({0} bài)" xml:space="preserve"><value>Content ({0} lessons)</value></data>
+  <data name="Câu hỏi cố định ({0})" xml:space="preserve"><value>Fixed questions ({0})</value></data>
+  <data name="Sửa vai trò: {s0}" xml:space="preserve"><value>Edit role: {s0}</value></data>
+  <data name="Báo cáo &quot;{s0}&quot;" xml:space="preserve"><value>Report &quot;{s0}&quot;</value></data>
+  <data name="Báo cáo có {0} dòng. Mở để xem hoặc tải tệp CSV." xml:space="preserve"><value>The report has {0} rows. Open it to view or download the CSV file.</value></data>
+  <data name="Báo cáo đào tạo tuần này" xml:space="preserve"><value>This week's training report</value></data>
+  <data name="Báo cáo đào tạo tháng này" xml:space="preserve"><value>This month's training report</value></data>
+  <data name="SSO cần cấu hình ứng dụng Microsoft Entra ID / Google ở biến môi trường (xem README). Hiện chưa bật nhà cung cấp SSO nào." xml:space="preserve"><value>SSO needs a Microsoft Entra ID / Google application configured in environment variables (see README). No SSO provider is enabled yet.</value></data>
+  <data name="Số liệu tính lại tại thời điểm cuối kỳ (kỳ hiện tại: tới hôm nay) từ ngày giao, hạn và ngày hoàn thành. Với đợt có đào tạo lại định kỳ, chỉ chu kỳ hiện tại được tính; lịch sử các chu kỳ trước xem ở bảng điểm của từng nhân viên." xml:space="preserve"><value>Figures are recalculated as of each period end (current period: up to today) from assignment dates, deadlines and completion dates. For assignments with periodic retraining only the current cycle counts; earlier cycles are shown in each employee's transcript.</value></data>
 </root>

@@ -75,7 +75,7 @@ public static partial class HtmlTranslator
     private static string TranslateAttributes(string tag, Func<string, string?> lookup) =>
         Attr().Replace(tag, m =>
         {
-            var key = Decode(m.Groups[2].Value).Trim();
+            var key = Collapse(Decode(m.Groups[2].Value).Trim());
             if (key.Length == 0 || lookup(key) is not { } translated) return m.Value;
             return m.Value[..(m.Groups[2].Index - m.Index)] + Encode(translated, attr: true);   // phần đứng trước giá trị (VD: placeholder=") + bản dịch; dấu nháy đóng nằm ngoài khớp
         });
@@ -85,7 +85,7 @@ public static partial class HtmlTranslator
         if (text.Length == 0) return text;
         var trimmed = text.Trim();
         if (trimmed.Length == 0) return text;
-        var key = Decode(trimmed);
+        var key = Collapse(Decode(trimmed));
         var translated = lookup(key);
         // "Nhãn · giá trị" (VD tiêu đề trang, dòng thông tin): dịch từng đoạn nhãn tĩnh, đoạn dữ liệu không khớp thì giữ nguyên
         if (translated is null && key.Contains(" · "))
@@ -102,6 +102,16 @@ public static partial class HtmlTranslator
     }
 
     private static string Decode(string s) => s.Contains('&') ? System.Net.WebUtility.HtmlDecode(s) : s;
+
+    /// <summary>Gộp xuống dòng/thụt lề/khoảng trắng liền nhau thành một dấu cách (trình duyệt cũng hiển thị như vậy) → đoạn văn viết trên nhiều dòng vẫn khớp từ điển.</summary>
+    private static string Collapse(string s)
+    {
+        if (!s.Contains('\n') && !s.Contains('\t') && !s.Contains("  ")) return s;
+        return MultiSpace().Replace(s, " ");
+    }
+
+    [GeneratedRegex(@"\s{2,}|[\r\n\t]")]
+    private static partial Regex MultiSpace();
 
     /// <summary>Mã hoá tối thiểu để giữ tiếng Anh gọn: & &lt; &gt; (và dấu nháy trong thuộc tính).</summary>
     private static string Encode(string s, bool attr)

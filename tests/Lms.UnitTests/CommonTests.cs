@@ -515,3 +515,15 @@ public class XlsxReaderTests
         Assert.Throws<InvalidDataException>(() => Lms.SharedKernel.Text.XlsxReader.ReadFirstSheet(new MemoryStream(new byte[] { 1, 2, 3, 4, 5 })));
     }
 }
+
+public class HtmlTranslatorWhitespaceTests
+{
+    [Fact]
+    public void MultiLineText_MatchesSingleSpacedKey_AndKeepsSurroundingWhitespace()
+    {
+        var html = "<p class=\"x\">\n    Số liệu tính lại\n    tại cuối kỳ.\n</p><input placeholder=\"Tìm  theo tên\">";
+        var dict = new Dictionary<string, string> { ["Số liệu tính lại tại cuối kỳ."] = "Recalculated at period end.", ["Tìm theo tên"] = "Search by name" };
+        var result = Lms.SharedKernel.Text.HtmlTranslator.Translate(html, k => dict.GetValueOrDefault(k));
+        Assert.Equal("<p class=\"x\">\n    Recalculated at period end.\n</p><input placeholder=\"Search by name\">", result);
+    }
+}
