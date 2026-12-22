@@ -172,7 +172,7 @@ public sealed class EvaluationService(DbContext db, IClock clock, UserDirectory 
     public async Task<int> NotifyDueAsync(CancellationToken ct = default)
     {
         var now = clock.UtcNow;
-        var due = await db.Set<EvaluationRequest>().Where(r => r.Status == EvaluationRequestStatus.Pending && !r.Notified && r.AvailableAt <= now).Take(500).ToListAsync(ct);
+        var due = await db.Set<EvaluationRequest>().Where(r => r.Status == EvaluationRequestStatus.Pending && !r.Notified && r.AvailableAt <= now).OrderBy(r => r.AvailableAt).Take(500).ToListAsync(ct);
         if (due.Count == 0) return 0;
         var courseIds = due.Select(r => r.CourseId).Distinct().ToList();
         var courses = await db.Set<Course>().Where(c => courseIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Title, ct);

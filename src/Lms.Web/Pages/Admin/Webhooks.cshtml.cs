@@ -11,7 +11,7 @@ namespace Lms.Web.Pages.Admin;
 public sealed class WebhooksModel(WebhookService webhooks) : LmsPageModel
 {
     [BindProperty] public string Name { get; set; } = "";
-    [BindProperty] public string Url { get; set; } = "";
+    [BindProperty(Name = "Url")] public string EndpointUrl { get; set; } = "";
     [BindProperty] public List<string> Events { get; set; } = [];
     public List<WebhookEndpoint> Endpoints { get; private set; } = [];
     public Dictionary<Guid, List<WebhookDelivery>> Recent { get; private set; } = [];
@@ -24,7 +24,7 @@ public sealed class WebhooksModel(WebhookService webhooks) : LmsPageModel
     {
         try
         {
-            var (_, secret) = await webhooks.CreateAsync(new WebhookInput(Name, Url, Events), Ct);
+            var (_, secret) = await webhooks.CreateAsync(new WebhookInput(Name, EndpointUrl, Events), Ct);
             NewSecret = secret; Flash = "Đã thêm địa chỉ nhận webhook. Hãy sao chép khoá ký ngay bây giờ.";
             return RedirectToPage();
         }

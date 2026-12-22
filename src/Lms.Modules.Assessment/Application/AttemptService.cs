@@ -148,7 +148,7 @@ public sealed class AttemptService(DbContext db, IClock clock, IEventBus events,
     {
         var limit = clock.UtcNow - Grace;
         var expired = await db.Set<ExamAttempt>().Include(a => a.Questions)
-            .Where(a => a.Status == AttemptStatus.InProgress && a.DeadlineAt != null && a.DeadlineAt < limit).Take(200).ToListAsync(ct);
+            .Where(a => a.Status == AttemptStatus.InProgress && a.DeadlineAt != null && a.DeadlineAt < limit).OrderBy(a => a.DeadlineAt).Take(200).ToListAsync(ct);
         foreach (var a in expired) await FinishAsync(a, ct);
         return expired.Count;
     }

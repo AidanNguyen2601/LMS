@@ -45,7 +45,7 @@ public sealed class LmsFixture : IAsyncLifetime
         }
         else
         {
-            _container = new PostgreSqlBuilder().WithImage("postgres:17").WithDatabase("lms").WithUsername("lms").WithPassword("lms_test").Build();
+            _container = new PostgreSqlBuilder("postgres:17").WithDatabase("lms").WithUsername("lms").WithPassword("lms_test").Build();
             await _container.StartAsync();
             conn = _container.GetConnectionString();
         }

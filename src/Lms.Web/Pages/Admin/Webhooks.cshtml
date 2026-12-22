@@ -16,7 +16,7 @@
         <form method="post" asp-page-handler="Create" class="vstack gap-3">
             <div asp-validation-summary="All" class="text-danger small"></div>
             <div><label class="form-label">Tên</label><input class="form-control" name="Name" value="@Model.Name" maxlength="200" required /></div>
-            <div><label class="form-label">Địa chỉ (URL)</label><input class="form-control" name="Url" value="@Model.Url" maxlength="500" placeholder="https://erp.congty.vn/hooks/lms" required /></div>
+            <div><label class="form-label">Địa chỉ (URL)</label><input class="form-control" name="Url" value="@Model.EndpointUrl" maxlength="500" placeholder="https://erp.congty.vn/hooks/lms" required /></div>
             <div><label class="form-label">Sự kiện</label>
                 <div class="form-text mb-1">Không chọn = nhận tất cả.</div>
                 @foreach (var (code, name) in WebhookRules.Catalog)

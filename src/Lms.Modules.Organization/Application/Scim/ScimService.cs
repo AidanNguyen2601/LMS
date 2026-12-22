@@ -18,7 +18,7 @@ public sealed record ScimListResult(int Total, int StartIndex, IReadOnlyList<Dic
 /// Xác thực bằng token riêng của từng doanh nghiệp (chỉ lưu bản băm SHA-256). DELETE = ngưng hoạt động, không xoá dữ liệu (lịch sử đào tạo).
 /// Giới hạn: chỉ có Users (chưa có Groups); phòng ban/chức danh khớp theo tên hoặc mã có sẵn (không tự tạo).
 /// </summary>
-public sealed class ScimService(DbContext db, UserService users, ITenantSettings settings, ITenantContext tenant, IAppUrls urls)
+public sealed class ScimService(DbContext db, UserService users, ITenantSettings settings, IAppUrls urls)
 {
     public const string TokenKey = "scim.token_hash";
     public const string UserSchema = "urn:ietf:params:scim:schemas:core:2.0:User";
