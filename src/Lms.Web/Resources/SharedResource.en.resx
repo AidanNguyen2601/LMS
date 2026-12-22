@@ -1750,4 +1750,9 @@
   <data name="Chi phí đào tạo thực tế" xml:space="preserve"><value>Actual training cost</value></data>
   <data name="Lợi ích ròng" xml:space="preserve"><value>Net benefit</value></data>
   <data name="Không" xml:space="preserve"><value>No</value></data>
+  <data name="Gói nội dung vượt quá 1 GB." xml:space="preserve"><value>Content packages can be at most 1 GB.</value></data>
+  <data name="Mục đích tải lên không hợp lệ." xml:space="preserve"><value>Invalid upload purpose.</value></data>
+  <data name="Lượt tải lên không dùng cho thao tác này." xml:space="preserve"><value>This upload cannot be used for this action.</value></data>
+  <data name="Gói nội dung phải là file .zip." xml:space="preserve"><value>Content packages must be .zip files.</value></data>
+  <data name="Hỗ trợ SCORM 1.2, SCORM 2004 (imsmanifest.xml) và xAPI/Tin Can (tincan.xml), tối đa 1 GB. Gói lớn được tải theo từng phần: mạng chập chờn sẽ tự nối tiếp. Sau khi tải lên, tạo bài giảng loại &quot;SCORM / xAPI&quot; và chọn gói." xml:space="preserve"><value>Supports SCORM 1.2, SCORM 2004 (imsmanifest.xml) and xAPI/Tin Can (tincan.xml), up to 1 GB. Large packages are uploaded in parts and resume automatically on an unstable connection. After uploading, create a lesson of type &quot;SCORM / xAPI&quot; and choose the package.</value></data>
 </root>

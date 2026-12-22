@@ -604,6 +604,56 @@ public class UploadAndHlsTests(LmsFixture f)
         await up.CompleteAsync(start.UploadId, courseId, lessonId);
     }
 
+    private static byte[] ScormZip(bool valid)
+    {
+        using var ms = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+        {
+            if (valid)
+                using (var w = new StreamWriter(zip.CreateEntry("imsmanifest.xml").Open()))
+                    w.Write("""<manifest><metadata><schemaversion>1.2</schemaversion></metadata><organizations><organization identifier="o"><title>Gói PW</title><item identifier="i" identifierref="r"/></organization></organizations><resources><resource identifier="r" href="index.html"/></resources></manifest>""");
+            using (var w = new StreamWriter(zip.CreateEntry("index.html").Open())) w.Write("<html><body>SCORM</body></html>");
+        }
+        return ms.ToArray();
+    }
+
+    [Fact]
+    public async Task ChunkedUpload_Package_ImportsZip_AndCleansUpOnError()
+    {
+        await using var s = await AdminScopeAsync();
+        var up = s.ServiceProvider.GetRequiredService<ChunkedUploadService>();
+        var packages = s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Packages.PackageService>();
+        await Assert.ThrowsAsync<ValidationException>(() => up.StartAsync("bai.mp4", 10, purpose: ChunkedUploadService.PurposePackage));            // gói phải là .zip
+        await Assert.ThrowsAsync<ValidationException>(() => up.StartAsync("goi.zip", ChunkedUploadService.MaxPackageBytes + 1, purpose: ChunkedUploadService.PurposePackage));
+        await Assert.ThrowsAsync<ValidationException>(() => up.StartAsync("goi.zip", 10, purpose: "khac"));
+
+        async Task<Guid> Send(byte[] data, string? purpose = ChunkedUploadService.PurposePackage)
+        {
+            var id = (await up.StartAsync("goi-scorm.zip", data.Length, purpose: purpose)).UploadId;
+            var half = data.Length / 2;
+            await up.AppendAsync(id, 0, new MemoryStream(data[..half]), half);
+            await up.AppendAsync(id, half, new MemoryStream(data[half..]), data.Length - half);
+            return id;
+        }
+        Guid? packageId = null;
+        try
+        {
+            var lessonUpload = await Send(ScormZip(true), null);                                  // lượt tải cho bài giảng không dùng để nhập gói được
+            await Assert.ThrowsAsync<ValidationException>(() => up.CompletePackageAsync(lessonUpload, null));
+            await up.AbortAsync(lessonUpload);
+
+            packageId = await up.CompletePackageAsync(await Send(ScormZip(true)), "Gói tải từng phần");
+            var p = await packages.GetAsync(packageId.Value);
+            Assert.Equal("Gói tải từng phần", p!.Title);
+            Assert.Equal("index.html", p.LaunchPath);
+
+            var bad = await Send(ScormZip(false));                                                 // thiếu imsmanifest.xml
+            await Assert.ThrowsAnyAsync<Exception>(() => up.CompletePackageAsync(bad, null));
+            await Assert.ThrowsAsync<NotFoundException>(() => up.StatusAsync(bad));                 // file tạm vẫn được dọn
+        }
+        finally { if (packageId is { } id) await packages.DeleteAsync(id); }
+    }
+
     [Fact]
     public async Task ChunkedUpload_Resume_Validation_Ownership_Cleanup()
     {

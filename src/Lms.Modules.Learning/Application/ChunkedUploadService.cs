@@ -12,28 +12,38 @@ public sealed record UploadProgress(long Received, long Size);
 /// Mạng đứt thì hỏi lại số byte đã nhận rồi gửi tiếp (nối tiếp). File tạm nằm ở {tenant}/uploads, tự dọn sau 24 giờ.
 /// Mỗi lượt tải chỉ chủ của nó được đụng tới; Id là Guid nên không thể trỏ ra ngoài thư mục.
 /// </summary>
-public sealed class ChunkedUploadService(IFileStorage storage, ITenantContext tenant, ICurrentUser user, CourseAdminService courses)
+public sealed class ChunkedUploadService(IFileStorage storage, ITenantContext tenant, ICurrentUser user, CourseAdminService courses, Packages.PackageService packages)
 {
     public const int ChunkSize = 8 * 1024 * 1024;
     public static readonly TimeSpan StaleAfter = TimeSpan.FromHours(24);
+    /// <summary>Gói SCORM/xAPI (.zip) tối đa 1 GB — như form tải lên thường của trang Gói SCORM.</summary>
+    public const long MaxPackageBytes = 1024L * 1024 * 1024;
 
-    private sealed record Meta(Guid UserId, string FileName, long Size);
+    /// <summary>Mục đích lượt tải: file bài giảng (mặc định) hoặc gói nội dung SCORM/xAPI.</summary>
+    public const string PurposeLesson = "lesson";
+    public const string PurposePackage = "package";
+
+    private sealed record Meta(Guid UserId, string FileName, long Size, string? Purpose = null);
 
     private string Folder => $"{tenant.TenantId ?? throw new ForbiddenException()}/uploads";
     private string PartKey(Guid id) => $"{Folder}/{id:N}.part";
     private string MetaKey(Guid id) => $"{Folder}/{id:N}.meta";
 
-    public async Task<UploadStart> StartAsync(string fileName, long size, CancellationToken ct = default)
+    public async Task<UploadStart> StartAsync(string fileName, long size, CancellationToken ct = default, string? purpose = null)
     {
         var name = Path.GetFileName(fileName ?? "");
         var ext = Path.GetExtension(name).ToLowerInvariant();
+        var isPackage = purpose == PurposePackage;
+        if (purpose is not (null or PurposeLesson or PurposePackage)) throw new ValidationException("Mục đích tải lên không hợp lệ.");
+        if (isPackage && ext != ".zip") throw new ValidationException("Gói nội dung phải là file .zip.");
         if (string.IsNullOrWhiteSpace(name) || !CourseAdminService.AllowedExtensions.Contains(ext)) throw new ValidationException($"Định dạng {(ext.Length == 0 ? "này" : ext)} không được hỗ trợ.");
         if (size <= 0) throw new ValidationException("File rỗng.");
+        if (isPackage && size > MaxPackageBytes) throw new ValidationException("Gói nội dung vượt quá 1 GB.");
         if (size > CourseAdminService.MaxUploadBytes) throw new ValidationException("File vượt quá 2 GB.");
         var id = Guid.NewGuid();
         Directory.CreateDirectory(Path.GetDirectoryName(storage.GetPhysicalPath(PartKey(id)))!);
         await using (File.Create(storage.GetPhysicalPath(PartKey(id)))) { }
-        await File.WriteAllTextAsync(storage.GetPhysicalPath(MetaKey(id)), JsonSerializer.Serialize(new Meta(user.RequireUserId(), name, size)), ct);
+        await File.WriteAllTextAsync(storage.GetPhysicalPath(MetaKey(id)), JsonSerializer.Serialize(new Meta(user.RequireUserId(), name, size, isPackage ? PurposePackage : PurposeLesson)), ct);
         return new UploadStart(id, ChunkSize);
     }
 
@@ -87,13 +97,31 @@ public sealed class ChunkedUploadService(IFileStorage storage, ITenantContext te
     /// <summary>Đủ dung lượng → gắn file vào bài giảng (dùng lại kiểm tra định dạng, dọn file cũ, xếp hàng HLS) rồi xoá file tạm.</summary>
     public async Task CompleteAsync(Guid id, Guid courseId, Guid lessonId, CancellationToken ct = default)
     {
-        var meta = await LoadAsync(id, ct);
-        var path = storage.GetPhysicalPath(PartKey(id));
-        var length = new FileInfo(path).Length;
-        if (length != meta.Size) throw new ValidationException($"Chưa tải đủ: {length}/{meta.Size} byte.");
-        await using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-            await courses.AttachLessonFileAsync(courseId, lessonId, fs, meta.FileName, length, ct);
+        var meta = await LoadCompleteAsync(id, PurposeLesson, ct);
+        await using (var fs = new FileStream(storage.GetPhysicalPath(PartKey(id)), FileMode.Open, FileAccess.Read, FileShare.Read))
+            await courses.AttachLessonFileAsync(courseId, lessonId, fs, meta.FileName, meta.Size, ct);
         await DiscardAsync(id);
+    }
+
+    /// <summary>Đủ dung lượng → nhập gói SCORM/xAPI (kiểm tra manifest, giải nén an toàn như tải lên thường) rồi xoá file tạm. Lỗi gói → vẫn xoá file tạm.</summary>
+    public async Task<Guid> CompletePackageAsync(Guid id, string? title, CancellationToken ct = default)
+    {
+        var meta = await LoadCompleteAsync(id, PurposePackage, ct);
+        try
+        {
+            await using var fs = new FileStream(storage.GetPhysicalPath(PartKey(id)), FileMode.Open, FileAccess.Read, FileShare.Read);
+            return (await packages.ImportAsync(fs, meta.FileName, title, ct)).Id;
+        }
+        finally { await DiscardAsync(id); }
+    }
+
+    private async Task<Meta> LoadCompleteAsync(Guid id, string purpose, CancellationToken ct)
+    {
+        var meta = await LoadAsync(id, ct);
+        if ((meta.Purpose ?? PurposeLesson) != purpose) throw new ValidationException("Lượt tải lên không dùng cho thao tác này.");
+        var length = new FileInfo(storage.GetPhysicalPath(PartKey(id))).Length;
+        if (length != meta.Size) throw new ValidationException($"Chưa tải đủ: {length}/{meta.Size} byte.");
+        return meta;
     }
 
     public Task AbortAsync(Guid id, CancellationToken ct = default) => LoadAsync(id, ct).ContinueWith(_ => DiscardAsync(id), ct).Unwrap();

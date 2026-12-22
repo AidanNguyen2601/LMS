@@ -1,5 +1,6 @@
 // Tải file lớn theo từng phần (8 MB) với thanh tiến trình, tự thử lại và nối tiếp khi mạng đứt.
 // Dùng: <form data-chunk-upload data-course=".." data-lesson=".."> có input[type=file], .upload-progress (.progress-bar, .upload-label), nút .upload-cancel.
+// Gói SCORM/xAPI: <form data-chunk-upload data-purpose="package"> (ô name="title" tuỳ chọn) — tải xong máy chủ nhập gói.
 // Không có JS hoặc trình duyệt cũ: form vẫn gửi bình thường (multipart) nên không mất chức năng.
 (function () {
     'use strict';
@@ -35,7 +36,8 @@
 
     async function upload(file) {
         const started = Date.now();
-        const start = await lms.api('POST', '/api/v1/admin/uploads', { fileName: file.name, size: file.size });
+        const purpose = form.dataset.purpose || 'lesson';
+        const start = await lms.api('POST', '/api/v1/admin/uploads', { fileName: file.name, size: file.size, purpose });
         const id = start.uploadId, chunk = start.chunkSize;
         let offset = 0, failures = 0;
         const show = sent => {
@@ -62,7 +64,8 @@
             }
         }
         label.textContent = lms.t('Đang xử lý file...');
-        await lms.api('POST', `/api/v1/admin/uploads/${id}/complete`, { courseId: form.dataset.course, lessonId: form.dataset.lesson });
+        if (purpose === 'package') await lms.api('POST', `/api/v1/admin/uploads/${id}/package`, { title: form.querySelector('[name=title]')?.value || null });
+        else await lms.api('POST', `/api/v1/admin/uploads/${id}/complete`, { courseId: form.dataset.course, lessonId: form.dataset.lesson });
     }
 
     window.addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.returnValue = ''; } });

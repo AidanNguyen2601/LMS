@@ -20,7 +20,8 @@ namespace Lms.Web.Api;
 /// <summary>Code: mã 6 số (hoặc mã dự phòng) khi tài khoản bật xác thực 2 lớp; không bật thì bỏ trống.</summary>
 public sealed record ProctorEventRequest(int Type);
 public sealed record DeviceRequest(string Token, string Platform, string? Name);
-public sealed record UploadStartRequest(string FileName, long Size);
+public sealed record UploadStartRequest(string FileName, long Size, string? Purpose = null);
+public sealed record UploadPackageRequest(string? Title);
 public sealed record UploadCompleteRequest(Guid CourseId, Guid LessonId);
 public sealed record TokenRequest(string Tenant, string Email, string Password, string? Code = null);
 public sealed record RefreshRequest(string RefreshToken);
@@ -274,7 +275,7 @@ public static class ApiEndpoints
         var uploads = admin.MapGroup("/uploads").RequirePermission(Permissions.CoursesManage);
         uploads.MapPost("", async (UploadStartRequest r, ChunkedUploadService s, CancellationToken ct) =>
         {
-            var u = await s.StartAsync(r.FileName, r.Size, ct);
+            var u = await s.StartAsync(r.FileName, r.Size, ct, r.Purpose);
             return Results.Ok(new { uploadId = u.UploadId, chunkSize = u.ChunkSize });
         });
         uploads.MapGet("/{id:guid}", async (Guid id, ChunkedUploadService s, CancellationToken ct) =>
@@ -291,6 +292,12 @@ public static class ApiEndpoints
         {
             await s.CompleteAsync(id, r.CourseId, r.LessonId, ct);
             return Results.Ok(new { done = true });
+        });
+        // Gói SCORM/xAPI lớn: tải từng phần (purpose = "package") rồi nhập gói
+        uploads.MapPost("/{id:guid}/package", async (Guid id, UploadPackageRequest r, ChunkedUploadService s, CancellationToken ct) =>
+        {
+            var packageId = await s.CompletePackageAsync(id, r.Title, ct);
+            return Results.Ok(new { packageId });
         });
         uploads.MapDelete("/{id:guid}", async (Guid id, ChunkedUploadService s, CancellationToken ct) =>
         {
