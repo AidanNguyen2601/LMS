@@ -4,6 +4,14 @@
 @inject TenantTime Time
 @{ ViewData["Title"] = "Sự kiện lỗi"; }
 <div class="lms-page-header"><h1>Sự kiện lỗi</h1></div>
+<p class="text-muted small">Người có quyền cấu hình hệ thống nhận <strong>Cảnh báo hệ thống</strong> (chuông + email, tối đa 3 giờ một lần) khi có sự kiện hết lượt chạy lại, sự kiện kẹt quá 1 giờ, webhook tự tắt, gửi email lỗi hoặc job nền lỗi.</p>
+<div class="card mb-3"><div class="card-header">Sự cố gần đây (30 ngày)</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Loại</th><th>Chi tiết gần nhất</th><th>Số lần</th><th>Lần cuối</th></tr></thead><tbody>
+    @if (Model.Incidents.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-3">Không có sự cố.</td></tr> }
+    @foreach (var i in Model.Incidents)
+    {
+        <tr><td class="text-nowrap">@Lms.Modules.Organization.Application.IncidentKinds.Label(i.Kind)</td><td class="small text-break" style="max-width:32rem">@i.Message</td><td>@i.Count</td><td class="text-nowrap">@Time.Format(i.LastSeenAt)</td></tr>
+    }</tbody></table></div></div>
 <p class="text-muted small">Bước xử lý tự động sau một sự kiện (cộng điểm, gửi thông báo, giao đào tạo...) bị lỗi sẽ nằm ở đây. Hệ thống tự chạy lại tối đa 6 lần; hết số lần thì cần chạy lại bằng tay. Chạy lại có thể lặp một phần tác dụng nếu lần trước đã làm dở.</p>
 <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
     <thead><tr><th>Sự kiện</th><th>Lỗi</th><th>Số lần</th><th>Trạng thái</th><th></th></tr></thead><tbody>

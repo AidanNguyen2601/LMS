@@ -161,6 +161,16 @@ public sealed class FailedEvent : TenantEntity
     public FailedEventStatus Status { get; set; } = FailedEventStatus.Pending;
 }
 
+/// <summary>Sự cố hệ thống (gửi email lỗi, job nền lỗi); cùng loại trong 15 phút gộp một dòng. Job cảnh báo đọc để báo quản trị.</summary>
+[NotAudited]
+public sealed class SystemIncident : TenantEntity
+{
+    public string Kind { get; set; } = "";
+    public string Message { get; set; } = "";
+    public int Count { get; set; } = 1;
+    public DateTime LastSeenAt { get; set; }
+}
+
 /// <summary>
 /// Outbox: sự kiện được ghi cùng giao dịch với dữ liệu nghiệp vụ, xoá sau khi phát xong. Dòng còn lại lâu nghĩa là ứng dụng đã dừng giữa chừng
 /// → job nền phát lại (ít nhất một lần).

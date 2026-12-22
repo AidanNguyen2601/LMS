@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddSingleton<IReportPdfRenderer, ReportPdfRenderer>();
         services.AddScoped<IEventBus, InProcessEventBus>();
         services.AddSingleton<EventRetryService>();
+        services.AddScoped<Lms.Infrastructure.Jobs.SystemAlertService>();
         services.AddScoped<AuditQueryService>();
 
         services.AddHttpClient("zoom", c => c.Timeout = TimeSpan.FromSeconds(20));

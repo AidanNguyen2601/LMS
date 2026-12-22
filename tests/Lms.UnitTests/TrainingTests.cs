@@ -877,3 +877,30 @@ public class ComplianceCsvTests
         Assert.Contains("2026-12-02 03:30", csv);   // 20:30 UTC = 03:30 hôm sau giờ Việt Nam
     }
 }
+
+public class SystemAlertRulesTests
+{
+    [Fact]
+    public void Compose_NothingToReport_ReturnsNull() =>
+        Assert.Null(Lms.Modules.Organization.Application.SystemAlertRules.Compose(new(0, 0, 0, [new("email", 0, "")])));
+
+    [Fact]
+    public void Compose_ListsEachProblem()
+    {
+        var text = Lms.Modules.Organization.Application.SystemAlertRules.Compose(new(2, 1, 1, [new("email", 5, "SmtpException — timeout")]))!;
+        Assert.Contains("2 sự kiện đã hết số lần chạy lại", text);
+        Assert.Contains("1 sự kiện chờ chạy lại quá 1 giờ", text);
+        Assert.Contains("1 webhook đã tự tắt", text);
+        Assert.Contains("Gửi email thất bại: 5 lần (gần nhất: SmtpException — timeout)", text);
+    }
+
+    [Fact]
+    public void Intervals()
+    {
+        var now = new DateTime(2026, 12, 22, 10, 0, 0, DateTimeKind.Utc);
+        Assert.True(Lms.Modules.Organization.Application.SystemAlertRules.CanSend(null, now));
+        Assert.False(Lms.Modules.Organization.Application.SystemAlertRules.CanSend(now.AddHours(-2), now));
+        Assert.True(Lms.Modules.Organization.Application.SystemAlertRules.CanSend(now.AddHours(-3), now));
+        Assert.False(Lms.Modules.Organization.Application.SystemAlertRules.IncludeStuck(now.AddHours(-23), now));
+    }
+}

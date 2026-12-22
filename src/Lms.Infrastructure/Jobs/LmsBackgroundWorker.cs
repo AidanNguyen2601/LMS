@@ -74,7 +74,26 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "Job nền lỗi ở tenant {Tenant}", tenantId);
+                await TenantStepAsync(tenantId, "ghi sự cố job nền", sp => sp.GetRequiredService<Lms.Modules.Organization.Application.IncidentService>()
+                    .RecordAsync(Lms.Modules.Organization.Application.IncidentKinds.JobFailed, $"{ex.GetType().Name} — {ex.Message}", ct), ct);
             }
+            // Cảnh báo chạy riêng: job chính lỗi vẫn báo được cho quản trị
+            await TenantStepAsync(tenantId, "cảnh báo hệ thống", sp => sp.GetRequiredService<SystemAlertService>().RunAsync(ct), ct);
+        }
+    }
+
+    /// <summary>Chạy một bước trong scope riêng của doanh nghiệp; lỗi chỉ ghi log (không làm dừng các doanh nghiệp khác).</summary>
+    private async Task TenantStepAsync(Guid tenantId, string name, Func<IServiceProvider, Task> step, CancellationToken ct)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            scope.ServiceProvider.GetRequiredService<RequestContext>().SetTenant(tenantId);
+            await step(scope.ServiceProvider);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Job nền: {Step} lỗi ở tenant {Tenant}", name, tenantId);
         }
     }
 }

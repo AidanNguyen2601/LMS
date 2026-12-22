@@ -2317,3 +2317,41 @@ public class CustomReportTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class SystemAlertTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Incidents_Merge_AndAlertAdminsOncePerInterval()
+    {
+        var admin = await f.DemoUserAsync("admin@demo.vn");
+        await using var s = f.Scope();
+        var incidents = s.ServiceProvider.GetRequiredService<IncidentService>();
+        var alerts = s.ServiceProvider.GetRequiredService<Lms.Infrastructure.Jobs.SystemAlertService>();
+        var settings = s.ServiceProvider.GetRequiredService<ITenantSettings>();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        try
+        {
+            await incidents.RecordAsync(IncidentKinds.EmailFailed, "SmtpException — lần 1");
+            await incidents.RecordAsync(IncidentKinds.EmailFailed, "SmtpException — lần 2");
+            var row = Assert.Single(await db.Set<SystemIncident>().AsNoTracking().Where(i => i.Kind == IncidentKinds.EmailFailed).ToListAsync());
+            Assert.Equal(2, row.Count);
+
+            var before = await db.Set<Lms.Modules.Engagement.Domain.Notification>().CountAsync(n => n.UserId == admin.Id && n.Title == "Cảnh báo hệ thống");
+            Assert.True(await alerts.RunAsync());
+            var msg = await db.Set<Lms.Modules.Engagement.Domain.Notification>().AsNoTracking()
+                .Where(n => n.UserId == admin.Id && n.Title == "Cảnh báo hệ thống").OrderByDescending(n => n.CreatedAt).FirstAsync();
+            Assert.Contains("Gửi email thất bại: 2 lần", msg.Message);
+
+            await incidents.RecordAsync(IncidentKinds.JobFailed, "Lỗi mới");
+            Assert.False(await alerts.RunAsync());   // chưa đủ 3 giờ: không gửi lại
+            Assert.Equal(before + 1, await db.Set<Lms.Modules.Engagement.Domain.Notification>().CountAsync(n => n.UserId == admin.Id && n.Title == "Cảnh báo hệ thống"));
+        }
+        finally
+        {
+            await db.Set<SystemIncident>().ExecuteDeleteAsync();
+            await settings.SetAsync(Lms.Infrastructure.Jobs.SystemAlertService.LastSentKey, null);
+            await settings.SetAsync(Lms.Infrastructure.Jobs.SystemAlertService.StuckSentKey, null);
+        }
+    }
+}

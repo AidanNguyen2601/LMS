@@ -9,7 +9,7 @@ namespace Lms.Modules.Engagement.Application;
 
 /// <summary>Thông báo chuông trong ứng dụng + email (nếu đã cấu hình SMTP) theo mẫu của doanh nghiệp. Lỗi gửi email không làm hỏng nghiệp vụ.</summary>
 public sealed class NotificationService(DbContext db, UserDirectory directory, IEmailSender email, EmailComposer composer, IPushQueue push, ITenantContext tenant,
-    ILogger<NotificationService> logger) : INotificationService
+    IncidentService incidents, ILogger<NotificationService> logger) : INotificationService
 {
     public Task NotifyAsync(Guid userId, string title, string message, string? link = null, bool sendEmail = false, CancellationToken ct = default) =>
         NotifyAsync(userId, title, message, link, sendEmail, new EmailTemplateData(EmailKinds.General, new Dictionary<string, string?>()), ct);
@@ -34,6 +34,8 @@ public sealed class NotificationService(DbContext db, UserDirectory directory, I
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Gửi email thông báo cho {UserId} thất bại", userId);
+            try { await incidents.RecordAsync(IncidentKinds.EmailFailed, $"\"{title}\": {ex.GetType().Name} — {ex.Message}", ct); }
+            catch (Exception rex) { logger.LogWarning(rex, "Không ghi được sự cố gửi email"); }
         }
     }
 

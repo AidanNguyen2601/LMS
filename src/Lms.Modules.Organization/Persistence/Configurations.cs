@@ -140,6 +140,17 @@ internal sealed class WebhookDeliveryConfig : IEntityTypeConfiguration<WebhookDe
     }
 }
 
+internal sealed class SystemIncidentConfig : IEntityTypeConfiguration<SystemIncident>
+{
+    public void Configure(EntityTypeBuilder<SystemIncident> b)
+    {
+        b.ToTable("system_incidents", Schema.Name);
+        b.Property(x => x.Kind).HasMaxLength(50);
+        b.Property(x => x.Message).HasMaxLength(1000);
+        b.HasIndex(x => new { x.TenantId, x.LastSeenAt });
+    }
+}
+
 internal sealed class FailedEventConfig : IEntityTypeConfiguration<FailedEvent>
 {
     public void Configure(EntityTypeBuilder<FailedEvent> b)

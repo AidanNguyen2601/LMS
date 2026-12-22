@@ -215,6 +215,7 @@ Từ điển ở `src/Lms.Web/Resources/SharedResource.en.resx`: **khoá = câu 
 - Log JSON cho hệ thống thu log: đặt `LOG_FORMAT=json` trong `.env`.
 - Xem log, trace, metric trên giao diện: đặt `OTEL_ENDPOINT=http://monitor:18889` trong `.env` rồi `docker compose --profile monitor up -d`, mở http://127.0.0.1:18888. Bảng này không có mật khẩu nên chỉ mở cho chính máy chủ (127.0.0.1); không đưa ra mạng ngoài.
 - Dùng hệ thống giám sát khác (Grafana, Datadog...): trỏ `OTEL_ENDPOINT` tới địa chỉ OTLP (gRPC) của hệ thống đó.
+- **Cảnh báo tự động**: người có quyền *Cấu hình hệ thống* nhận *Cảnh báo hệ thống* (chuông + email, tối đa 3 giờ một lần) khi có sự kiện hết lượt chạy lại, sự kiện kẹt quá 1 giờ, webhook tự tắt, gửi email lỗi hoặc job nền lỗi. Chi tiết ở *Hệ thống → Sự kiện lỗi*. Muốn đội vận hành nhận thêm qua email: đặt `ALERT_EMAIL=...` trong `.env`. Khi SMTP hỏng thì email cảnh báo cũng không đi được, chỉ còn chuông.
 
 ## 9. Xử lý sự cố
 

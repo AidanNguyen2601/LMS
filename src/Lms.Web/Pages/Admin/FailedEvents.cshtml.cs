@@ -11,11 +11,16 @@ namespace Lms.Web.Pages.Admin;
 
 /// <summary>Sự kiện xử lý lỗi: xem lỗi, chạy lại ngay hoặc xoá (kể cả sự kiện đã hết số lần thử).</summary>
 [HasPermission(Permissions.SettingsManage)]
-public sealed class FailedEventsModel(LmsDbContext db, EventRetryService retry) : LmsPageModel
+public sealed class FailedEventsModel(LmsDbContext db, EventRetryService retry, Lms.Modules.Organization.Application.IncidentService incidents) : LmsPageModel
 {
     public List<FailedEvent> Rows { get; private set; } = [];
+    public List<SystemIncident> Incidents { get; private set; } = [];
 
-    public async Task OnGetAsync() => Rows = await db.Set<FailedEvent>().AsNoTracking().OrderByDescending(f => f.CreatedAt).Take(200).ToListAsync(Ct);
+    public async Task OnGetAsync()
+    {
+        Rows = await db.Set<FailedEvent>().AsNoTracking().OrderByDescending(f => f.CreatedAt).Take(200).ToListAsync(Ct);
+        Incidents = await incidents.RecentAsync(50, Ct);
+    }
 
     public Task<IActionResult> OnPostRetryAsync(Guid id) => RunAndRedirectAsync(async () =>
     {

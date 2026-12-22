@@ -16,6 +16,7 @@ public static class OrganizationModule
         services.AddScoped<Application.Scim.ScimService>();
         services.AddScoped<SamlSettingsService>();
         services.AddScoped<UserService>();
+        services.AddScoped<IncidentService>();
         services.AddScoped<OrgService>();
         services.AddScoped<RoleService>();
         services.AddScoped<TenantService>();
