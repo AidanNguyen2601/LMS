@@ -7,7 +7,7 @@ RUN dotnet restore src/Lms.Web/Lms.Web.csproj
 RUN dotnet publish src/Lms.Web/Lms.Web.csproj -c Release -o /app --no-restore
 
 # ---- Runtime ----
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 # Tuỳ chọn nặng (đặt false trong .env để image nhẹ hơn, ứng dụng tự nhận biết và tắt tính năng tương ứng):
 #   INSTALL_FFMPEG       — chuyển video tải lên sang HLS
 #   INSTALL_LIBREOFFICE  — xem trực tiếp Word/PowerPoint/Excel (chuyển sang PDF)
