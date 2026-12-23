@@ -64,6 +64,7 @@ public static class NavMenu
         [
             new("Người dùng", "/Admin/Users/Index", "person-gear", Permissions.UsersManage),
             new("Phòng ban", "/Admin/Departments", "diagram-2", Permissions.OrgManage),
+            new("Nhóm người dùng", "/Admin/Groups", "people", Permissions.UsersManage),
             new("Chức danh", "/Admin/JobTitles", "person-badge", Permissions.OrgManage),
             new("Vai trò & quyền", "/Admin/Roles", "shield-lock", Permissions.RolesManage),
             new("Cấu hình", "/Admin/Settings", "gear", Permissions.SettingsManage),

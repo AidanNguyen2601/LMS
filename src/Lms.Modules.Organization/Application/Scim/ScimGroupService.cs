@@ -94,25 +94,25 @@ public static partial class ScimGroupParser
 }
 
 /// <summary>
-/// SCIM Groups ↔ phòng ban: mỗi nhóm của IdP là một phòng ban (tên nhóm = tên phòng ban), thành viên nhóm = nhân viên thuộc phòng ban đó.
-/// Nhóm khớp phòng ban đã có theo tên (không phân biệt hoa thường); người thuộc nhiều nhóm sẽ ở phòng ban của lần cập nhật sau cùng.
-/// Xoá nhóm = ngưng dùng phòng ban (không xoá, nhân viên giữ nguyên phòng ban cho lịch sử/báo cáo).
+/// SCIM Groups ↔ nhóm người dùng (UserGroup, nguồn SCIM): một người thuộc được nhiều nhóm; nhóm dùng làm đối tượng giao đào tạo.
+/// Phòng ban vẫn đồng bộ qua thuộc tính department của từng người dùng. Nhóm trùng tên với nhóm đã có (kể cả nhóm tạo tay) được dùng lại.
+/// Xoá nhóm = ngưng dùng (giữ dữ liệu); IdP tạo lại cùng tên thì nhóm được bật lại.
 /// </summary>
-public sealed class ScimGroupService(DbContext db, OrgService org, UserService users, IAppUrls urls)
+public sealed class ScimGroupService(DbContext db, UserGroupService groups, IAppUrls urls)
 {
     public const string GroupSchema = "urn:ietf:params:scim:schemas:core:2.0:Group";
 
     public async Task<ScimListResult> ListAsync(string? filter, int startIndex, int count, bool includeMembers, CancellationToken ct = default)
     {
         var name = ScimGroupParser.DisplayNameFrom(filter);
-        var q = db.Set<Department>().AsNoTracking().Where(d => d.IsActive);
-        if (name is not null) { var key = name.ToLower(); q = q.Where(d => d.Name.ToLower() == key); }
+        var q = db.Set<UserGroup>().AsNoTracking().Where(g => g.IsActive);
+        if (name is not null) { var key = name.ToLower(); q = q.Where(g => g.Name.ToLower() == key); }
         var total = await q.CountAsync(ct);
         startIndex = Math.Max(1, startIndex);
         count = Math.Clamp(count, 0, ScimService.MaxCount);
-        var page = await q.OrderBy(d => d.Name).ThenBy(d => d.Id).Skip(startIndex - 1).Take(count).ToListAsync(ct);
+        var page = await q.OrderBy(g => g.Name).ThenBy(g => g.Id).Skip(startIndex - 1).Take(count).ToListAsync(ct);
         var list = new List<Dictionary<string, object?>>();
-        foreach (var d in page) list.Add(await ToResourceAsync(d, includeMembers, ct));
+        foreach (var g in page) list.Add(await ToResourceAsync(g, includeMembers, ct));
         return new ScimListResult(total, startIndex, list);
     }
 
@@ -122,106 +122,69 @@ public sealed class ScimGroupService(DbContext db, OrgService org, UserService u
     public async Task<Dictionary<string, object?>> CreateAsync(JsonElement body, CancellationToken ct = default)
     {
         var name = ScimGroupParser.DisplayName(body) is { Length: > 0 } n ? n : throw new ScimException(400, "invalidValue", "Thiếu displayName.");
-        if (name.Length > 200) throw new ScimException(400, "invalidValue", "displayName tối đa 200 ký tự.");
-        var key = name.ToLower();
-        var existing = await db.Set<Department>().FirstOrDefaultAsync(d => d.Name.ToLower() == key, ct);
+        if (name.Length > UserGroupService.NameMax) throw new ScimException(400, "invalidValue", "displayName tối đa 200 ký tự.");
+        var existing = await groups.FindByNameAsync(name, ct);
         if (existing is { IsActive: true }) throw new ScimException(409, "uniqueness", $"Nhóm \"{name}\" đã tồn tại.");
-        var dept = existing is not null
-            ? await org.SaveDepartmentAsync(existing.Id, existing.Code, existing.Name, existing.ParentId, existing.ManagerId, true, existing.SortOrder, ct)   // nhóm bị xoá trước đó: dùng lại
-            : await org.SaveDepartmentAsync(null, await NewCodeAsync(name, ct), name, null, null, true, 0, ct);
-        if (ScimGroupParser.Members(body) is { } members) await SetMembersAsync(dept.Id, members, replace: false, ct);
-        return await GetAsync(dept.Id, true, ct);
+        Guid id;
+        if (existing is not null) { await groups.SetActiveAsync(existing.Id, true, ct); id = existing.Id; }   // nhóm bị xoá trước đó: dùng lại
+        else id = (await groups.SaveAsync(null, name, null, ct, UserGroupSource.Scim, allowScim: true)).Id;
+        if (ScimGroupParser.Members(body) is { } members) await groups.SetMembersAsync(id, members, replace: false, ct);
+        return await GetAsync(id, true, ct);
     }
 
-    /// <summary>PUT: thay tên và toàn bộ danh sách thành viên (thành viên không còn trong danh sách được bỏ khỏi phòng ban).</summary>
+    /// <summary>PUT: thay tên và toàn bộ danh sách thành viên.</summary>
     public async Task<Dictionary<string, object?>> ReplaceAsync(Guid id, JsonElement body, CancellationToken ct = default)
     {
-        var dept = await FindAsync(id, ct);
-        if (ScimGroupParser.DisplayName(body) is { Length: > 0 } name) await RenameAsync(dept, name, ct);
-        await SetMembersAsync(id, ScimGroupParser.Members(body) ?? [], replace: true, ct);
+        var g = await FindAsync(id, ct);
+        if (ScimGroupParser.DisplayName(body) is { Length: > 0 } name) await RenameAsync(g, name, ct);
+        await groups.SetMembersAsync(id, ScimGroupParser.Members(body) ?? [], replace: true, ct);
         return await GetAsync(id, true, ct);
     }
 
     public async Task<Dictionary<string, object?>?> PatchAsync(Guid id, JsonElement body, CancellationToken ct = default)
     {
-        var dept = await FindAsync(id, ct);
+        var g = await FindAsync(id, ct);
         var change = ScimGroupParser.Patch(body);
-        if (change.DisplayName is { Length: > 0 } name) await RenameAsync(dept, name, ct);
-        if (change.ReplaceMembers is { } all) await SetMembersAsync(id, all, replace: true, ct);
-        if (change.Add.Count > 0) await SetMembersAsync(id, change.Add, replace: false, ct);
-        if (change.Remove.Count > 0) await RemoveMembersAsync(id, change.Remove, ct);
+        if (change.DisplayName is { Length: > 0 } name) await RenameAsync(g, name, ct);
+        if (change.ReplaceMembers is { } all) await groups.SetMembersAsync(id, all, replace: true, ct);
+        if (change.Add.Count > 0) await groups.SetMembersAsync(id, change.Add, replace: false, ct);
+        if (change.Remove.Count > 0) await groups.RemoveMembersAsync(id, change.Remove, ct);
         return await GetAsync(id, true, ct);
     }
 
-    /// <summary>DELETE: ngưng dùng phòng ban (giữ dữ liệu); IdP tạo lại nhóm cùng tên thì phòng ban được bật lại.</summary>
     public async Task DeactivateAsync(Guid id, CancellationToken ct = default)
     {
-        var d = await FindAsync(id, ct);
-        await org.SaveDepartmentAsync(d.Id, d.Code, d.Name, d.ParentId, d.ManagerId, false, d.SortOrder, ct);
+        await FindAsync(id, ct);
+        await groups.SetActiveAsync(id, false, ct);
     }
 
-    private async Task<Department> FindAsync(Guid id, CancellationToken ct) =>
-        await db.Set<Department>().AsNoTracking().FirstOrDefaultAsync(d => d.Id == id && d.IsActive, ct) ?? throw new ScimException(404, "", "Không tìm thấy nhóm.");
+    private async Task<UserGroup> FindAsync(Guid id, CancellationToken ct) =>
+        await db.Set<UserGroup>().AsNoTracking().FirstOrDefaultAsync(g => g.Id == id && g.IsActive, ct) ?? throw new ScimException(404, "", "Không tìm thấy nhóm.");
 
-    private async Task RenameAsync(Department d, string name, CancellationToken ct)
+    private async Task RenameAsync(UserGroup g, string name, CancellationToken ct)
     {
-        if (name.Length > 200) throw new ScimException(400, "invalidValue", "displayName tối đa 200 ký tự.");
-        if (name == d.Name) return;
-        var key = name.ToLower();
-        if (await db.Set<Department>().AnyAsync(x => x.Id != d.Id && x.IsActive && x.Name.ToLower() == key, ct)) throw new ScimException(409, "uniqueness", $"Nhóm \"{name}\" đã tồn tại.");
-        await org.SaveDepartmentAsync(d.Id, d.Code, name, d.ParentId, d.ManagerId, d.IsActive, d.SortOrder, ct);
+        if (name == g.Name) return;
+        if (name.Length > UserGroupService.NameMax) throw new ScimException(400, "invalidValue", "displayName tối đa 200 ký tự.");
+        try { await groups.SaveAsync(g.Id, name, g.Description, ct, allowScim: true); }
+        catch (Lms.SharedKernel.Errors.ValidationException) { throw new ScimException(409, "uniqueness", $"Nhóm \"{name}\" đã tồn tại."); }
     }
 
-    /// <summary>Đưa người dùng vào phòng ban; replace = true thì người đang thuộc phòng ban mà không có trong danh sách bị bỏ ra. Id lạ (không thuộc doanh nghiệp) bị bỏ qua.</summary>
-    private async Task SetMembersAsync(Guid deptId, IReadOnlyCollection<Guid> memberIds, bool replace, CancellationToken ct)
-    {
-        var ids = memberIds.Distinct().ToList();
-        foreach (var u in await db.Set<User>().Include(u => u.Roles).Where(u => ids.Contains(u.Id) && u.DepartmentId != deptId).ToListAsync(ct))
-            await MoveAsync(u, deptId, ct);
-        if (replace)
-            foreach (var u in await db.Set<User>().Include(u => u.Roles).Where(u => u.DepartmentId == deptId && !ids.Contains(u.Id)).ToListAsync(ct))
-                await MoveAsync(u, null, ct);
-    }
-
-    private async Task RemoveMembersAsync(Guid deptId, IReadOnlyCollection<Guid> memberIds, CancellationToken ct)
-    {
-        var ids = memberIds.Distinct().ToList();
-        foreach (var u in await db.Set<User>().Include(u => u.Roles).Where(u => ids.Contains(u.Id) && u.DepartmentId == deptId).ToListAsync(ct))
-            await MoveAsync(u, null, ct);
-    }
-
-    /// <summary>Đổi phòng ban qua UserService (cùng kiểm tra, nhật ký và sự kiện như sửa người dùng; đối tượng giao đào tạo theo phòng ban tự cập nhật).</summary>
-    private Task MoveAsync(User u, Guid? deptId, CancellationToken ct) => users.UpdateAsync(u.Id, new UserInput
-    {
-        FullName = u.FullName, Email = u.Email, EmployeeCode = u.EmployeeCode, Phone = u.Phone, DepartmentId = deptId, JobTitleId = u.JobTitleId,
-        ManagerId = u.ManagerId, HireDate = u.HireDate, Status = u.Status, RoleIds = u.Roles.Select(r => r.RoleId).ToList(),
-    }, ct);
-
-    private async Task<string> NewCodeAsync(string name, CancellationToken ct)
-    {
-        var stem = TextUtil.Slugify(name, 40).ToUpperInvariant();
-        if (stem.Length == 0) stem = "SCIM";
-        var code = stem;
-        for (var i = 2; await db.Set<Department>().AnyAsync(d => d.Code == code, ct); i++) code = $"{stem}-{i}";
-        return code;
-    }
-
-    private async Task<Dictionary<string, object?>> ToResourceAsync(Department d, bool includeMembers, CancellationToken ct)
+    private async Task<Dictionary<string, object?>> ToResourceAsync(UserGroup g, bool includeMembers, CancellationToken ct)
     {
         var r = new Dictionary<string, object?>
         {
             ["schemas"] = new[] { GroupSchema },
-            ["id"] = d.Id.ToString(),
-            ["displayName"] = d.Name,
+            ["id"] = g.Id.ToString(),
+            ["displayName"] = g.Name,
             ["meta"] = new Dictionary<string, object?>
             {
-                ["resourceType"] = "Group", ["created"] = DateTime.SpecifyKind(d.CreatedAt, DateTimeKind.Utc),
-                ["lastModified"] = DateTime.SpecifyKind(d.UpdatedAt ?? d.CreatedAt, DateTimeKind.Utc), ["location"] = urls.Absolute($"/scim/v2/Groups/{d.Id}"),
+                ["resourceType"] = "Group", ["created"] = DateTime.SpecifyKind(g.CreatedAt, DateTimeKind.Utc),
+                ["lastModified"] = DateTime.SpecifyKind(g.UpdatedAt ?? g.CreatedAt, DateTimeKind.Utc), ["location"] = urls.Absolute($"/scim/v2/Groups/{g.Id}"),
             },
         };
         if (includeMembers)
-            r["members"] = (await db.Set<User>().AsNoTracking().Where(u => u.DepartmentId == d.Id).OrderBy(u => u.FullName).Select(u => new { u.Id, u.FullName }).ToListAsync(ct))
-                .Select(u => new Dictionary<string, object?> { ["value"] = u.Id.ToString(), ["display"] = u.FullName, ["$ref"] = urls.Absolute($"/scim/v2/Users/{u.Id}") }).ToList();
+            r["members"] = (await groups.MembersAsync(g.Id, ct))
+                .Select(u => new Dictionary<string, object?> { ["value"] = u.UserId.ToString(), ["display"] = u.FullName, ["$ref"] = urls.Absolute($"/scim/v2/Users/{u.UserId}") }).ToList();
         return r;
     }
 }

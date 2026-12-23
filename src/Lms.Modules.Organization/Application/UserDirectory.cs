@@ -45,6 +45,19 @@ public sealed class UserDirectory(DbContext db)
     public Task<List<LookupItem>> DepartmentsAsync(CancellationToken ct = default) =>
         db.Set<Department>().Where(d => d.IsActive).OrderBy(d => d.Name).Select(d => new LookupItem(d.Id, d.Name)).ToListAsync(ct);
 
+    /// <summary>Nhóm người dùng đang dùng (chọn làm đối tượng giao đào tạo).</summary>
+    public Task<List<LookupItem>> GroupsAsync(CancellationToken ct = default) =>
+        db.Set<UserGroup>().Where(g => g.IsActive).OrderBy(g => g.Name).Select(g => new LookupItem(g.Id, g.Name)).ToListAsync(ct);
+
+    /// <summary>Thành viên của các nhóm đang dùng (nhóm ngưng dùng → không ai).</summary>
+    public async Task<Dictionary<Guid, HashSet<Guid>>> GroupMembersAsync(IEnumerable<Guid> groupIds, CancellationToken ct = default)
+    {
+        var ids = groupIds.Distinct().ToList();
+        var rows = await (from m in db.Set<UserGroupMember>() join g in db.Set<UserGroup>() on m.GroupId equals g.Id
+                          where ids.Contains(m.GroupId) && g.IsActive select new { m.GroupId, m.UserId }).ToListAsync(ct);
+        return ids.ToDictionary(id => id, id => rows.Where(r => r.GroupId == id).Select(r => r.UserId).ToHashSet());
+    }
+
     public Task<List<LookupItem>> JobTitlesAsync(CancellationToken ct = default) =>
         db.Set<JobTitle>().Where(d => d.IsActive).OrderBy(d => d.Name).Select(d => new LookupItem(d.Id, d.Name)).ToListAsync(ct);
 

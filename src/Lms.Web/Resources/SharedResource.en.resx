@@ -2086,4 +2086,34 @@
   <data name="Cần 1–100 statement mỗi lần gửi." xml:space="preserve"><value>Send 1–100 statements per request.</value></data>
   <data name="Ngôn ngữ không hợp lệ (vi hoặc en)." xml:space="preserve"><value>Invalid language (vi or en).</value></data>
   <data name="Cùng chủ đề với khoá bạn đã học" xml:space="preserve"><value>Same topic as courses you have taken</value></data>
+  <data name="Xoá nhóm? Đợt giao dùng nhóm này sẽ không còn ai từ điều kiện này." xml:space="preserve"><value>Delete the group? Assignments using it will no longer match anyone through this rule.</value></data>
+  <data name="Nhóm đồng bộ từ SCIM chỉ sửa được ở IdP." xml:space="preserve"><value>Groups synced from SCIM can only be edited in the IdP.</value></data>
+  <data name="Nhóm đồng bộ từ SCIM chỉ xoá được ở IdP." xml:space="preserve"><value>Groups synced from SCIM can only be deleted in the IdP.</value></data>
+  <data name="Không tìm thấy nhóm người dùng." xml:space="preserve"><value>User group not found.</value></data>
+  <data name="Nhóm &quot;{s0}&quot; đã tồn tại." xml:space="preserve"><value>Group &quot;{s0}&quot; already exists.</value></data>
+  <data name="Tên nhóm không được để trống." xml:space="preserve"><value>Group name is required.</value></data>
+  <data name="Tên nhóm tối đa 200 ký tự." xml:space="preserve"><value>Group name can be at most 200 characters.</value></data>
+  <data name="Nhóm người dùng" xml:space="preserve"><value>User groups</value></data>
+  <data name="Nhóm mới" xml:space="preserve"><value>New group</value></data>
+  <data name="Nhóm tự do (VD &quot;Nhân viên mới Q1&quot;, &quot;Đội bán hàng miền Nam&quot;): một người thuộc được nhiều nhóm, khác với phòng ban. Chọn nhóm làm đối tượng ở Giao đào tạo; thành viên mới được giao ở lần đồng bộ tiếp theo. Nhóm đồng bộ từ SCIM (Entra ID/Okta) chỉ sửa được ở IdP." xml:space="preserve"><value>Free-form groups (e.g. &quot;New hires Q1&quot;, &quot;Southern sales team&quot;): a person can belong to many groups, unlike departments. Choose a group as an audience in Training assignments; new members are assigned at the next sync. Groups synced from SCIM (Entra ID/Okta) can only be edited in the IdP.</value></data>
+  <data name="Thành viên" xml:space="preserve"><value>Members</value></data>
+  <data name="Chưa có nhóm nào." xml:space="preserve"><value>No groups yet.</value></data>
+  <data name="Ngưng dùng" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Tạo tay" xml:space="preserve"><value>Manual</value></data>
+  <data name="Thêm nhóm" xml:space="preserve"><value>Add group</value></data>
+  <data name="Sửa nhóm" xml:space="preserve"><value>Edit group</value></data>
+  <data name="Tên nhóm" xml:space="preserve"><value>Group name</value></data>
+  <data name="Bật lại" xml:space="preserve"><value>Re-enable</value></data>
+  <data name="Xoá nhóm" xml:space="preserve"><value>Delete group</value></data>
+  <data name="Thành viên ({0})" xml:space="preserve"><value>Members ({0})</value></data>
+  <data name="Thêm người dùng (giữ Ctrl để chọn nhiều)" xml:space="preserve"><value>Add users (hold Ctrl to select several)</value></data>
+  <data name="Chưa có thành viên." xml:space="preserve"><value>No members yet.</value></data>
+  <data name="Bỏ" xml:space="preserve"><value>Remove</value></data>
+  <data name="Đã lưu nhóm." xml:space="preserve"><value>Group saved.</value></data>
+  <data name="Đã thêm thành viên." xml:space="preserve"><value>Members added.</value></data>
+  <data name="Đã bỏ thành viên." xml:space="preserve"><value>Member removed.</value></data>
+  <data name="Đã bật lại nhóm." xml:space="preserve"><value>Group re-enabled.</value></data>
+  <data name="Đã ngưng dùng nhóm." xml:space="preserve"><value>Group deactivated.</value></data>
+  <data name="Đã xoá nhóm." xml:space="preserve"><value>Group deleted.</value></data>
+  <data name="Chưa có nhóm — tạo ở Nhóm người dùng hoặc đồng bộ từ SCIM." xml:space="preserve"><value>No groups yet — create one in User groups or sync from SCIM.</value></data>
 </root>

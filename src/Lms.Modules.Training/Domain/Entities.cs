@@ -31,7 +31,7 @@ public sealed class TrainingAssignment : TenantEntity
     public List<AssignmentAudience> Audiences { get; set; } = [];
 }
 
-public enum AudienceKind { AllUsers = 1, Department = 2, JobTitle = 3, User = 4 }
+public enum AudienceKind { AllUsers = 1, Department = 2, JobTitle = 3, User = 4, Group = 5 }
 
 public sealed class AssignmentAudience : TenantEntity
 {

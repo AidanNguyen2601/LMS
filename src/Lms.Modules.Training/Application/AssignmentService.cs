@@ -123,8 +123,10 @@ public sealed class AssignmentService(DbContext db, IClock clock, UserDirectory 
         if (a.Status != AssignmentStatus.Active) throw new ValidationException("Đợt giao đang tạm dừng.");
         var users = await directory.GetAllAsync(true, ct);
         var parents = await directory.GetDepartmentParentsAsync(ct);
+        var groupIds = a.Audiences.Where(x => x.Kind == AudienceKind.Group && x.RefId != null).Select(x => x.RefId!.Value).ToList();
+        var groupMembers = groupIds.Count > 0 ? await directory.GroupMembersAsync(groupIds, ct) : null;
         var audience = AudienceResolver.Resolve(users.Select(u => new AudienceUser(u.Id, u.DepartmentId, u.JobTitleId, u.IsActive)), parents,
-            a.Audiences.Select(x => new AudienceRule(x.Kind, x.RefId, x.IncludeSubDepartments)));
+            a.Audiences.Select(x => new AudienceRule(x.Kind, x.RefId, x.IncludeSubDepartments)), groupMembers);
         var existing = (await db.Set<AssignmentTarget>().Where(t => t.AssignmentId == id).Select(t => t.UserId).ToListAsync(ct)).ToHashSet();
         var newUsers = audience.Where(u => !existing.Contains(u)).ToList();
         var now = clock.UtcNow;

@@ -15,6 +15,7 @@ public static class OrganizationModule
         services.AddScoped<TwoFactorService>();
         services.AddScoped<Application.Scim.ScimService>();
         services.AddScoped<Application.Scim.ScimGroupService>();
+        services.AddScoped<Application.UserGroupService>();
         services.AddScoped<SamlSettingsService>();
         services.AddScoped<UserService>();
         services.AddScoped<IncidentService>();

@@ -8,7 +8,9 @@ public sealed record AudienceUser(Guid Id, Guid? DepartmentId, Guid? JobTitleId,
 /// <summary>Xác định danh sách nhân viên thuộc đối tượng giao đào tạo (hợp của các điều kiện).</summary>
 public static class AudienceResolver
 {
-    public static HashSet<Guid> Resolve(IEnumerable<AudienceUser> users, IReadOnlyDictionary<Guid, Guid?> departmentParents, IEnumerable<AudienceRule> rules)
+    /// <summary>groupMembers: thành viên của nhóm người dùng (chỉ nhóm đang dùng); thiếu nhóm → không ai.</summary>
+    public static HashSet<Guid> Resolve(IEnumerable<AudienceUser> users, IReadOnlyDictionary<Guid, Guid?> departmentParents, IEnumerable<AudienceRule> rules,
+        IReadOnlyDictionary<Guid, HashSet<Guid>>? groupMembers = null)
     {
         var active = users.Where(u => u.IsActive).ToList();
         var result = new HashSet<Guid>();
@@ -20,6 +22,7 @@ public static class AudienceResolver
                 AudienceKind.User => active.Where(u => u.Id == rule.RefId),
                 AudienceKind.JobTitle => active.Where(u => u.JobTitleId == rule.RefId),
                 AudienceKind.Department => active.Where(u => u.DepartmentId is { } d && InDepartment(d, rule.RefId, rule.IncludeSubDepartments, departmentParents)),
+                AudienceKind.Group => rule.RefId is { } g && groupMembers?.GetValueOrDefault(g) is { } members ? active.Where(u => members.Contains(u.Id)) : [],
                 _ => [],
             };
             result.UnionWith(matched.Select(u => u.Id));

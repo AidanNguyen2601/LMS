@@ -101,6 +101,24 @@ public sealed class Department : TenantEntity
     public int SortOrder { get; set; }
 }
 
+public enum UserGroupSource { Manual = 0, Scim = 1 }
+
+/// <summary>Nhóm người dùng tự do (không phải phòng ban): một người thuộc được nhiều nhóm. Dùng làm đối tượng giao đào tạo; đồng bộ được từ SCIM Groups.</summary>
+public sealed class UserGroup : TenantEntity
+{
+    public string Name { get; set; } = "";
+    public string? Description { get; set; }
+    public UserGroupSource Source { get; set; }
+    /// <summary>Ngưng dùng (VD IdP xoá nhóm): không còn là đối tượng giao đào tạo, giữ dữ liệu.</summary>
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed class UserGroupMember : TenantEntity
+{
+    public Guid GroupId { get; set; }
+    public Guid UserId { get; set; }
+}
+
 public sealed class JobTitle : TenantEntity
 {
     public string Code { get; set; } = "";

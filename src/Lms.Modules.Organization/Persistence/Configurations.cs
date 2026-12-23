@@ -94,6 +94,29 @@ internal sealed class DepartmentConfig : IEntityTypeConfiguration<Department>
     }
 }
 
+internal sealed class UserGroupConfig : IEntityTypeConfiguration<UserGroup>
+{
+    public void Configure(EntityTypeBuilder<UserGroup> b)
+    {
+        b.ToTable("user_groups", Schema.Name);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.Description).HasMaxLength(1000);
+        b.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+internal sealed class UserGroupMemberConfig : IEntityTypeConfiguration<UserGroupMember>
+{
+    public void Configure(EntityTypeBuilder<UserGroupMember> b)
+    {
+        b.ToTable("user_group_members", Schema.Name);
+        b.HasIndex(x => new { x.GroupId, x.UserId }).IsUnique();
+        b.HasIndex(x => x.UserId);
+        b.HasOne<UserGroup>().WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class JobTitleConfig : IEntityTypeConfiguration<JobTitle>
 {
     public void Configure(EntityTypeBuilder<JobTitle> b)

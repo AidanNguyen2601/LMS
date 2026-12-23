@@ -19,6 +19,8 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
     [BindProperty] public List<Guid> DepartmentIds { get; set; } = [];
     [BindProperty] public List<Guid> JobTitleIds { get; set; } = [];
     [BindProperty] public List<Guid> UserIds { get; set; } = [];
+    [BindProperty] public List<Guid> GroupIds { get; set; } = [];
+    public List<LookupItem> Groups { get; private set; } = [];
     public List<LookupItem> Courses { get; private set; } = [];
     public List<LearningPath> Paths { get; private set; } = [];
     public List<LookupItem> Departments { get; private set; } = [];
@@ -42,6 +44,7 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
             DepartmentIds = a.Audiences.Where(x => x.Kind == AudienceKind.Department && x.RefId != null).Select(x => x.RefId!.Value).ToList();
             JobTitleIds = a.Audiences.Where(x => x.Kind == AudienceKind.JobTitle && x.RefId != null).Select(x => x.RefId!.Value).ToList();
             UserIds = a.Audiences.Where(x => x.Kind == AudienceKind.User && x.RefId != null).Select(x => x.RefId!.Value).ToList();
+            GroupIds = a.Audiences.Where(x => x.Kind == AudienceKind.Group && x.RefId != null).Select(x => x.RefId!.Value).ToList();
         }
         else if (courseId is not null) Input.CourseId = courseId;
     }
@@ -54,6 +57,7 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
         Input.Audiences.AddRange(DepartmentIds.Select(x => new AudienceRule(AudienceKind.Department, x, true)));
         Input.Audiences.AddRange(JobTitleIds.Select(x => new AudienceRule(AudienceKind.JobTitle, x, false)));
         Input.Audiences.AddRange(UserIds.Select(x => new AudienceRule(AudienceKind.User, x, false)));
+        Input.Audiences.AddRange(GroupIds.Select(x => new AudienceRule(AudienceKind.Group, x, false)));
         TrainingAssignment? saved = null;
         SyncResult? result = null;
         return await RunAsync(async () =>
@@ -74,6 +78,7 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
         Paths = (await paths.ListAsync(Ct)).Where(p => p.Status == PathStatus.Published).ToList();
         Departments = await directory.DepartmentsAsync(Ct);
         JobTitles = await directory.JobTitlesAsync(Ct);
+        Groups = await directory.GroupsAsync(Ct);
         Users = await users.LookupAsync(Ct);
     }
 }

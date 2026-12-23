@@ -30,7 +30,7 @@ public static class Labels
     };
     public static string Of(ResultVisibility r) => r switch { ResultVisibility.Immediately => "Ngay sau khi nộp", ResultVisibility.AfterClose => "Sau khi đóng đề", _ => "Không hiển thị" };
     public static string Of(AssignmentStatus s) => s switch { AssignmentStatus.Active => "Đang áp dụng", AssignmentStatus.Paused => "Tạm dừng", _ => "Lưu trữ" };
-    public static string Of(AudienceKind k) => k switch { AudienceKind.AllUsers => "Toàn công ty", AudienceKind.Department => "Phòng ban", AudienceKind.JobTitle => "Chức danh", _ => "Cá nhân" };
+    public static string Of(AudienceKind k) => k switch { AudienceKind.AllUsers => "Toàn công ty", AudienceKind.Department => "Phòng ban", AudienceKind.JobTitle => "Chức danh", AudienceKind.Group => "Nhóm người dùng", _ => "Cá nhân" };
     public static string Of(DueMode m) => m switch { DueMode.None => "Không có hạn", DueMode.FixedDate => "Ngày cố định", _ => "Số ngày sau khi giao" };
     public static string Of(SessionProvider p) => p switch { SessionProvider.Zoom => "Zoom", SessionProvider.Teams => "Microsoft Teams", _ => "Thủ công (dán link)" };
     public static string Of(SessionStatus s) => s switch { SessionStatus.Scheduled => "Sắp diễn ra", SessionStatus.Completed => "Đã diễn ra", _ => "Đã huỷ" };

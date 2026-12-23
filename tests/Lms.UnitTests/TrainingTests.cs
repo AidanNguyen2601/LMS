@@ -942,3 +942,21 @@ public class CustomReportDatasetTests
         Assert.False(CustomReportRules.RequiresOrgScope(ReportDataset.Certificates));
     }
 }
+
+public class AudienceGroupTests
+{
+    [Fact]
+    public void GroupRule_MatchesActiveMembersOnly_AndUnknownGroupMatchesNobody()
+    {
+        var g = Guid.NewGuid();
+        var u1 = new Lms.Modules.Training.Application.AudienceUser(Guid.NewGuid(), null, null, true);
+        var u2 = new Lms.Modules.Training.Application.AudienceUser(Guid.NewGuid(), null, null, false);   // ngừng hoạt động
+        var u3 = new Lms.Modules.Training.Application.AudienceUser(Guid.NewGuid(), null, null, true);
+        var members = new Dictionary<Guid, HashSet<Guid>> { [g] = [u1.Id, u2.Id] };
+        var r = Lms.Modules.Training.Application.AudienceResolver.Resolve([u1, u2, u3], new Dictionary<Guid, Guid?>(),
+            [new(Lms.Modules.Training.Domain.AudienceKind.Group, g, false)], members);
+        Assert.Equal([u1.Id], r);
+        Assert.Empty(Lms.Modules.Training.Application.AudienceResolver.Resolve([u1], new Dictionary<Guid, Guid?>(),
+            [new(Lms.Modules.Training.Domain.AudienceKind.Group, Guid.NewGuid(), false)], members));
+    }
+}

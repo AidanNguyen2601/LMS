@@ -1,0 +1,62 @@
+@page
+@using Lms.Modules.Organization.Domain
+@model GroupsModel
+@{ ViewData["Title"] = "Nhóm người dùng"; var g = Model.Current; var scim = g?.Source == UserGroupSource.Scim; }
+<div class="lms-page-header"><h1>Nhóm người dùng</h1>
+    @if (g is not null) { <a class="btn btn-primary" asp-page="Groups" asp-route-id=""><i class="bi bi-plus-lg me-1"></i>Nhóm mới</a> }</div>
+<div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+<p class="text-muted small">Nhóm tự do (VD "Nhân viên mới Q1", "Đội bán hàng miền Nam"): một người thuộc được nhiều nhóm, khác với phòng ban. Chọn nhóm làm đối tượng ở <a asp-page="/Admin/Assignments/Index">Giao đào tạo</a>; thành viên mới được giao ở lần đồng bộ tiếp theo. Nhóm đồng bộ từ SCIM (Entra ID/Okta) chỉ sửa được ở IdP.</p>
+<div class="row g-4">
+<div class="col-lg-5">
+    <div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Nhóm</th><th>Nguồn</th><th class="text-end">Thành viên</th></tr></thead><tbody>
+        @if (Model.Rows.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-3">Chưa có nhóm nào.</td></tr> }
+        @foreach (var r in Model.Rows)
+        {
+            <tr class="@(Model.Id == r.Id ? "table-active" : "")"><td><a asp-page="Groups" asp-route-id="@r.Id" class="fw-semibold">@r.Name</a>
+                @if (!r.IsActive) { <span class="badge text-bg-secondary ms-1">Ngưng dùng</span> }</td>
+                <td class="small">@(r.Source == UserGroupSource.Scim ? "SCIM" : "Tạo tay")</td><td class="text-end">@r.MemberCount</td></tr>
+        }</tbody></table></div></div>
+</div>
+<div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header">@(g is null ? "Thêm nhóm" : "Sửa nhóm")</div><div class="card-body">
+        <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="row g-2">
+            <div class="col-12"><label class="form-label">Tên nhóm</label><input class="form-control" name="Name" value="@Model.Name" maxlength="200" required disabled="@scim" /></div>
+            <div class="col-12"><label class="form-label">Mô tả</label><textarea class="form-control" name="Description" rows="2" maxlength="1000" disabled="@scim">@Model.Description</textarea></div>
+            @if (!scim) { <div class="col-12"><button class="btn btn-primary">Lưu</button></div> }
+        </form>
+        @if (g is not null)
+        {
+            <div class="d-flex gap-2 mt-3">
+                <form method="post" asp-page-handler="Active" asp-route-id="@g.Id"><input type="hidden" name="active" value="@(!g.IsActive)" />
+                    <button class="btn btn-sm btn-outline-secondary">@(g.IsActive ? "Ngưng dùng" : "Bật lại")</button></form>
+                @if (!scim) { <form method="post" asp-page-handler="Delete" asp-route-id="@g.Id" data-confirm="Xoá nhóm? Đợt giao dùng nhóm này sẽ không còn ai từ điều kiện này."><button class="btn btn-sm btn-outline-danger">Xoá nhóm</button></form> }
+            </div>
+        }
+    </div></div>
+    @if (g is not null)
+    {
+        <div class="card"><div class="card-header">Thành viên (@Model.Members.Count)</div>
+            @if (!scim)
+            {
+                <div class="card-body border-bottom">
+                    <form method="post" asp-page-handler="Add" asp-route-id="@g.Id" class="row g-2 align-items-end">
+                        <div class="col-md-9"><label class="form-label small">Thêm người dùng (giữ Ctrl để chọn nhiều)</label>
+                            <select class="form-select" name="UserIds" multiple size="5">@foreach (var u in Model.Users) { <option value="@u.Id">@u.Name</option> }</select></div>
+                        <div class="col-md-3"><button class="btn btn-outline-primary w-100">Thêm</button></div>
+                    </form>
+                </div>
+            }
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Họ tên</th><th>Phòng ban</th><th></th></tr></thead><tbody>
+                @if (Model.Members.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-3">Chưa có thành viên.</td></tr> }
+                @foreach (var m in Model.Members)
+                {
+                    <tr><td>@m.FullName<div class="small text-muted">@m.Email</div></td><td class="small">@m.Department</td>
+                        <td class="text-end">@if (!m.IsActive) { <span class="badge text-bg-secondary">Ngừng hoạt động</span> }
+                            @if (!scim) { <form method="post" asp-page-handler="Remove" asp-route-id="@g.Id" asp-route-userId="@m.UserId" class="d-inline"><button class="btn btn-sm btn-link text-danger p-0 ms-2">Bỏ</button></form> }</td></tr>
+                }</tbody></table></div>
+        </div>
+    }
+</div>
+</div>

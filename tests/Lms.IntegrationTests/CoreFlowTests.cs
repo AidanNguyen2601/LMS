@@ -2551,49 +2551,84 @@ public class ScimGroupTests(LmsFixture f)
     private static System.Text.Json.JsonElement J(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement.Clone();
 
     [Fact]
-    public async Task Groups_AreDepartments_CreatePatchPutDelete()
+    public async Task ScimGroups_AreUserGroups_CreatePatchPutDelete_AndKeepDepartments()
     {
         var an = await f.DemoUserAsync("an@demo.vn");
         var binh = await f.DemoUserAsync("binh@demo.vn");
         await using var s = f.Scope();
         var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
-        var groups = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimGroupService>();
-        var dev = await db.Set<Lms.Modules.Organization.Domain.Department>().AsNoTracking().FirstAsync(d => d.Code == "IT-DEV");
+        var scim = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.Scim.ScimGroupService>();
+        var groups = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.UserGroupService>();
         var name = "PW Nhóm SCIM " + Guid.NewGuid().ToString("N")[..6];
         Guid? groupId = null;
-        async Task<Guid?> DeptOf(Guid userId) => await db.Set<User>().AsNoTracking().Where(u => u.Id == userId).Select(u => u.DepartmentId).FirstAsync();
+        async Task<List<Guid>> Members(Guid g) => (await groups.MembersAsync(g)).Select(m => m.UserId).ToList();
         try
         {
-            // Nhóm đã có (phòng ban có sẵn) được IdP tìm thấy theo tên; tạo trùng tên → 409
-            var found = await groups.ListAsync("displayName eq \"Nhóm Phát triển\"", 1, 10, includeMembers: true);
-            Assert.Equal(1, found.Total);
-            Assert.Contains(((IEnumerable<Dictionary<string, object?>>)found.Resources[0]["members"]!), m => (string)m["value"]! == an.Id.ToString());
-            Assert.Equal(409, (await Assert.ThrowsAsync<Lms.Modules.Organization.Application.Scim.ScimException>(() => groups.CreateAsync(J("""{"displayName":"nhóm phát triển"}""")))).Status);
-
-            var created = await groups.CreateAsync(J($$"""{"displayName":"{{name}}","members":[{"value":"{{an.Id}}"},{"value":"{{binh.Id}}"},{"value":"{{Guid.NewGuid()}}"}]}"""));
+            var deptBefore = an.DepartmentId;
+            var created = await scim.CreateAsync(J($$"""{"displayName":"{{name}}","members":[{"value":"{{an.Id}}"},{"value":"{{binh.Id}}"},{"value":"{{Guid.NewGuid()}}"}]}"""));
             groupId = Guid.Parse((string)created["id"]!);
-            Assert.Equal(groupId, await DeptOf(an.Id));                        // thành viên nhóm = nhân viên của phòng ban
-            Assert.Equal(2, ((System.Collections.ICollection)created["members"]!).Count);   // id lạ bị bỏ qua
+            Assert.Equal(2, (await Members(groupId.Value)).Count);                     // id lạ bị bỏ qua
+            Assert.Equal(deptBefore, (await db.Set<User>().AsNoTracking().FirstAsync(u => u.Id == an.Id)).DepartmentId);   // phòng ban không đổi
+            Assert.Equal(409, (await Assert.ThrowsAsync<Lms.Modules.Organization.Application.Scim.ScimException>(() => scim.CreateAsync(J($$"""{"displayName":"{{name.ToUpper()}}"}""")))).Status);
+            Assert.Equal(1, (await scim.ListAsync($"displayName eq \"{name}\"", 1, 10, false)).Total);
 
-            await groups.PatchAsync(groupId.Value, J($$"""{"Operations":[{"op":"Remove","path":"members[value eq \"{{an.Id}}\"]"},{"op":"Replace","path":"displayName","value":"{{name}} (đổi tên)"}]}"""));
-            Assert.Null(await DeptOf(an.Id));
-            Assert.Equal(groupId, await DeptOf(binh.Id));
-            Assert.Equal(name + " (đổi tên)", (await groups.GetAsync(groupId.Value))["displayName"]);
+            await scim.PatchAsync(groupId.Value, J($$"""{"Operations":[{"op":"Remove","path":"members[value eq \"{{an.Id}}\"]"},{"op":"Replace","path":"displayName","value":"{{name}} 2"}]}"""));
+            Assert.Equal([binh.Id], await Members(groupId.Value));
+            Assert.Equal(name + " 2", (await groups.GetAsync(groupId.Value)).Name);
+            // Nhóm từ SCIM không sửa/xoá được trong trang quản trị
+            await Assert.ThrowsAsync<ValidationException>(() => groups.SaveAsync(groupId, "đổi tay", null));
+            await Assert.ThrowsAsync<ValidationException>(() => groups.DeleteAsync(groupId.Value));
 
-            await groups.ReplaceAsync(groupId.Value, J($$"""{"displayName":"{{name}}","members":[{"value":"{{an.Id}}"}]}"""));   // PUT: thay toàn bộ
-            Assert.Equal(groupId, await DeptOf(an.Id));
-            Assert.Null(await DeptOf(binh.Id));
+            await scim.ReplaceAsync(groupId.Value, J($$"""{"displayName":"{{name}}","members":[{"value":"{{an.Id}}"}]}"""));
+            Assert.Equal([an.Id], await Members(groupId.Value));
 
-            await groups.DeactivateAsync(groupId.Value);                       // xoá nhóm = ngưng dùng phòng ban
-            Assert.Equal(0, (await groups.ListAsync($"displayName eq \"{name}\"", 1, 10, false)).Total);
-            await Assert.ThrowsAsync<Lms.Modules.Organization.Application.Scim.ScimException>(() => groups.GetAsync(groupId.Value));
-            var again = await groups.CreateAsync(J($$"""{"displayName":"{{name}}"}"""));        // IdP tạo lại cùng tên → dùng lại phòng ban cũ
+            await scim.DeactivateAsync(groupId.Value);                                     // xoá nhóm = ngưng dùng
+            Assert.Equal(0, (await scim.ListAsync($"displayName eq \"{name}\"", 1, 10, false)).Total);
+            Assert.Empty(await s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.UserDirectory>().GroupsAsync().ContinueWith(t => t.Result.Where(g => g.Id == groupId).ToList()));
+            var again = await scim.CreateAsync(J($$"""{"displayName":"{{name}}"}"""));     // tạo lại cùng tên → bật lại nhóm cũ
             Assert.Equal(groupId.ToString(), again["id"]);
         }
         finally
         {
-            await db.Set<User>().Where(u => u.Id == an.Id || u.Id == binh.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.DepartmentId, dev.Id));
-            if (groupId is { } gid) await db.Set<Lms.Modules.Organization.Domain.Department>().Where(d => d.Id == gid).ExecuteDeleteAsync();
+            if (groupId is { } gid) await db.Set<Lms.Modules.Organization.Domain.UserGroup>().Where(g => g.Id == gid).ExecuteDeleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Assignment_ToGroup_AssignsMembersOnly()
+    {
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var groups = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.UserGroupService>();
+        var assignments = s.ServiceProvider.GetRequiredService<AssignmentService>();
+        var course = await db.Set<Course>().AsNoTracking().FirstAsync(c => c.Code == "KN-01");
+        var g = await groups.SaveAsync(null, "PW Đội thử " + Guid.NewGuid().ToString("N")[..6], "Nhóm tạo tay");
+        Guid? assignmentId = null;
+        try
+        {
+            await groups.SetMembersAsync(g.Id, [cuong.Id], replace: false);
+            var a = await assignments.SaveAsync(null, new AssignmentInput
+            {
+                Title = "PW giao theo nhóm", TargetType = AssignmentTargetType.Course, CourseId = course.Id, IsMandatory = false,
+                Audiences = [new AudienceRule(AudienceKind.Group, g.Id, false)],
+            });
+            assignmentId = a.Id;
+            var r = await assignments.SyncAsync(a.Id);
+            var targets = await db.Set<AssignmentTarget>().AsNoTracking().Where(t => t.AssignmentId == a.Id).Select(t => t.UserId).ToListAsync();
+            Assert.Equal([cuong.Id], targets);
+            await groups.SetActiveAsync(g.Id, false);                                       // nhóm ngưng dùng → không giao thêm ai
+            Assert.Equal(0, (await assignments.SyncAsync(a.Id)).Added);
+        }
+        finally
+        {
+            if (assignmentId is { } aid)
+            {
+                await db.Set<AssignmentTarget>().Where(t => t.AssignmentId == aid).ExecuteDeleteAsync();
+                await db.Set<Enrollment>().Where(e => e.UserId == cuong.Id && e.CourseId == course.Id).ExecuteDeleteAsync();
+                await db.Set<TrainingAssignment>().Where(t => t.Id == aid).ExecuteDeleteAsync();
+            }
+            await db.Set<Lms.Modules.Organization.Domain.UserGroup>().Where(x => x.Id == g.Id).ExecuteDeleteAsync();
         }
     }
 }
