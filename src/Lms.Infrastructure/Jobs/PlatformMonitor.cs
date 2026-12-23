@@ -1,0 +1,100 @@
+using System.Collections.Concurrent;
+using Lms.Modules.Learning.Domain;
+using Lms.Modules.Organization.Application;
+using Lms.Modules.Organization.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lms.Infrastructure.Jobs;
+
+public sealed record JobBeat(string Name, DateTime? LastStartedAt, DateTime? LastFinishedAt, TimeSpan? LastDuration, int Runs, string? LastError, DateTime? LastErrorAt);
+
+/// <summary>Nhịp chạy của job nền trên máy chủ này (lưu trong bộ nhớ: khởi động lại thì mất, nhiều máy chủ thì mỗi máy một bản).</summary>
+public sealed class JobHeartbeat
+{
+    public const string MainJob = "Job nền chính (nhắc hạn, đồng bộ đợt giao, báo cáo định kỳ...)";
+    private readonly ConcurrentDictionary<string, JobBeat> _beats = new();
+
+    /// <summary>Thời điểm ứng dụng khởi động (để biết job "chưa từng chạy" là bình thường hay đã đứng).</summary>
+    public DateTime StartedAt { get; } = DateTime.UtcNow;
+
+    public void Started(string name, DateTime now) =>
+        _beats.AddOrUpdate(name, _ => new JobBeat(name, now, null, null, 0, null, null), (_, b) => b with { LastStartedAt = now });
+
+    public void Finished(string name, DateTime now) =>
+        _beats.AddOrUpdate(name, _ => new JobBeat(name, null, now, null, 1, null, null),
+            (_, b) => b with { LastFinishedAt = now, LastDuration = b.LastStartedAt is { } s ? now - s : null, Runs = b.Runs + 1 });
+
+    public void Failed(string name, string error, DateTime now) =>
+        _beats.AddOrUpdate(name, _ => new JobBeat(name, null, null, null, 0, error, now), (_, b) => b with { LastError = error, LastErrorAt = now });
+
+    public IReadOnlyList<JobBeat> Snapshot() => _beats.Values.OrderBy(b => b.Name).ToList();
+}
+
+public enum MonitorLevel { Ok = 0, Warning = 1, Error = 2 }
+
+/// <summary>Số liệu vận hành của một doanh nghiệp (sự cố trong 24 giờ gần nhất, hàng đợi hiện tại).</summary>
+public sealed record TenantHealth(Guid TenantId, string Code, string Name, bool IsActive,
+    int PendingEvents, int DeadEvents, int StuckOutbox, int WebhookPending, int WebhookFailed24h, int DisabledWebhooks,
+    int EmailFailures24h, int JobFailures24h, int MediaQueued, int MediaFailed, string? LastIncident)
+{
+    public MonitorLevel Level => MonitorRules.Level(this);
+}
+
+/// <summary>Xếp mức cảnh báo. Thuần C# — xem tests.</summary>
+public static class MonitorRules
+{
+    public static readonly TimeSpan OutboxStuckAfter = TimeSpan.FromMinutes(10);
+
+    /// <summary>Lỗi: sự kiện hết lượt chạy lại, outbox kẹt (nghiệp vụ chưa được xử lý), job nền lỗi. Cần xem: có thứ đang chờ thử lại hoặc đã thất bại một phần.</summary>
+    public static MonitorLevel Level(TenantHealth h) =>
+        h.DeadEvents > 0 || h.StuckOutbox > 0 || h.JobFailures24h > 0 ? MonitorLevel.Error
+        : h.PendingEvents > 0 || h.WebhookFailed24h > 0 || h.DisabledWebhooks > 0 || h.EmailFailures24h > 0 || h.MediaFailed > 0 ? MonitorLevel.Warning
+        : MonitorLevel.Ok;
+
+    /// <summary>Job nền coi là đứng khi lần chạy xong gần nhất cũ hơn 3 chu kỳ (hoặc chưa từng chạy xong sau 3 chu kỳ kể từ khi khởi động).</summary>
+    public static bool IsStale(JobBeat? beat, TimeSpan interval, DateTime now, DateTime appStartedAt) =>
+        (beat?.LastFinishedAt ?? appStartedAt) < now - 3 * interval - TimeSpan.FromSeconds(30);
+
+    public static string Label(MonitorLevel l) => l switch { MonitorLevel.Error => "Lỗi", MonitorLevel.Warning => "Cần xem", _ => "Ổn" };
+}
+
+/// <summary>Tổng hợp tình trạng vận hành của mọi doanh nghiệp cho quản trị nền tảng (truy vấn liên tenant có chủ đích, chỉ đếm — không đọc nội dung).</summary>
+public sealed class PlatformMonitorService(DbContext db)
+{
+    public async Task<List<TenantHealth>> TenantsAsync(DateTime now, CancellationToken ct = default)
+    {
+        var since = now.AddHours(-24);
+        var outboxBefore = now - MonitorRules.OutboxStuckAfter;
+        var tenants = await db.Set<Tenant>().AsNoTracking().Where(t => !t.IsPlatform).OrderBy(t => t.Name).Select(t => new { t.Id, t.Code, t.Name, t.IsActive }).ToListAsync(ct);
+
+        static async Task<Dictionary<Guid, int>> Count<T>(IQueryable<T> q, CancellationToken ct) where T : Lms.SharedKernel.Domain.TenantEntity =>
+            await q.GroupBy(x => x.TenantId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+
+        var events = db.Set<FailedEvent>().IgnoreQueryFilters().AsNoTracking();
+        var pending = await Count(events.Where(e => e.Status == FailedEventStatus.Pending), ct);
+        var dead = await Count(events.Where(e => e.Status == FailedEventStatus.Dead), ct);
+        var outbox = await Count(db.Set<OutboxMessage>().IgnoreQueryFilters().AsNoTracking().Where(o => o.CreatedAt < outboxBefore), ct);
+        var deliveries = db.Set<WebhookDelivery>().IgnoreQueryFilters().AsNoTracking();
+        var hookPending = await Count(deliveries.Where(d => d.Status == WebhookDeliveryStatus.Pending), ct);
+        var hookFailed = await Count(deliveries.Where(d => d.Status == WebhookDeliveryStatus.Failed && (d.UpdatedAt ?? d.CreatedAt) > since), ct);
+        var hookDisabled = await Count(db.Set<WebhookEndpoint>().IgnoreQueryFilters().AsNoTracking().Where(w => !w.IsActive && w.DisabledReason != null), ct);
+        var incidents = await db.Set<SystemIncident>().IgnoreQueryFilters().AsNoTracking().Where(i => i.LastSeenAt > since)
+            .Select(i => new { i.TenantId, i.Kind, i.Count, i.Message, i.LastSeenAt }).ToListAsync(ct);
+        var lessons = db.Set<Lesson>().IgnoreQueryFilters().AsNoTracking();
+        var mediaQueued = await Count(lessons.Where(l => l.HlsStatus == HlsStatus.Pending || l.HlsStatus == HlsStatus.Processing
+                                                          || l.PreviewStatus == PreviewStatus.Pending || l.PreviewStatus == PreviewStatus.Processing), ct);
+        var mediaFailed = await Count(lessons.Where(l => l.HlsStatus == HlsStatus.Failed || l.PreviewStatus == PreviewStatus.Failed), ct);
+
+        return tenants.Select(t =>
+        {
+            var inc = incidents.Where(i => i.TenantId == t.Id).ToList();
+            var last = inc.OrderByDescending(i => i.LastSeenAt).FirstOrDefault();
+            return new TenantHealth(t.Id, t.Code, t.Name, t.IsActive,
+                pending.GetValueOrDefault(t.Id), dead.GetValueOrDefault(t.Id), outbox.GetValueOrDefault(t.Id),
+                hookPending.GetValueOrDefault(t.Id), hookFailed.GetValueOrDefault(t.Id), hookDisabled.GetValueOrDefault(t.Id),
+                inc.Where(i => i.Kind == IncidentKinds.EmailFailed).Sum(i => i.Count), inc.Where(i => i.Kind == IncidentKinds.JobFailed).Sum(i => i.Count),
+                mediaQueued.GetValueOrDefault(t.Id), mediaFailed.GetValueOrDefault(t.Id),
+                last is null ? null : $"{IncidentKinds.Label(last.Kind)}: {last.Message}");
+        }).OrderByDescending(h => h.Level).ThenBy(h => h.Name).ToList();
+    }
+}

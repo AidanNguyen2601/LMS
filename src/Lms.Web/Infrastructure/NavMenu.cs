@@ -73,6 +73,7 @@ public static class NavMenu
             new("Sự kiện lỗi", "/Admin/FailedEvents", "exclamation-triangle", Permissions.SettingsManage),
             new("Nhật ký thao tác", "/Admin/Audit", "journal-check", Permissions.AuditView),
             new("Doanh nghiệp (nền tảng)", "/Platform/Tenants", "buildings", null, true),
+            new("Theo dõi hệ thống", "/Platform/Monitor", "activity", null, true),
         ]),
     ];
 

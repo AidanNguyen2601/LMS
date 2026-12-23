@@ -960,3 +960,44 @@ public class AudienceGroupTests
             [new(Lms.Modules.Training.Domain.AudienceKind.Group, Guid.NewGuid(), false)], members));
     }
 }
+
+public class MonitorRulesTests
+{
+    private static Lms.Infrastructure.Jobs.TenantHealth H(int pending = 0, int dead = 0, int outbox = 0, int hookFailed = 0, int disabled = 0, int email = 0, int job = 0, int mediaFailed = 0) =>
+        new(Guid.NewGuid(), "x", "X", true, pending, dead, outbox, 3, hookFailed, disabled, email, job, 2, mediaFailed, null);
+
+    [Fact]
+    public void Level_ErrorWarningOk()
+    {
+        Assert.Equal(Lms.Infrastructure.Jobs.MonitorLevel.Ok, H().Level);                  // hàng đợi bình thường (webhook đang chờ, file đang chuyển) không phải lỗi
+        Assert.Equal(Lms.Infrastructure.Jobs.MonitorLevel.Error, H(dead: 1).Level);
+        Assert.Equal(Lms.Infrastructure.Jobs.MonitorLevel.Error, H(outbox: 1).Level);
+        Assert.Equal(Lms.Infrastructure.Jobs.MonitorLevel.Error, H(job: 2, email: 1).Level);
+        foreach (var w in new[] { H(pending: 1), H(hookFailed: 1), H(disabled: 1), H(email: 1), H(mediaFailed: 1) })
+            Assert.Equal(Lms.Infrastructure.Jobs.MonitorLevel.Warning, w.Level);
+    }
+
+    [Fact]
+    public void IsStale_AfterThreeIntervals()
+    {
+        var now = new DateTime(2026, 12, 23, 10, 0, 0, DateTimeKind.Utc);
+        var interval = TimeSpan.FromMinutes(5);
+        Lms.Infrastructure.Jobs.JobBeat Beat(DateTime? finished) => new("job", null, finished, null, 1, null, null);
+        Assert.False(Lms.Infrastructure.Jobs.MonitorRules.IsStale(Beat(now.AddMinutes(-14)), interval, now, now.AddHours(-1)));
+        Assert.True(Lms.Infrastructure.Jobs.MonitorRules.IsStale(Beat(now.AddMinutes(-20)), interval, now, now.AddHours(-1)));
+        Assert.False(Lms.Infrastructure.Jobs.MonitorRules.IsStale(null, interval, now, now.AddMinutes(-2)));   // vừa khởi động, chưa đến lượt chạy
+        Assert.True(Lms.Infrastructure.Jobs.MonitorRules.IsStale(null, interval, now, now.AddHours(-1)));
+    }
+
+    [Fact]
+    public void Heartbeat_RecordsRunsAndErrors()
+    {
+        var hb = new Lms.Infrastructure.Jobs.JobHeartbeat();
+        var t = new DateTime(2026, 12, 23, 10, 0, 0, DateTimeKind.Utc);
+        hb.Started("a", t); hb.Failed("a", "lỗi", t.AddSeconds(1)); hb.Finished("a", t.AddSeconds(4));
+        var b = Assert.Single(hb.Snapshot());
+        Assert.Equal(1, b.Runs);
+        Assert.Equal(TimeSpan.FromSeconds(4), b.LastDuration);
+        Assert.Equal("lỗi", b.LastError);
+    }
+}

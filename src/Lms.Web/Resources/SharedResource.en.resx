@@ -2116,4 +2116,35 @@
   <data name="Đã ngưng dùng nhóm." xml:space="preserve"><value>Group deactivated.</value></data>
   <data name="Đã xoá nhóm." xml:space="preserve"><value>Group deleted.</value></data>
   <data name="Chưa có nhóm — tạo ở Nhóm người dùng hoặc đồng bộ từ SCIM." xml:space="preserve"><value>No groups yet — create one in User groups or sync from SCIM.</value></data>
+  <data name="Theo dõi hệ thống" xml:space="preserve"><value>System monitor</value></data>
+  <data name="Máy chủ khởi động lúc {0}" xml:space="preserve"><value>Server started at {0}</value></data>
+  <data name="số liệu sự cố trong 24 giờ gần nhất" xml:space="preserve"><value>incident counts for the last 24 hours</value></data>
+  <data name="Làm mới" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Job nền" xml:space="preserve"><value>Background jobs</value></data>
+  <data name="Job nền đang tắt trên máy chủ này (Jobs:Enabled = false)." xml:space="preserve"><value>Background jobs are turned off on this server (Jobs:Enabled = false).</value></data>
+  <data name="Job nền chính không chạy xong quá 3 chu kỳ — nhắc hạn, đồng bộ đợt giao, báo cáo định kỳ có thể đang ngừng. Xem log máy chủ." xml:space="preserve"><value>The main background job has not finished for over 3 cycles — reminders, assignment sync and scheduled reports may have stopped. Check the server log.</value></data>
+  <data name="Job" xml:space="preserve"><value>Job</value></data>
+  <data name="Chạy xong gần nhất" xml:space="preserve"><value>Last finished</value></data>
+  <data name="Thời gian chạy" xml:space="preserve"><value>Duration</value></data>
+  <data name="Số lượt" xml:space="preserve"><value>Runs</value></data>
+  <data name="Lỗi gần nhất" xml:space="preserve"><value>Last error</value></data>
+  <data name="Chưa có lượt chạy nào kể từ khi máy chủ khởi động (chu kỳ {0} phút)." xml:space="preserve"><value>No runs since the server started (cycle: {0} minutes).</value></data>
+  <data name="{0} giây" xml:space="preserve"><value>{0} s</value></data>
+  <data name="Dữ liệu job lưu trong bộ nhớ của máy chủ đang xem (khởi động lại thì đếm lại). Báo khi cả ứng dụng ngừng chạy cần công cụ bên ngoài gọi /health." xml:space="preserve"><value>Job data is kept in this server's memory (it resets on restart). Alerting when the whole application is down needs an external tool calling /health.</value></data>
+  <data name="Theo doanh nghiệp" xml:space="preserve"><value>By organization</value></data>
+  <data name="Tình trạng" xml:space="preserve"><value>Status</value></data>
+  <data name="Outbox kẹt" xml:space="preserve"><value>Stuck outbox</value></data>
+  <data name="Email lỗi" xml:space="preserve"><value>Email failures</value></data>
+  <data name="Job lỗi" xml:space="preserve"><value>Job failures</value></data>
+  <data name="Chuyển đổi file" xml:space="preserve"><value>File conversion</value></data>
+  <data name="Sự cố gần nhất" xml:space="preserve"><value>Latest incident</value></data>
+  <data name="Đã khoá" xml:space="preserve"><value>Locked</value></data>
+  <data name="Cần xem" xml:space="preserve"><value>Needs attention</value></data>
+  <data name="Ổn" xml:space="preserve"><value>OK</value></data>
+  <data name="&quot;Lỗi&quot;: sự kiện đã hết lượt chạy lại, outbox kẹt hoặc job nền lỗi — nghiệp vụ có thể chưa được xử lý. &quot;Cần xem&quot;: đang chờ thử lại hoặc thất bại một phần (webhook, email, chuyển đổi file). Chi tiết từng doanh nghiệp: quản trị doanh nghiệp xem ở Sự kiện lỗi và Webhook." xml:space="preserve"><value>&quot;Error&quot;: events ran out of retries, stuck outbox or background job failures — business actions may not have been processed. &quot;Needs attention&quot;: waiting to retry or partially failed (webhooks, email, file conversion). Per-organization details: the organization's admin sees Failed events and Webhooks.</value></data>
+  <data name="Sự kiện chờ chạy lại / đã hết lượt" xml:space="preserve"><value>Events waiting to retry / out of retries</value></data>
+  <data name="Outbox chưa phát sau 10 phút" xml:space="preserve"><value>Outbox not published after 10 minutes</value></data>
+  <data name="Đang chờ gửi / thất bại 24h / địa chỉ tự tắt" xml:space="preserve"><value>Pending / failed in 24h / auto-disabled endpoints</value></data>
+  <data name="Video/tài liệu đang chờ chuyển đổi / lỗi" xml:space="preserve"><value>Videos/documents waiting for conversion / failed</value></data>
+  <data name="Job nền chính (nhắc hạn, đồng bộ đợt giao, báo cáo định kỳ...)" xml:space="preserve"><value>Main background job (reminders, assignment sync, scheduled reports...)</value></data>
 </root>

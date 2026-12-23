@@ -78,7 +78,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - **Mẫu email theo doanh nghiệp** (*Hệ thống → Mẫu email*): sửa tiêu đề/nội dung từng loại email, lời chào, chân thư; gửi thử
 
 ### Nền tảng & tích hợp
-- **Multi-tenant**: mỗi doanh nghiệp dữ liệu riêng, thương hiệu (màu, **logo**), múi giờ, tên miền riêng; trang quản trị nền tảng tạo doanh nghiệp
+- **Multi-tenant**: mỗi doanh nghiệp dữ liệu riêng, thương hiệu (màu, **logo**), múi giờ, tên miền riêng; trang quản trị nền tảng tạo doanh nghiệp; trang *Theo dõi hệ thống* (quản trị nền tảng) xem nhịp chạy job nền, sự kiện lỗi, outbox kẹt, webhook, email/job lỗi và hàng đợi chuyển đổi file của mọi doanh nghiệp
 - **Bảo mật tài khoản**: quên mật khẩu qua email (link 30 phút, dùng một lần), **xác thực 2 lớp** bằng Google/Microsoft Authenticator + 10 mã dự phòng (*Tài khoản → Xác thực 2 lớp*; quản trị tắt giúp khi nhân viên mất điện thoại)
 - **Phân quyền** theo tính năng (16 quyền, gồm *Lập kế hoạch đào tạo* và *Duyệt kế hoạch*), 5 vai trò mẫu, vai trò tuỳ chỉnh
 - **SSO** Microsoft Entra ID (Azure AD) & Google (OpenID Connect), giới hạn theo tên miền email, tự tạo tài khoản

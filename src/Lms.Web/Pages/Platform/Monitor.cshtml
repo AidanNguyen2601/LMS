@@ -1,0 +1,43 @@
+@page
+@using Lms.Infrastructure.Jobs
+@model MonitorModel
+@inject TenantTime Time
+@{
+    ViewData["Title"] = "Theo dõi hệ thống";
+    string Badge(MonitorLevel l) => l switch { MonitorLevel.Error => "text-bg-danger", MonitorLevel.Warning => "text-bg-warning", _ => "text-bg-success" };
+    string N(int v, string cls = "text-danger") => v == 0 ? "<span class=\"text-muted\">0</span>" : $"<strong class=\"{cls}\">{v}</strong>";
+}
+<div class="lms-page-header"><div><h1>Theo dõi hệ thống</h1><div class="text-muted small">Máy chủ khởi động lúc @Time.Format(Model.StartedAt) · số liệu sự cố trong 24 giờ gần nhất</div></div>
+    <a class="btn btn-outline-secondary" asp-page="Monitor"><i class="bi bi-arrow-clockwise me-1"></i>Làm mới</a></div>
+
+<div class="card mb-4"><div class="card-header">Job nền</div><div class="card-body">
+    @if (!Model.JobsEnabled) { <div class="alert alert-secondary py-2 small mb-2">Job nền đang tắt trên máy chủ này (Jobs:Enabled = false).</div> }
+    else if (Model.MainJobStale) { <div class="alert alert-danger py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>Job nền chính không chạy xong quá 3 chu kỳ — nhắc hạn, đồng bộ đợt giao, báo cáo định kỳ có thể đang ngừng. Xem log máy chủ.</div> }
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Job</th><th>Chạy xong gần nhất</th><th>Thời gian chạy</th><th class="text-end">Số lượt</th><th>Lỗi gần nhất</th></tr></thead><tbody>
+        @if (Model.Jobs.Count == 0) { <tr><td colspan="5" class="text-muted small">Chưa có lượt chạy nào kể từ khi máy chủ khởi động (chu kỳ @Model.Interval.TotalMinutes.ToString("0.#") phút).</td></tr> }
+        @foreach (var j in Model.Jobs)
+        {
+            <tr><td>@j.Name</td><td>@(j.LastFinishedAt is { } f ? Time.Format(f) : "—")</td><td>@(j.LastDuration is { } d ? d.TotalSeconds.ToString("0.#") + " giây" : "—")</td>
+                <td class="text-end">@j.Runs</td><td class="small text-break">@(j.LastError is null ? "—" : $"{Time.Format(j.LastErrorAt)}: {j.LastError}")</td></tr>
+        }</tbody></table></div>
+    <div class="form-text">Dữ liệu job lưu trong bộ nhớ của máy chủ đang xem (khởi động lại thì đếm lại). Báo khi cả ứng dụng ngừng chạy cần công cụ bên ngoài gọi <code>/health</code>.</div>
+</div></div>
+
+<div class="card"><div class="card-header">Theo doanh nghiệp</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Doanh nghiệp</th><th>Tình trạng</th><th class="text-end" title="Sự kiện chờ chạy lại / đã hết lượt">Sự kiện lỗi</th><th class="text-end" title="Outbox chưa phát sau 10 phút">Outbox kẹt</th>
+        <th class="text-end" title="Đang chờ gửi / thất bại 24h / địa chỉ tự tắt">Webhook</th><th class="text-end">Email lỗi</th><th class="text-end">Job lỗi</th>
+        <th class="text-end" title="Video/tài liệu đang chờ chuyển đổi / lỗi">Chuyển đổi file</th><th>Sự cố gần nhất</th></tr></thead><tbody>
+    @foreach (var t in Model.Tenants)
+    {
+        <tr><td><span class="fw-medium">@t.Name</span> <span class="small text-muted">@t.Code</span>@if (!t.IsActive) { <span class="badge text-bg-secondary ms-1">Đã khoá</span> }</td>
+            <td><span class="badge @Badge(t.Level)">@MonitorRules.Label(t.Level)</span></td>
+            <td class="text-end">@Html.Raw(N(t.PendingEvents, "text-warning")) / @Html.Raw(N(t.DeadEvents))</td>
+            <td class="text-end">@Html.Raw(N(t.StuckOutbox))</td>
+            <td class="text-end">@t.WebhookPending / @Html.Raw(N(t.WebhookFailed24h, "text-warning")) / @Html.Raw(N(t.DisabledWebhooks, "text-warning"))</td>
+            <td class="text-end">@Html.Raw(N(t.EmailFailures24h, "text-warning"))</td>
+            <td class="text-end">@Html.Raw(N(t.JobFailures24h))</td>
+            <td class="text-end">@t.MediaQueued / @Html.Raw(N(t.MediaFailed, "text-warning"))</td>
+            <td class="small text-break" style="max-width:22rem">@t.LastIncident</td></tr>
+    }</tbody></table></div></div>
+<p class="form-text mt-2">"Lỗi": sự kiện đã hết lượt chạy lại, outbox kẹt hoặc job nền lỗi — nghiệp vụ có thể chưa được xử lý. "Cần xem": đang chờ thử lại hoặc thất bại một phần (webhook, email, chuyển đổi file). Chi tiết từng doanh nghiệp: quản trị doanh nghiệp xem ở <em>Sự kiện lỗi</em> và <em>Webhook</em>.</p>

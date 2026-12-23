@@ -79,6 +79,8 @@ public static class DependencyInjection
 
         services.AddOrganizationModule().AddLearningModule().AddAssessmentModule().AddTrainingModule().AddEngagementModule();
 
+        services.AddSingleton<JobHeartbeat>();
+        services.AddScoped<PlatformMonitorService>();
         services.AddSingleton<LmsBackgroundWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<LmsBackgroundWorker>());
         return services;

@@ -16,12 +16,16 @@ namespace Lms.Infrastructure.Jobs;
 /// tự giao đào tạo cho nhân viên mới, mở chu kỳ đào tạo lại, gửi nhắc hạn/quá hạn, nhắc lớp học, nộp bài thi quá giờ.
 /// Chạy nhiều instance: khoá phân tán bảo đảm mỗi lượt chỉ một instance chạy job.
 /// </summary>
-public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistributedLock distributed, IConfiguration config, ILogger<LmsBackgroundWorker> logger) : BackgroundService
+public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistributedLock distributed, IConfiguration config, ILogger<LmsBackgroundWorker> logger, JobHeartbeat heartbeat) : BackgroundService
 {
+    /// <summary>Chu kỳ chạy (Jobs:IntervalSeconds, mặc định 300 giây, tối thiểu 30).</summary>
+    public TimeSpan Interval => TimeSpan.FromSeconds(Math.Max(30, int.TryParse(config["Jobs:IntervalSeconds"], out var s) ? s : 300));
+    public bool Enabled => !string.Equals(config["Jobs:Enabled"], "false", StringComparison.OrdinalIgnoreCase);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (string.Equals(config["Jobs:Enabled"], "false", StringComparison.OrdinalIgnoreCase)) return;
-        var interval = TimeSpan.FromSeconds(Math.Max(30, int.TryParse(config["Jobs:IntervalSeconds"], out var s) ? s : 300));
+        if (!Enabled) return;
+        var interval = Interval;
         try { await Task.Delay(TimeSpan.FromSeconds(20), stoppingToken); } catch (OperationCanceledException) { return; }
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -35,6 +39,13 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
         // Nhiều instance: mỗi lượt chỉ một nơi chạy job (tránh gửi nhắc, báo cáo trùng)
         await using var jobLock = await distributed.TryAcquireAsync("jobs", ct);
         if (jobLock is null) return;
+        heartbeat.Started(JobHeartbeat.MainJob, DateTime.UtcNow);
+        try { await RunTenantsAsync(ct); }
+        finally { heartbeat.Finished(JobHeartbeat.MainJob, DateTime.UtcNow); }
+    }
+
+    private async Task RunTenantsAsync(CancellationToken ct)
+    {
         List<Guid> tenantIds;
         try
         {
@@ -45,6 +56,7 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Job nền: không đọc được danh sách doanh nghiệp");
+            heartbeat.Failed(JobHeartbeat.MainJob, $"Không đọc được danh sách doanh nghiệp: {ex.GetType().Name}", DateTime.UtcNow);
             return;
         }
         foreach (var tenantId in tenantIds)
@@ -74,6 +86,7 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "Job nền lỗi ở tenant {Tenant}", tenantId);
+                heartbeat.Failed(JobHeartbeat.MainJob, $"{ex.GetType().Name} — {ex.Message}", DateTime.UtcNow);
                 await TenantStepAsync(tenantId, "ghi sự cố job nền", sp => sp.GetRequiredService<Lms.Modules.Organization.Application.IncidentService>()
                     .RecordAsync(Lms.Modules.Organization.Application.IncidentKinds.JobFailed, $"{ex.GetType().Name} — {ex.Message}", ct), ct);
             }

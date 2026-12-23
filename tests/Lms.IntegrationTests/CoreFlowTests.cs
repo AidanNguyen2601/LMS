@@ -2646,3 +2646,26 @@ public class DemoTopUpTests(LmsFixture f)
         Assert.Empty(added);   // dữ liệu demo mới đã có lượt thi mẫu → không thêm gì
     }
 }
+
+[Collection(DbCollection.Name)]
+public class PlatformMonitorTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Tenants_CountAcrossTenants_AndFlagDeadEvents()
+    {
+        await using var s = f.Scope(Guid.Empty);   // quản trị nền tảng: không gắn doanh nghiệp
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var monitor = s.ServiceProvider.GetRequiredService<Lms.Infrastructure.Jobs.PlatformMonitorService>();
+        var dead = new FailedEvent { TenantId = f.DemoTenantId, EventType = "PW", Handler = "PW", Payload = "{}", Status = FailedEventStatus.Dead, NextAttemptAt = DateTime.UtcNow };
+        db.Add(dead);
+        await db.SaveChangesAsync();
+        try
+        {
+            var demo = (await monitor.TenantsAsync(DateTime.UtcNow)).Single(t => t.TenantId == f.DemoTenantId);
+            Assert.True(demo.DeadEvents >= 1);
+            Assert.Equal(Lms.Infrastructure.Jobs.MonitorLevel.Error, demo.Level);
+            Assert.DoesNotContain((await monitor.TenantsAsync(DateTime.UtcNow)), t => t.Code == "system");   // tenant hệ thống không liệt kê
+        }
+        finally { await db.Set<FailedEvent>().IgnoreQueryFilters().Where(e => e.Id == dead.Id).ExecuteDeleteAsync(); }
+    }
+}
