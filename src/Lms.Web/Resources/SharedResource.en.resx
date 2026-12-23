@@ -2274,4 +2274,24 @@
   <data name="Kết quả" xml:space="preserve"><value>Result</value></data>
   <data name="Chưa có" xml:space="preserve"><value>None yet</value></data>
   <data name="Cảnh báo sao lưu" xml:space="preserve"><value>Backup alert</value></data>
+  <data name="Đăng xuất mọi thiết bị khác (giữ thiết bị này)?" xml:space="preserve"><value>Sign out all other devices (keep this one)?</value></data>
+  <data name="Đăng xuất người dùng này khỏi mọi thiết bị?" xml:space="preserve"><value>Sign this user out of all devices?</value></data>
+  <data name="Không tìm thấy phiên đăng nhập." xml:space="preserve"><value>Sign-in session not found.</value></data>
+  <data name="Thiết bị đang đăng nhập" xml:space="preserve"><value>Signed-in devices</value></data>
+  <data name="Đăng xuất mọi thiết bị khác" xml:space="preserve"><value>Sign out all other devices</value></data>
+  <data name="Thiết bị" xml:space="preserve"><value>Device</value></data>
+  <data name="Địa chỉ IP" xml:space="preserve"><value>IP address</value></data>
+  <data name="Đăng nhập lúc" xml:space="preserve"><value>Signed in at</value></data>
+  <data name="Hoạt động gần nhất" xml:space="preserve"><value>Last active</value></data>
+  <data name="Thiết bị này" xml:space="preserve"><value>This device</value></data>
+  <data name="Đăng xuất thiết bị này" xml:space="preserve"><value>Sign out this device</value></data>
+  <data name="Không có phiên nào được ghi nhận (phiên đăng nhập trước khi có tính năng này không hiện ở đây)." xml:space="preserve"><value>No sessions recorded (sessions started before this feature are not shown).</value></data>
+  <data name="Thấy thiết bị lạ: đăng xuất thiết bị đó và đổi mật khẩu. Ứng dụng di động đăng nhập riêng, không hiện ở đây." xml:space="preserve"><value>If you see an unknown device, sign it out and change your password. The mobile app signs in separately and is not listed here.</value></data>
+  <data name="Đã đăng xuất thiết bị." xml:space="preserve"><value>Device signed out.</value></data>
+  <data name="Đã đăng xuất mọi thiết bị khác." xml:space="preserve"><value>All other devices signed out.</value></data>
+  <data name="Đăng xuất mọi phiên" xml:space="preserve"><value>Sign out everywhere</value></data>
+  <data name="Đã đăng xuất mọi phiên của người dùng." xml:space="preserve"><value>The user has been signed out everywhere.</value></data>
+  <data name="Tự đăng xuất khi không hoạt động (phút)" xml:space="preserve"><value>Sign out after inactivity (minutes)</value></data>
+  <data name="Áp dụng cho đăng nhập web, từ 5 đến 1440 phút. Xem video, làm bài thi, học gói SCORM vẫn tính là đang hoạt động. Để trống: phiên hết hạn sau 10 giờ không dùng." xml:space="preserve"><value>Applies to web sign-ins, 5 to 1440 minutes. Watching videos, taking exams and SCORM lessons count as activity. Blank: sessions expire after 10 hours of no use.</value></data>
+  <data name="Thiết bị không xác định" xml:space="preserve"><value>Unknown device</value></data>
 </root>

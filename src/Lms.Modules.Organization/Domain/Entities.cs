@@ -173,6 +173,19 @@ public sealed class BackupCheck : Entity
     public string? Message { get; set; }
 }
 
+/// <summary>Một lần đăng nhập web (cookie mang mã phiên): xem thiết bị đang đăng nhập, đăng xuất từ xa, tự đăng xuất khi không hoạt động.</summary>
+[NotAudited]
+public sealed class UserSession : TenantEntity
+{
+    public Guid UserId { get; set; }
+    public string? IpAddress { get; set; }
+    public string? UserAgent { get; set; }
+    public DateTime LastSeenAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    /// <summary>Lý do kết thúc: logout, remote (đăng xuất từ xa), admin, idle (không hoạt động).</summary>
+    public string? RevokedReason { get; set; }
+}
+
 public sealed class JobTitle : TenantEntity
 {
     public string Code { get; set; } = "";

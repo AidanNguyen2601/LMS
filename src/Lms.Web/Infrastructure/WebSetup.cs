@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Lms.Infrastructure.Persistence;
 using Lms.SharedKernel.Errors;
@@ -37,6 +38,7 @@ public static class WebSetup
         services.AddMemoryCache();
         services.AddScoped<TenantTime>();
         services.AddSingleton<UserContextCache>();
+        services.AddSingleton<SessionCache>();
         services.AddSingleton<ContentAccessCache>();
         services.AddSingleton<PasswordResetTokens>();
         services.AddScoped<ReportExports>();
@@ -66,6 +68,17 @@ public static class WebSetup
                 o.SlidingExpiration = true;
                 o.Events.OnRedirectToLogin = ctx => ApiAware(ctx, StatusCodes.Status401Unauthorized);
                 o.Events.OnRedirectToAccessDenied = ctx => ApiAware(ctx, StatusCodes.Status403Forbidden);
+                // Mỗi lần đăng nhập web một phiên (org.user_sessions); đăng nhập lại trong cùng phiên (VD đổi hồ sơ) giữ mã phiên cũ
+                o.Events.OnSigningIn = async ctx =>
+                {
+                    if (ctx.Principal?.Identity is not ClaimsIdentity id || id.FindFirst(LmsClaims.Session) is not null) return;
+                    if (!Guid.TryParse(id.FindFirst(LmsClaims.UserId)?.Value, out var uid) || !Guid.TryParse(id.FindFirst(LmsClaims.TenantId)?.Value, out var tid)) return;
+                    var http = ctx.HttpContext;
+                    var sid = http.User.GetUserId() == uid && http.User.GetSessionId() is { } existing ? existing
+                        : await http.RequestServices.GetRequiredService<LoginSessionService>().StartAsync(tid, uid, http.Connection.RemoteIpAddress?.ToString(),
+                            http.Request.Headers.UserAgent.ToString(), http.RequestAborted);
+                    id.AddClaim(new Claim(LmsClaims.Session, sid.ToString()));
+                };
                 // Đăng nhập (mật khẩu, 2FA, SSO, SAML): áp ngôn ngữ ưa thích đã lưu của người dùng cho trình duyệt này
                 o.Events.OnSignedIn = ctx =>
                 {

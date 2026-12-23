@@ -63,6 +63,11 @@ public sealed class EditModel(UserService users, UserDirectory directory, RoleSe
         RunAndRedirectAsync(async () => { await anonymizer.AnonymizeAsync(Id!.Value, Ct); cache.Invalidate(Id.Value); },
             "Đã ẩn danh hoá người dùng.", () => RedirectToPage(new { id = Id }));
 
+    /// <summary>Đăng xuất mọi phiên của người dùng (VD mất máy, nghi lộ mật khẩu).</summary>
+    public Task<IActionResult> OnPostSignOutAllAsync([FromServices] LoginSessionService sessions) =>
+        RunAndRedirectAsync(async () => { await sessions.RevokeAllAsync(Id!.Value, Ct); cache.Invalidate(Id.Value); },
+            "Đã đăng xuất mọi phiên của người dùng.", () => RedirectToPage(new { id = Id }));
+
     public async Task<IActionResult> OnPostResetPasswordAsync()
     {
         TempPassword = await users.ResetPasswordAsync(Id!.Value, Ct);

@@ -15,7 +15,7 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
     private static readonly string[] EditableKeys =
     [
         SettingKeys.GamificationEnabled, SettingKeys.PointsLesson, SettingKeys.PointsCourse, SettingKeys.PointsExamPass, SettingKeys.PointsPerfectBonus,
-        SettingKeys.PointsPath, SettingKeys.CertificateSignerName, SettingKeys.CertificateSignerTitle, SettingKeys.AnonymizeAfterMonths,
+        SettingKeys.PointsPath, SettingKeys.CertificateSignerName, SettingKeys.CertificateSignerTitle, SettingKeys.AnonymizeAfterMonths, SettingKeys.IdleTimeoutMinutes,
     ];
 
     public Tenant? Tenant { get; private set; }
@@ -86,6 +86,7 @@ public sealed class SettingsModel(TenantService tenants, AuthService auth, ITena
             if (!values.TryGetValue(key, out var v)) continue;
             // Số không âm cho các khoá điểm
             if (key.StartsWith("gamification.points") && (!int.TryParse(v, out var n) || n < 0)) v = "0";
+            if (key == SettingKeys.IdleTimeoutMinutes && !string.IsNullOrWhiteSpace(v) && (!int.TryParse(v, out var idle) || idle < 5 || idle > 1440)) v = "";
             if (key == SettingKeys.AnonymizeAfterMonths && !string.IsNullOrWhiteSpace(v) && (!int.TryParse(v, out var months) || months < 0 || months > 600)) v = "";
             await settings.SetAsync(key, v?.Trim(), Ct);
         }

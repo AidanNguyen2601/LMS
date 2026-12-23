@@ -3470,3 +3470,54 @@ public class TenantImportTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class SessionTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Sessions_ListRevokeOthersAdminAndIdle()
+    {
+        var binh = await f.DemoUserAsync("binh@demo.vn");
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var sessions = sp.GetRequiredService<LoginSessionService>();
+        var settings = sp.GetRequiredService<ITenantSettings>();
+        const string chrome = "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
+        var a = await sessions.StartAsync(f.DemoTenantId, binh.Id, "10.0.0.1", chrome);
+        var b = await sessions.StartAsync(f.DemoTenantId, binh.Id, "10.0.0.2", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1");
+        var c = await sessions.StartAsync(f.DemoTenantId, binh.Id, "10.0.0.3", chrome);
+        try
+        {
+            var list = await sessions.ActiveAsync(binh.Id, a);
+            Assert.Equal(3, list.Count(x => new[] { a, b, c }.Contains(x.Id)));
+            Assert.True(list.Single(x => x.Id == a).Current);
+            Assert.Equal("Safari · iPhone", list.Single(x => x.Id == b).Device);
+
+            await sessions.RevokeAsync(binh.Id, b);
+            Assert.NotNull((await sessions.GetStateAsync(b, f.DemoTenantId))!.RevokedAt);
+            await Assert.ThrowsAsync<NotFoundException>(() => sessions.RevokeAsync(Guid.NewGuid(), c));   // không đăng xuất được phiên người khác
+            Assert.Equal(1, await sessions.RevokeOthersAsync(binh.Id, a));                               // chỉ còn c
+            Assert.Null((await sessions.GetStateAsync(a, f.DemoTenantId))!.RevokedAt);
+            Assert.Null(await sessions.GetStateAsync(a, Guid.NewGuid()));                                 // sai doanh nghiệp: không thấy
+
+            // Thời gian không hoạt động theo cấu hình doanh nghiệp
+            await settings.SetAsync(SettingKeys.IdleTimeoutMinutes, "30");
+            await db.Set<UserSession>().Where(x => x.Id == a).ExecuteUpdateAsync(x => x.SetProperty(e => e.LastSeenAt, DateTime.UtcNow.AddMinutes(-31)));
+            var st = await sessions.GetStateAsync(a, f.DemoTenantId);
+            Assert.Equal(30, st!.IdleMinutes);
+            Assert.True(LoginSessionRules.IsIdle(st.LastSeenAt, st.IdleMinutes, DateTime.UtcNow));
+            Assert.DoesNotContain(await sessions.ActiveAsync(binh.Id, null), x => x.Id == a);
+
+            // Quản trị đăng xuất mọi phiên: thu hồi phiên và đổi SecurityStamp
+            var stamp = await db.Set<User>().Where(u => u.Id == binh.Id).Select(u => u.SecurityStamp).SingleAsync();
+            Assert.Equal(1, await sessions.RevokeAllAsync(binh.Id));
+            Assert.NotEqual(stamp, await db.Set<User>().AsNoTracking().Where(u => u.Id == binh.Id).Select(u => u.SecurityStamp).SingleAsync());
+        }
+        finally
+        {
+            await settings.SetAsync(SettingKeys.IdleTimeoutMinutes, null);
+            await db.Set<UserSession>().Where(x => x.UserId == binh.Id).ExecuteDeleteAsync();
+        }
+    }
+}

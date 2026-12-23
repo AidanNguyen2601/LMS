@@ -1,5 +1,6 @@
 @page
 @model SecurityModel
+@inject TenantTime Time
 @{ ViewData["Title"] = "Xác thực 2 lớp"; }
 <div class="small text-muted mb-1"><a asp-page="/Account/Me">Tài khoản của tôi</a></div>
 <partial name="_PageHeader" model="@(("Xác thực 2 lớp", (string?)"Bảo vệ tài khoản bằng mã 6 số trên điện thoại, ngoài mật khẩu"))" />
@@ -70,3 +71,20 @@ else
         <form method="post" asp-page-handler="Start"><button class="btn btn-primary"><i class="bi bi-shield-lock me-1"></i>Bắt đầu cài đặt</button></form>
     </div></div>
 }
+<div class="card mt-4" id="sessions"><div class="card-header d-flex align-items-center">
+    <span><i class="bi bi-laptop me-1"></i>Thiết bị đang đăng nhập</span>
+    @if (Model.Sessions.Count(s => !s.Current) > 0)
+    {
+        <form method="post" asp-page-handler="RevokeOthers" class="ms-auto" data-confirm="Đăng xuất mọi thiết bị khác (giữ thiết bị này)?"><button class="btn btn-sm btn-outline-danger">Đăng xuất mọi thiết bị khác</button></form>
+    }
+</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Thiết bị</th><th>Địa chỉ IP</th><th>Đăng nhập lúc</th><th>Hoạt động gần nhất</th><th></th></tr></thead><tbody>
+    @if (Model.Sessions.Count == 0) { <tr><td colspan="5" class="text-muted small">Không có phiên nào được ghi nhận (phiên đăng nhập trước khi có tính năng này không hiện ở đây).</td></tr> }
+    @foreach (var s in Model.Sessions)
+    {
+        <tr><td>@s.Device @if (s.Current) { <span class="badge text-bg-success ms-1">Thiết bị này</span> }</td><td class="small">@s.IpAddress</td>
+            <td class="small">@Time.Format(s.CreatedAt)</td><td class="small">@Time.Format(s.LastSeenAt)</td>
+            <td>@if (!s.Current) { <form method="post" asp-page-handler="RevokeSession" asp-route-id="@s.Id"><button class="btn btn-sm btn-light text-danger" title="Đăng xuất thiết bị này"><i class="bi bi-box-arrow-right"></i></button></form> }</td></tr>
+    }</tbody></table></div>
+    <div class="card-body pt-2"><div class="form-text">Thấy thiết bị lạ: đăng xuất thiết bị đó và đổi mật khẩu. Ứng dụng di động đăng nhập riêng, không hiện ở đây.</div></div>
+</div>

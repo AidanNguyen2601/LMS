@@ -87,6 +87,7 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
                 await Lms.Modules.Learning.Application.EditorImageCleanup.RunAsync(scope.ServiceProvider.GetRequiredService<DbContext>(), scope.ServiceProvider.GetRequiredService<Lms.SharedKernel.Abstractions.IFileStorage>(), tenantId, DateTime.UtcNow, ct);
                 await scope.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.SurveyService>().CloseExpiredAsync(ct); Lap("dọn dẹp, khảo sát");
                 var anonymized = await scope.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.UserAnonymizer>().AnonymizeDueAsync(ct); Lap("ẩn danh hoá");
+                await scope.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.LoginSessionService>().PurgeAsync(ct); Lap("dọn phiên đăng nhập");
                 if (anonymized > 0) logger.LogInformation("Job nền: tự ẩn danh hoá {Count} người dùng nghỉ việc ở tenant {Tenant}", anonymized, tenantId);
                 // Nhóm động (VD nhân viên mới 90 ngày) tính lại trước khi đồng bộ đợt giao → người mới vào nhóm được giao ngay lượt này
                 var tz = await Lms.Modules.Training.Application.TenantZones.FindAsync(scope.ServiceProvider.GetRequiredService<DbContext>(), tenantId, ct);

@@ -10,8 +10,22 @@ using Microsoft.EntityFrameworkCore;
 namespace Lms.Web.Pages.Account;
 
 /// <summary>Xác thực 2 lớp của chính mình: bật (quét QR, nhập mã), mã dự phòng, tắt.</summary>
-public sealed class SecurityModel(TwoFactorService twoFactor, LmsDbContext db, UserContextCache cache, IConfiguration config) : LmsPageModel
+public sealed class SecurityModel(TwoFactorService twoFactor, LmsDbContext db, UserContextCache cache, IConfiguration config,
+    LoginSessionService sessions, SessionCache sessionCache) : LmsPageModel
 {
+    /// <summary>Thiết bị đang đăng nhập web của tài khoản này.</summary>
+    public List<SessionView> Sessions { get; private set; } = [];
+
+    public Task<IActionResult> OnPostRevokeSessionAsync(Guid id) =>
+        RunAndRedirectAsync(async () => { await sessions.RevokeAsync(UserId, id, Ct); sessionCache.Invalidate(id); }, "Đã đăng xuất thiết bị.", () => RedirectToPage());
+
+    public Task<IActionResult> OnPostRevokeOthersAsync() =>
+        RunAndRedirectAsync(async () =>
+        {
+            foreach (var s in await sessions.ActiveAsync(UserId, User.GetSessionId(), Ct)) sessionCache.Invalidate(s.Id);
+            await sessions.RevokeOthersAsync(UserId, User.GetSessionId(), Ct);
+        }, "Đã đăng xuất mọi thiết bị khác.", () => RedirectToPage());
+
     public bool Enabled { get; private set; }
     public bool IsSsoOnly { get; private set; }
     public TwoFactorSetup? Setup { get; private set; }
@@ -44,6 +58,7 @@ public sealed class SecurityModel(TwoFactorService twoFactor, LmsDbContext db, U
 
     private async Task LoadAsync(bool startSetup)
     {
+        Sessions = await sessions.ActiveAsync(UserId, User.GetSessionId(), Ct);
         var user = await db.Set<User>().AsNoTracking().FirstAsync(u => u.Id == UserId, Ct);
         Enabled = user.TwoFactorEnabled;
         IsSsoOnly = user.PasswordHash is null;

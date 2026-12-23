@@ -232,3 +232,15 @@ internal sealed class BackupCheckConfig : IEntityTypeConfiguration<BackupCheck>
         b.HasIndex(x => new { x.Kind, x.CreatedAt });
     }
 }
+
+internal sealed class UserSessionConfig : IEntityTypeConfiguration<UserSession>
+{
+    public void Configure(EntityTypeBuilder<UserSession> b)
+    {
+        b.ToTable("user_sessions", Schema.Name);
+        b.Property(x => x.IpAddress).HasMaxLength(64);
+        b.Property(x => x.UserAgent).HasMaxLength(400);
+        b.Property(x => x.RevokedReason).HasMaxLength(20);
+        b.HasIndex(x => new { x.TenantId, x.UserId, x.LastSeenAt });
+    }
+}

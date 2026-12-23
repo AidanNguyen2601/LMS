@@ -19,6 +19,10 @@ public static class LmsClaims
     public const string Email = "email";
     /// <summary>Ngôn ngữ ưa thích lúc đăng nhập: dùng để đặt cookie ngôn ngữ khi đăng nhập trên máy mới (xem OnSignedIn).</summary>
     public const string Language = "lang";
+    /// <summary>Mã phiên đăng nhập web (org.user_sessions).</summary>
+    public const string Session = "sid";
+
+    public static Guid? GetSessionId(this ClaimsPrincipal p) => Guid.TryParse(p.FindFirstValue(Session), out var g) ? g : null;
 
     /// <summary>extra: claim giữ lại từ đăng nhập ngoài, VD định danh phiên SAML để đăng xuất đơn (giữ nguyên Issuer = Entity ID của IdP).</summary>
     public static ClaimsPrincipal Build(User user, string scheme, IEnumerable<Claim>? extra = null) => new(new ClaimsIdentity(
@@ -103,6 +107,46 @@ public sealed class UserContextCache(IMemoryCache cache, IServiceScopeFactory sc
     public void InvalidateAll() => Interlocked.Increment(ref _epoch);
 }
 
+/// <summary>Trạng thái phiên đăng nhập trong bộ nhớ 30 giây (đăng xuất từ xa có hiệu lực trong ≤ 30 giây, kể cả nhiều máy chủ).</summary>
+public sealed class SessionCache(IMemoryCache cache, IServiceScopeFactory scopes)
+{
+    private static string Key(Guid sid) => $"sess:{sid}";
+    private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(30);
+
+    public async Task<SessionState?> GetAsync(Guid sid, Guid tenantId, CancellationToken ct)
+    {
+        if (cache.TryGetValue(Key(sid), out SessionState? s)) return s;
+        using var scope = scopes.CreateScope();
+        s = await scope.ServiceProvider.GetRequiredService<LoginSessionService>().GetStateAsync(sid, tenantId, ct);
+        cache.Set(Key(sid), s, Ttl);
+        return s;
+    }
+
+    /// <summary>Kiểm tra phiên của request: false = phiên đã kết thúc (bị đăng xuất từ xa, quá thời gian không hoạt động). Ghi lần hoạt động cuối mỗi phút.</summary>
+    public async Task<bool> CheckAsync(Guid sid, Guid userId, Guid tenantId, CancellationToken ct)
+    {
+        var s = await GetAsync(sid, tenantId, ct);
+        if (s is null || s.RevokedAt is not null || s.UserId != userId) return false;
+        var now = DateTime.UtcNow;
+        if (LoginSessionRules.IsIdle(s.LastSeenAt, s.IdleMinutes, now))
+        {
+            using var scope = scopes.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<LoginSessionService>().EndAsync(sid, tenantId, "idle", ct);
+            cache.Remove(Key(sid));
+            return false;
+        }
+        if (now - s.LastSeenAt > LoginSessionRules.TouchEvery)
+        {
+            using var scope = scopes.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<LoginSessionService>().TouchAsync(sid, tenantId, now, ct);
+            cache.Set(Key(sid), s with { LastSeenAt = now }, Ttl);
+        }
+        return true;
+    }
+
+    public void Invalidate(Guid sid) => cache.Remove(Key(sid));
+}
+
 /// <summary>Sau khi xác thực: nạp quyền vào RequestContext; đăng xuất nếu tài khoản bị khoá/đổi mật khẩu/đổi quyền (SecurityStamp).</summary>
 public sealed class UserContextMiddleware(RequestDelegate next)
 {
@@ -113,7 +157,7 @@ public sealed class UserContextMiddleware(RequestDelegate next)
     /// <summary>Quản trị cấu hình vẫn vào được trang Cấu hình khi chưa bật 2FA để chỉnh lại chính sách nếu lỡ khoá mình (và cài đặt 2FA cho chính mình).</summary>
     private static bool CanReachSettings(PathString path, UserSecurityContext sec) =>
         path.StartsWithSegments("/Admin/Settings") && sec.Permissions.Contains(Lms.SharedKernel.Security.Permissions.SettingsManage);
-    public async Task InvokeAsync(HttpContext http, RequestContext ctx, UserContextCache cache)
+    public async Task InvokeAsync(HttpContext http, RequestContext ctx, UserContextCache cache, SessionCache sessions)
     {
         if (http.User.Identity?.IsAuthenticated == true && http.User.GetUserId() is { } userId)
         {
@@ -124,7 +168,9 @@ public sealed class UserContextMiddleware(RequestDelegate next)
                 cache.Invalidate(userId);
                 sec = await cache.GetAsync(userId, http.RequestAborted);
             }
-            if (sec is null || !sec.IsActive || !sec.TenantActive || sec.SecurityStamp != stamp || sec.TenantId.ToString() != http.User.FindFirst(LmsClaims.TenantId)?.Value)
+            // Phiên web (cookie có mã phiên): bị đăng xuất từ xa hoặc quá thời gian không hoạt động → đăng xuất
+            var sessionEnded = sec is not null && http.User.GetSessionId() is { } sid && !await sessions.CheckAsync(sid, userId, sec.TenantId, http.RequestAborted);
+            if (sessionEnded || sec is null || !sec.IsActive || !sec.TenantActive || sec.SecurityStamp != stamp || sec.TenantId.ToString() != http.User.FindFirst(LmsClaims.TenantId)?.Value)
             {
                 await http.SignOutAsync(AuthSchemes.Cookie);
                 http.User = new ClaimsPrincipal(new ClaimsIdentity());

@@ -18,6 +18,8 @@ public static class SettingKeys
     public const string Require2faRoles = "security.require_2fa_roles";
     /// <summary>Tự ẩn danh hoá nhân viên đã ngưng hoạt động sau số tháng này (trống/0 = tắt).</summary>
     public const string AnonymizeAfterMonths = "privacy.anonymize_after_months";
+    /// <summary>Tự đăng xuất phiên web không hoạt động sau số phút này (trống/0 = tắt; phiên vẫn hết hạn sau 10 giờ).</summary>
+    public const string IdleTimeoutMinutes = "security.idle_timeout_minutes";
 
     public static readonly IReadOnlyDictionary<string, string> Defaults = new Dictionary<string, string>
     {

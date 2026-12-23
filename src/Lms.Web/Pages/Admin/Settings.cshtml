@@ -43,6 +43,8 @@
             }
             <div class="col-md-6"><label class="form-label">Người ký chứng chỉ</label><input class="form-control" name="values[@SettingKeys.CertificateSignerName]" value="@Model.Values[SettingKeys.CertificateSignerName]" /></div>
             <div class="col-md-6"><label class="form-label">Chức vụ người ký</label><input class="form-control" name="values[@SettingKeys.CertificateSignerTitle]" value="@Model.Values[SettingKeys.CertificateSignerTitle]" /></div>
+            <div class="col-md-6"><label class="form-label">Tự đăng xuất khi không hoạt động (phút)</label><input class="form-control" type="number" min="5" max="1440" name="values[@SettingKeys.IdleTimeoutMinutes]" value="@Model.Values[SettingKeys.IdleTimeoutMinutes]" placeholder="Để trống = tắt" />
+                <div class="form-text">Áp dụng cho đăng nhập web, từ 5 đến 1440 phút. Xem video, làm bài thi, học gói SCORM vẫn tính là đang hoạt động. Để trống: phiên hết hạn sau 10 giờ không dùng.</div></div>
             <div class="col-md-6"><label class="form-label">Tự ẩn danh hoá nhân viên nghỉ việc sau (tháng)</label><input class="form-control" type="number" min="1" max="600" name="values[@SettingKeys.AnonymizeAfterMonths]" value="@Model.Values[SettingKeys.AnonymizeAfterMonths]" placeholder="Để trống = tắt" />
                 <div class="form-text">Tính từ lúc tài khoản chuyển sang Ngưng hoạt động. Họ tên, email, điện thoại, mã nhân viên bị thay/xoá vĩnh viễn; kết quả học và chứng chỉ được giữ (Nghị định 13/2023).</div></div>
             <div class="col-12"><button class="btn btn-primary">Lưu</button></div>

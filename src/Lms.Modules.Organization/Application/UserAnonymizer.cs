@@ -77,6 +77,7 @@ public sealed class UserAnonymizer(DbContext db, IEventBus events, ITenantContex
             .SetProperty(u => u.PasswordHash, (string?)null).SetProperty(u => u.TwoFactorEnabled, false).SetProperty(u => u.TwoFactorSecret, (string?)null)
             .SetProperty(u => u.TwoFactorRecoveryCodes, (string?)null).SetProperty(u => u.PreferredLanguage, (string?)null)
             .SetProperty(u => u.SecurityStamp, Guid.NewGuid().ToString("N")).SetProperty(u => u.AnonymizedAt, now), ct);
+        await db.Set<UserSession>().Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);   // IP, thiết bị
         var e = new UserAnonymized(tenant.TenantId!.Value, userId, former.FullName, former.Email);
         events.Stage(e);
         await db.SaveChangesAsync(ct);
