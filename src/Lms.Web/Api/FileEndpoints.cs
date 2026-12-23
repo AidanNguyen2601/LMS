@@ -63,6 +63,18 @@ public static class FileEndpoints
             http.Response.Headers.CacheControl = "private, max-age=600";
             return Results.File(path, file.EndsWith(".m3u8") ? "application/vnd.apple.mpegurl" : "video/mp2t", enableRangeProcessing: true);
         });
+        // HLS nhiều mức chất lượng: thư mục mức v0..v9 (chỉ tên cố định, không trỏ ra ngoài)
+        files.MapGet("/files/hls/{lessonId:guid}/{variant}/{file}", async (Guid lessonId, string variant, string file, ICurrentUser user, DbContext db, IFileStorage storage, HttpContext http, CancellationToken ct) =>
+        {
+            if (!System.Text.RegularExpressions.Regex.IsMatch(variant, @"^v\d$") || !System.Text.RegularExpressions.Regex.IsMatch(file, @"^(index\.m3u8|seg_\d{5}\.ts)$")) return Results.NotFound();
+            var lesson = await db.Set<Lesson>().AsNoTracking().FirstOrDefaultAsync(l => l.Id == lessonId, ct);
+            if (lesson is not { HlsStatus: HlsStatus.Ready, HlsKey: not null }) return Results.NotFound();
+            if (!await CanAccessCourseAsync(db, user, lesson.CourseId, lesson.IsPreview, ct)) return Results.Forbid();
+            var path = storage.GetPhysicalPath($"{lesson.HlsKey}/{variant}/{file}");
+            if (!File.Exists(path)) return Results.NotFound();
+            http.Response.Headers.CacheControl = "private, max-age=600";
+            return Results.File(path, file.EndsWith(".m3u8") ? "application/vnd.apple.mpegurl" : "video/mp2t", enableRangeProcessing: true);
+        });
 
         // Bản PDF của tài liệu Office (tạo nền bằng LibreOffice): quyền như file bài giảng; chỉ phát khi đã sẵn sàng
         files.MapGet("/files/preview/{lessonId:guid}", async (Guid lessonId, ICurrentUser user, DbContext db, IFileStorage storage, HttpContext http, CancellationToken ct) =>

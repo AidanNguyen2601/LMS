@@ -12,7 +12,7 @@ Ký hiệu: ✅ hoàn chỉnh · 🟡 có khung, chạy được ở mức cơ b
 | Tài liệu PDF xem trực tiếp; Word/PowerPoint/Excel xem trực tiếp (chuyển PDF bằng LibreOffice, hàng đợi nền) | ✅ | Đã thử 3 định dạng có tiếng Việt; file lớn >100 MB chỉ tải về; xem Excel nhiều cột có thể bị chia trang |
 | Lộ trình học, tiến độ, chứng chỉ lộ trình | ✅ | Lộ trình tuần tự khoá cứng (khoá chỉ ghi danh qua lộ trình; khoá được giao trực tiếp không bị khoá) |
 | Trình soạn thảo rich text (WYSIWYG) | ✅ | Bài đọc + mô tả khoá học; lọc HTML phía máy chủ (HtmlSanitizer). Chèn ảnh (tải lên ≤5 MB, kiểm tra nội dung, lưu theo doanh nghiệp) và bảng (Tab chuyển ô) ✅; tự thu nhỏ ảnh PNG/JPEG >1600 px hoặc >1 MB trước khi tải lên (trình duyệt); tự xoá ảnh không còn nội dung nào dùng sau 7 ngày (job nền) |
-| Upload file lớn theo từng phần (có tiến trình, thử lại, nối tiếp) và chuyển video sang HLS (ffmpeg, hàng đợi nền, phát bằng hls.js, tự quay về file gốc khi chưa xong/lỗi) | ✅ | Chỉ một mức chất lượng 720p (nhiều mức ABR ⬜); chưa thử phát hls.js trên trình duyệt thật; gói SCORM/xAPI (.zip, tối đa 1 GB) cũng tải từng phần ✅ (trang *Gói SCORM / xAPI*) |
+| Upload file lớn theo từng phần (có tiến trình, thử lại, nối tiếp) và chuyển video sang HLS (ffmpeg, hàng đợi nền, phát bằng hls.js, tự quay về file gốc khi chưa xong/lỗi) | ✅ | Nhiều mức chất lượng (ABR) ✅: playlist chính + 1080p/720p/480p theo kích thước gốc (không phóng to, dò bằng ffprobe; `Video:Renditions` để đổi, VD "720" = một mức), đã thử chuyển mã thật; tốn CPU và dung lượng gấp ~2 lần một mức; chưa thử phát hls.js trên trình duyệt thật; gói SCORM/xAPI (.zip, tối đa 1 GB) cũng tải từng phần ✅ (trang *Gói SCORM / xAPI*) |
 
 ## Thi & đánh giá
 | Tính năng | Trạng thái | Ghi chú |

@@ -53,7 +53,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 - Sắp xếp, nhân bản khoá học, xuất bản có kiểm tra thiếu nội dung, lưu trữ
 - **Xem trực tiếp Word/PowerPoint/Excel**: tài liệu Office tải lên tự chuyển sang PDF (LibreOffice, chạy nền, file ≤ 100 MB) để xem ngay trên trình duyệt; chưa xong/lỗi thì học viên tải file gốc. Tắt bằng `OFFICE_PREVIEW_ENABLED=false`
 - **Tải file lớn theo từng phần** (video/tài liệu đến 2 GB): thanh tiến trình, tốc độ, thời gian còn lại, tự thử lại và nối tiếp khi mạng đứt
-- **Video HLS**: video tải lên tự chuyển sang HLS (ffmpeg, chạy nền, tối đa 720p) để tua nhanh và hợp mạng yếu; chưa xong hoặc lỗi thì phát file gốc. Trạng thái và nút *Chuyển mã lại* ở trang sửa bài giảng. Tắt bằng `VIDEO_HLS_ENABLED=false`
+- **Video HLS**: video tải lên tự chuyển sang HLS (ffmpeg, chạy nền) với nhiều mức chất lượng 1080p/720p/480p tuỳ video gốc — trình phát tự chọn mức theo tốc độ mạng; đổi danh sách mức bằng biến `Video__Renditions` (VD `720,480`; một số = một mức, nhẹ CPU); chưa xong hoặc lỗi thì phát file gốc. Trạng thái và nút *Chuyển mã lại* ở trang sửa bài giảng. Tắt bằng `VIDEO_HLS_ENABLED=false`
 - **Lộ trình học** (chuỗi khoá học, có thể **khoá cứng tuần tự**), tiến độ khoá/lộ trình tự tính, bảng điểm (transcript), học viên xem thử bài "Xem thử"
 - **Trình soạn thảo định dạng** cho bài đọc và mô tả khoá học (đậm, tiêu đề, danh sách, liên kết...), HTML được lọc an toàn phía máy chủ
 

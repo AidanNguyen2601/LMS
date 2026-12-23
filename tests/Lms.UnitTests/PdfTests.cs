@@ -198,3 +198,38 @@ public class FcmProtocolTests
         Assert.Null(Lms.Infrastructure.Push.FcmProtocol.ParseServiceAccount(null));
     }
 }
+
+public class FfmpegLadderTests
+{
+    [Theory]
+    [InlineData(1080, "1080,720,480")]
+    [InlineData(900, "720,480")]       // không phóng to lên 1080
+    [InlineData(360, "360")]           // nhỏ hơn mọi mức → giữ kích thước gốc
+    [InlineData(361, "360")]           // làm chẵn
+    [InlineData(null, "480")]          // không dò được → mức thấp nhất
+    public void Ladder_NeverUpscales(int? source, string expected) =>
+        Assert.Equal(expected, string.Join(",", Lms.Infrastructure.Video.FfmpegArgs.Ladder(source, Lms.Infrastructure.Video.FfmpegArgs.DefaultRenditions)));
+
+    [Fact]
+    public void BuildHlsLadder_MasterPlaylist_VariantsAndOptionalAudio()
+    {
+        var withAudio = Lms.Infrastructure.Video.FfmpegArgs.BuildHlsLadder("/in/a b.mp4", "/out", [720, 480], hasAudio: true);
+        Assert.Equal("/in/a b.mp4", withAudio[withAudio.IndexOf("-i") + 1]);
+        Assert.Equal("[0:v:0]split=2[s0][s1];[s0]scale=-2:720[v0];[s1]scale=-2:480[v1]", withAudio[withAudio.IndexOf("-filter_complex") + 1]);
+        Assert.Equal("index.m3u8", withAudio[withAudio.IndexOf("-master_pl_name") + 1]);
+        Assert.Equal("v:0,a:0 v:1,a:1", withAudio[withAudio.IndexOf("-var_stream_map") + 1]);
+        Assert.Equal("2800k", withAudio[withAudio.IndexOf("-b:v:0") + 1]);
+        Assert.EndsWith(Path.Combine("v%v", "index.m3u8"), withAudio[^1]);
+        var silent = Lms.Infrastructure.Video.FfmpegArgs.BuildHlsLadder("/in/x.mp4", "/out", [480], hasAudio: false);
+        Assert.DoesNotContain("0:a:0", silent);
+        Assert.Equal("v:0", silent[silent.IndexOf("-var_stream_map") + 1]);
+    }
+
+    [Fact]
+    public void ParseProbe_ReadsHeightAndAudio()
+    {
+        Assert.Equal((1080, true), Lms.Infrastructure.Video.FfmpegArgs.ParseProbe("video,1080\naudio,\n"));
+        Assert.Equal((720, false), Lms.Infrastructure.Video.FfmpegArgs.ParseProbe("video,720\n"));
+        Assert.Equal((null, true), Lms.Infrastructure.Video.FfmpegArgs.ParseProbe("audio,\n"));
+    }
+}
