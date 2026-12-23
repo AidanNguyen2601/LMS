@@ -69,7 +69,7 @@ public sealed class TenantExportService(LmsDbContext db, IFileStorage storage, I
     private static readonly string[] Schemas = ["org", "learning", "assessment", "training", "engagement", "audit"];
 
     /// <summary>Ghi file zip vào <paramref name="output"/> (cần stream ghi đồng bộ được, VD file tạm). Ghi nhật ký kiểm toán.</summary>
-    public async Task<TenantExportResult> WriteAsync(Guid tenantId, Stream output, bool includeFiles, CancellationToken ct = default)
+    public async Task<TenantExportResult> WriteAsync(Guid tenantId, Stream output, bool includeFiles, CancellationToken ct = default, Guid? requestedBy = null)
     {
         var tenant = await db.Set<Lms.Modules.Organization.Domain.Tenant>().IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(t => t.Id == tenantId, ct)
                      ?? throw new NotFoundException("doanh nghiệp");
@@ -111,7 +111,7 @@ public sealed class TenantExportService(LmsDbContext db, IFileStorage storage, I
 
         db.Add(new AuditLog
         {
-            TenantId = tenantId, UserId = user.UserId, Action = "Export", EntityType = "Tenant", EntityId = tenantId.ToString(), At = clock.UtcNow,
+            TenantId = tenantId, UserId = requestedBy ?? user.UserId, Action = "Export", EntityType = "Tenant", EntityId = tenantId.ToString(), At = clock.UtcNow,
             Changes = $$"""{"includeFiles":{{(includeFiles ? "true" : "false")}},"tables":{{tables.Count}},"files":{{files}}}""",
         });
         await db.SaveChangesAsync(ct);

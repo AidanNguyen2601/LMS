@@ -1,12 +1,15 @@
 @page
 @model ExportModel
+@using Lms.Modules.Organization.Domain
+@inject TenantTime Time
 @{ ViewData["Title"] = "Xuất dữ liệu doanh nghiệp"; }
 <div class="lms-page-header"><div><h1>Xuất dữ liệu doanh nghiệp</h1><p class="text-muted mb-0">Tải toàn bộ dữ liệu của doanh nghiệp thành một file zip: khi chuyển sang hệ thống khác, lưu trữ định kỳ hoặc khi cần cung cấp dữ liệu cho cơ quan quản lý.</p></div></div>
-<div class="card" style="max-width:760px"><div class="card-body">
+<div class="card mb-4" style="max-width:760px"><div class="card-body">
     <ul class="small mb-3">
         <li>Mỗi bảng dữ liệu một file CSV (mở bằng Excel): người dùng, phòng ban, khoá học, ghi danh, tiến độ, kết quả thi, chứng chỉ, đợt giao, kế hoạch, chi phí, khảo sát, nhật ký kiểm toán...</li>
         <li>Thời gian theo giờ UTC. File README.txt trong zip giải thích cách đọc và số dòng từng bảng.</li>
         <li>Không xuất mật khẩu, mã bí mật xác thực 2 lớp, khoá ký webhook và mã kết nối SCIM.</li>
+        <li>File được tạo ở chế độ nền; hệ thống báo qua chuông và email khi xong. File tải được trong 24 giờ rồi tự xoá.</li>
         <li>Mỗi lần xuất được ghi vào nhật ký kiểm toán.</li>
     </ul>
     <form method="post" data-confirm="File xuất chứa dữ liệu cá nhân của toàn bộ nhân viên. Tiếp tục?">
@@ -14,6 +17,21 @@
             <input class="form-check-input" type="checkbox" name="includeFiles" value="true" id="includeFiles" />
             <label class="form-check-label" for="includeFiles">Kèm file đã tải lên (video, tài liệu, gói SCORM, ảnh) — file zip có thể rất lớn</label>
         </div>
-        <button class="btn btn-primary"><i class="bi bi-box-arrow-down me-1"></i>Tải file zip</button>
+        <button class="btn btn-primary" disabled="@Model.Busy"><i class="bi bi-box-arrow-down me-1"></i>Tạo file xuất dữ liệu</button>
+        @if (Model.Busy) { <span class="small text-muted ms-2">Đang có một lần xuất chưa xong — tải lại trang sau ít phút.</span> }
     </form>
 </div></div>
+@if (Model.Items.Count > 0)
+{
+    <div class="card" style="max-width:960px"><div class="card-header">Các lần xuất gần đây</div><div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Yêu cầu lúc</th><th>Kèm file</th><th>Trạng thái</th><th class="text-end">Dung lượng</th><th>Hết hạn</th><th></th></tr></thead><tbody>
+        @foreach (var x in Model.Items)
+        {
+            <tr><td class="small">@Time.Format(x.CreatedAt)</td><td>@(x.IncludeFiles ? "Có" : "Không")</td>
+                <td>@Labels.Of(x.Status)@if (x.Status == DataExportStatus.Failed && x.Error is { } err) { <div class="small text-danger text-break">@err</div> }</td>
+                <td class="text-end small">@(x.Status == DataExportStatus.Ready ? (x.SizeBytes / 1024.0 / 1024).ToString("0.#") + " MB" : "")</td>
+                <td class="small">@(x.ExpiresAt is { } e && x.Status == DataExportStatus.Ready ? Time.Format(e) : "")</td>
+                <td>@if (x.Status == DataExportStatus.Ready) { <a class="btn btn-sm btn-primary" asp-page-handler="Download" asp-route-id="@x.Id"><i class="bi bi-download me-1"></i>Tải</a> }</td></tr>
+        }
+        </tbody></table></div></div>
+}

@@ -3207,3 +3207,52 @@ public class EmailQueueTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class DataExportTests(LmsFixture f)
+{
+    [Fact]
+    public async Task BackgroundExport_RequestRunDownloadExpire()
+    {
+        var admin = await f.DemoUserAsync("admin@demo.vn");
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var exports = sp.GetRequiredService<Lms.Infrastructure.Export.DataExportService>();
+        var storage = sp.GetRequiredService<Lms.SharedKernel.Abstractions.IFileStorage>();
+        var row = await exports.RequestAsync(admin.Id, includeFiles: false);
+        try
+        {
+            await Assert.ThrowsAsync<Lms.SharedKernel.Errors.ValidationException>(() => exports.RequestAsync(admin.Id, false));   // một lần tại một thời điểm
+            Assert.Equal(row.Id, (await Lms.Infrastructure.Export.DataExportService.NextAsync(db, DateTime.UtcNow, default))?.Id);
+
+            await using (var run = f.Scope()) await run.ServiceProvider.GetRequiredService<Lms.Infrastructure.Export.DataExportService>().RunAsync(row.Id);
+            var done = await db.Set<Lms.Modules.Organization.Domain.DataExport>().AsNoTracking().SingleAsync(x => x.Id == row.Id);
+            Assert.Equal(Lms.Modules.Organization.Domain.DataExportStatus.Ready, done.Status);
+            Assert.StartsWith($"exports/{f.DemoTenantId}/", done.FileKey);
+            Assert.True(done.Tables > 50);
+            Assert.True(await db.Set<Lms.Modules.Engagement.Domain.Notification>().AnyAsync(n => n.UserId == admin.Id && n.Title == "Dữ liệu doanh nghiệp đã sẵn sàng để tải"));
+
+            await using (var dl = f.Scope())
+            {
+                var (path, name) = await dl.ServiceProvider.GetRequiredService<Lms.Infrastructure.Export.DataExportService>().OpenAsync(row.Id);
+                Assert.StartsWith("du-lieu-demo-", name);
+                using var zip = System.IO.Compression.ZipFile.OpenRead(path);
+                Assert.NotNull(zip.GetEntry("data/org.users.csv"));
+            }
+
+            // Hết 24 giờ: xoá file, giữ dòng lịch sử
+            await db.Set<Lms.Modules.Organization.Domain.DataExport>().Where(x => x.Id == row.Id).ExecuteUpdateAsync(x => x.SetProperty(e => e.ExpiresAt, DateTime.UtcNow.AddMinutes(-1)));
+            db.ChangeTracker.Clear();   // như worker: đọc trạng thái mới trong database
+            Assert.Equal(1, await Lms.Infrastructure.Export.DataExportService.ExpireAsync(db, storage, DateTime.UtcNow, default));
+            Assert.False(File.Exists(storage.GetPhysicalPath(done.FileKey!)));
+            await using (var dl2 = f.Scope())
+                await Assert.ThrowsAsync<Lms.SharedKernel.Errors.ValidationException>(() => dl2.ServiceProvider.GetRequiredService<Lms.Infrastructure.Export.DataExportService>().OpenAsync(row.Id));
+        }
+        finally
+        {
+            await db.Set<Lms.Modules.Organization.Domain.DataExport>().Where(x => x.Id == row.Id).ExecuteDeleteAsync();
+            await db.Set<Lms.Modules.Engagement.Domain.Notification>().Where(n => n.UserId == admin.Id && n.Link == "/Admin/Export").ExecuteDeleteAsync();
+        }
+    }
+}

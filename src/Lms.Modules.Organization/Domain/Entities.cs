@@ -212,6 +212,27 @@ public sealed class SystemIncident : TenantEntity
     public DateTime LastSeenAt { get; set; }
 }
 
+public enum DataExportStatus { Pending = 0, Running = 1, Ready = 2, Failed = 3, Expired = 4 }
+
+/// <summary>Yêu cầu xuất toàn bộ dữ liệu doanh nghiệp: job nền tạo file zip, người yêu cầu tải trong 24 giờ rồi file tự xoá (dòng giữ lại làm lịch sử).</summary>
+[NotAudited]
+public sealed class DataExport : TenantEntity
+{
+    public Guid RequestedBy { get; set; }
+    public bool IncludeFiles { get; set; }
+    public DataExportStatus Status { get; set; }
+    public DateTime? StartedAt { get; set; }
+    public DateTime? FinishedAt { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    /// <summary>Khoá file trong kho (exports/&lt;doanh nghiệp&gt;/&lt;id&gt;.zip — ngoài thư mục file của doanh nghiệp để lần xuất sau không chứa file xuất cũ).</summary>
+    public string? FileKey { get; set; }
+    public long SizeBytes { get; set; }
+    public int Tables { get; set; }
+    public int Files { get; set; }
+    public int Downloads { get; set; }
+    public string? Error { get; set; }
+}
+
 /// <summary>
 /// Outbox: sự kiện được ghi cùng giao dịch với dữ liệu nghiệp vụ, xoá sau khi phát xong. Dòng còn lại lâu nghĩa là ứng dụng đã dừng giữa chừng
 /// → job nền phát lại (ít nhất một lần).

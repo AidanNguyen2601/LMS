@@ -10,6 +10,11 @@ namespace Lms.Web.Infrastructure;
 /// <summary>Nhãn tiếng Việt và màu badge cho các enum, dùng trong Razor.</summary>
 public static class Labels
 {
+    public static string Of(Lms.Modules.Organization.Domain.DataExportStatus s) => s switch
+    {
+        Lms.Modules.Organization.Domain.DataExportStatus.Pending => "Đang chờ", Lms.Modules.Organization.Domain.DataExportStatus.Running => "Đang tạo file",
+        Lms.Modules.Organization.Domain.DataExportStatus.Ready => "Sẵn sàng tải", Lms.Modules.Organization.Domain.DataExportStatus.Failed => "Thất bại", _ => "Đã hết hạn",
+    };
     public static string Of(CourseStatus s) => s switch { CourseStatus.Draft => "Nháp", CourseStatus.Published => "Đã xuất bản", _ => "Lưu trữ" };
     public static string Of(PathStatus s) => s switch { PathStatus.Draft => "Nháp", PathStatus.Published => "Đã xuất bản", _ => "Lưu trữ" };
     public static string Of(ExamStatus s) => s switch { ExamStatus.Draft => "Nháp", ExamStatus.Published => "Đang mở", _ => "Lưu trữ" };

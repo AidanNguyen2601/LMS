@@ -64,6 +64,8 @@ public static class DependencyInjection
         services.AddScoped<Lms.Modules.Training.Application.IReportRecordSource, Lms.Infrastructure.Reports.CertificateReportSource>();
         services.AddScoped<AuditQueryService>();
         services.AddScoped<Lms.Infrastructure.Export.TenantExportService>();
+        services.AddScoped<Lms.Infrastructure.Export.DataExportService>();
+        services.AddHostedService<Lms.Infrastructure.Export.DataExportWorker>();
 
         services.AddHttpClient("zoom", c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient("graph", c => c.Timeout = TimeSpan.FromSeconds(20));

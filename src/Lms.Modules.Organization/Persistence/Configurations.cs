@@ -208,3 +208,15 @@ internal sealed class OutboxMessageConfig : IEntityTypeConfiguration<OutboxMessa
         b.HasIndex(x => new { x.TenantId, x.CreatedAt });
     }
 }
+
+internal sealed class DataExportConfig : IEntityTypeConfiguration<DataExport>
+{
+    public void Configure(EntityTypeBuilder<DataExport> b)
+    {
+        b.ToTable("data_exports", Schema.Name);
+        b.Property(x => x.FileKey).HasMaxLength(500);
+        b.Property(x => x.Error).HasMaxLength(1000);
+        b.HasIndex(x => new { x.Status, x.CreatedAt });
+        b.HasIndex(x => new { x.TenantId, x.CreatedAt });
+    }
+}
