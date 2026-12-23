@@ -67,6 +67,8 @@ services:
       Email__From: ${SMTP_FROM:-no-reply@lms.local}
       Email__EnableSsl: ${SMTP_SSL:-false}
       Email__Parallelism: ${SMTP_PARALLELISM:-4}
+      RateLimits__LoginPerMinute: ${LOGIN_RATE_LIMIT_PER_MINUTE:-10}
+      Database__MaxPoolSize: ${DB_MAX_POOL_SIZE:-50}
       # Log và giám sát: LOG_FORMAT=json cho log JSON; OTEL_ENDPOINT=http://monitor:18889 cùng "--profile monitor" để xem trace/metric
       Logging__Format: ${LOG_FORMAT:-text}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_ENDPOINT:-}

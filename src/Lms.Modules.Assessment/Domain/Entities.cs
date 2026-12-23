@@ -112,7 +112,12 @@ public sealed class ExamAttempt : TenantEntity
     public List<AttemptQuestion> Questions { get; set; } = [];
 }
 
-/// <summary>Câu hỏi trong một lượt thi (chụp lại thứ tự câu, thứ tự đáp án, điểm) và câu trả lời của thí sinh.</summary>
+/// <summary>
+/// Câu hỏi trong một lượt thi (chụp lại thứ tự câu, thứ tự đáp án, điểm) và câu trả lời của thí sinh.
+/// Không ghi audit từng câu (mỗi lần thí sinh chọn đáp án là một lần lưu — hàng chục nghìn dòng mỗi kỳ thi); điểm, trạng thái và người chấm
+/// được ghi qua ExamAttempt.
+/// </summary>
+[NotAudited]
 public sealed class AttemptQuestion : TenantEntity
 {
     public Guid AttemptId { get; set; }

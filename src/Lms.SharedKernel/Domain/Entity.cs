@@ -26,3 +26,9 @@ public abstract class TenantEntity : Entity, ITenantEntity
 public sealed class NotAuditedAttribute : Attribute
 {
 }
+
+/// <summary>Thuộc tính thay đổi thường xuyên, không cần ghi audit (VD lần đăng nhập cuối). Bản ghi chỉ đổi các thuộc tính này thì không sinh dòng audit.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class AuditIgnoreAttribute : Attribute
+{
+}

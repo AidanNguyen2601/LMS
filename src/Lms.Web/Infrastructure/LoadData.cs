@@ -103,6 +103,28 @@ public static class LoadData
             CROSS JOIN LATERAL (SELECT (abs(hashtext(u."Id"::text)) % 101)::numeric AS p) s
             WHERE u.rn <= 2000;
             """));
+        // Kiểm thử tải đồng thời (tests/load): khoá LT-EXAM có bài thi 10 câu là bài đầu tiên (không cần học trước), mọi người đã ghi danh, thi không giới hạn lượt
+        await db.Database.ExecuteSqlRawAsync(Q("""
+            WITH bank AS (INSERT INTO assessment.question_banks ("Id","Name","CreatedAt","TenantId") VALUES (gen_random_uuid(), 'Ngân hàng thi đồng thời', now(), @t) RETURNING "Id")
+            , q AS (INSERT INTO assessment.questions ("Id","BankId","Type","Text","Difficulty","Points","IsActive","CreatedAt","TenantId")
+                    SELECT gen_random_uuid(), bank."Id", 1, 'Câu hỏi kiểm thử ' || g, 1, 1, true, now(), @t FROM bank, generate_series(1, 10) g RETURNING "Id")
+            , o AS (INSERT INTO assessment.question_options ("Id","QuestionId","Text","IsCorrect","SortOrder","CreatedAt","TenantId")
+                    SELECT gen_random_uuid(), q."Id", 'Đáp án ' || k, k = 1, k, now(), @t FROM q, generate_series(1, 4) k)
+            , e AS (INSERT INTO assessment.exams ("Id","Title","TimeLimitMinutes","PassScorePercent","MaxAttempts","ShuffleQuestions","ShuffleOptions","PartialCredit","ResultVisibility",
+                                                  "ShowCorrectAnswers","Status","CreatedAt","TenantId","CameraSnapshots","MaxViolations","ProctorEnabled","RequireFullscreen")
+                    VALUES (gen_random_uuid(), 'Thi đồng thời', 30, 70, 1000, true, true, false, 1, true, 1, now(), @t, false, 0, false, false) RETURNING "Id")
+            , eq AS (INSERT INTO assessment.exam_questions ("Id","ExamId","QuestionId","SortOrder","CreatedAt","TenantId")
+                     SELECT gen_random_uuid(), e."Id", q."Id", row_number() OVER (), now(), @t FROM e, q)
+            , c AS (INSERT INTO learning.courses ("Id","Code","Title","Slug","Level","EstimatedMinutes","Status","Visibility","SelfEnrollAllowed","SequentialLessons","CertificateEnabled",
+                                                  "PublishedAt","CreatedAt","TenantId","IsTemplate","IsSharedTemplate")
+                    VALUES (gen_random_uuid(), 'LT-EXAM', 'Khoá thi đồng thời', 'khoa-thi-dong-thoi', 1, 30, 1, 1, true, false, false, now(), now(), @t, false, false) RETURNING "Id")
+            , s AS (INSERT INTO learning.course_sections ("Id","CourseId","Title","SortOrder","CreatedAt","TenantId") SELECT gen_random_uuid(), c."Id", 'Bài thi', 1, now(), @t FROM c RETURNING "Id","CourseId")
+            , l AS (INSERT INTO learning.lessons ("Id","CourseId","SectionId","Title","Type","SortOrder","DurationMinutes","IsRequired","IsPreview","MinWatchPercent","CreatedAt","TenantId","HlsStatus","PreviewStatus","ExamId")
+                    SELECT gen_random_uuid(), s."CourseId", s."Id", 'Bài thi đồng thời', 5, 1, 30, true, false, 0, now(), @t, 0, 0, e."Id" FROM s, e)
+            INSERT INTO learning.enrollments ("Id","UserId","CourseId","Source","Status","ProgressPercent","EnrolledAt","StartedAt","Cycle","CreatedAt","TenantId","ViaPathOnly")
+            SELECT gen_random_uuid(), u."Id", c."Id", 2, 1, 0, now(), now(), 1, now(), @t, false
+            FROM org.users u, c WHERE u."TenantId" = @t AND u."Email" LIKE 'u%@loadtest.vn';
+            """));
         await db.Database.ExecuteSqlRawAsync("ANALYZE;");
         Console.WriteLine($"Đã tạo doanh nghiệp loadtest trong {sw.Elapsed.TotalSeconds:0} giây (đăng nhập: mã loadtest, admin@loadtest.vn hoặc u1@loadtest.vn — trưởng phòng).");
         return 0;

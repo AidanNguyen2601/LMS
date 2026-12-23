@@ -182,8 +182,10 @@ public static class WebSetup
             // SCIM: IdP đồng bộ hàng loạt nên cho phép nhiều hơn đăng nhập
             o.AddPolicy("scim", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1) }));
+            // Đăng nhập: mặc định 10 lần/phút mỗi IP (chống dò mật khẩu). RateLimits:LoginPerMinute chỉ nâng khi kiểm thử tải (tất cả người dùng ảo cùng một IP)
+            var loginPerMinute = int.TryParse(config["RateLimits:LoginPerMinute"], out var lpm) && lpm > 0 ? lpm : 10;
             o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = loginPerMinute, Window = TimeSpan.FromMinutes(1) }));
         });
         services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 2L * 1024 * 1024 * 1024);
         services.Configure<Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions>(o => o.Limits.MaxRequestBodySize = 2L * 1024 * 1024 * 1024);
@@ -212,12 +214,18 @@ public static class WebSetup
     {
         SamlBridge.Services = app.Services;
         app.UseForwardedHeaders();
-        app.UseExceptionHandler(errorApp => errorApp.Run(HandleErrorAsync));
+        // Ghi log request đặt NGOÀI bộ xử lý lỗi: ghi đúng mã trả về (400 cho lỗi nghiệp vụ, không phải 500)
+        app.UseLmsRequestLogging();
+        app.UseExceptionHandler(new ExceptionHandlerOptions
+        {
+            ExceptionHandler = HandleErrorAsync,
+            // Lỗi nghiệp vụ (ValidationException, NotFound...) là chuyện bình thường: không ghi log lỗi kèm stack trace
+            SuppressDiagnosticsCallback = c => c.Exception is AppException,
+        });
         if (!app.Environment.IsDevelopment()) app.UseHsts();
         app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseStaticFiles();
-        app.UseLmsRequestLogging();
         app.UseLmsLocalization();
         app.UseRouting();
         app.UseRateLimiter();

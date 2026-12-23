@@ -60,7 +60,7 @@ public sealed class User : TenantEntity
     public DateTime? AnonymizedAt { get; set; }
     public bool IsPlatformAdmin { get; set; }
     public bool MustChangePassword { get; set; }
-    public DateTime? LastLoginAt { get; set; }
+    [AuditIgnore] public DateTime? LastLoginAt { get; set; }
     public int AccessFailedCount { get; set; }
     public DateTime? LockoutEnd { get; set; }
     public string? ExternalProvider { get; set; }

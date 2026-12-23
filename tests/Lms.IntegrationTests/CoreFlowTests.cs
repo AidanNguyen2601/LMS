@@ -3569,3 +3569,27 @@ public class AuditRetentionTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class AuditNoiseTests(LmsFixture f)
+{
+    [Fact]
+    public async Task LastLoginOnlyChange_IsNotAudited_RealChangeIs()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        int Count() => db.Set<AuditLog>().Count(a => a.EntityType == "User" && a.EntityId == an.Id.ToString());
+        var before = Count();
+        var user = await db.Set<User>().SingleAsync(u => u.Id == an.Id);
+        user.LastLoginAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        Assert.Equal(before, Count());                       // chỉ đổi lần đăng nhập cuối: không ghi
+        var phone = user.Phone;
+        user.Phone = "0900000001";
+        await db.SaveChangesAsync();
+        Assert.Equal(before + 1, Count());                   // đổi thật: có ghi
+        user.Phone = phone;
+        await db.SaveChangesAsync();
+    }
+}

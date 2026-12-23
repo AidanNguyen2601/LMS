@@ -30,6 +30,7 @@ public static class DependencyInjection
     public static IServiceCollection AddLms(this IServiceCollection services, IConfiguration config)
     {
         var conn = config.GetConnectionString("Default") ?? throw new InvalidOperationException("Thiếu ConnectionStrings:Default.");
+        conn = DbPool.Apply(conn, config["Database:MaxPoolSize"]);
 
         services.AddScoped<RequestContext>();
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<RequestContext>());

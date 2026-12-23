@@ -128,13 +128,15 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, ITenant
                     e.UpdatedBy = userId;
                 }
                 var type = entry.Entity.GetType();
-                if (type.GetCustomAttribute<NotAuditedAttribute>() is null)
-                    audits.Add(new AuditLog
-                    {
-                        TenantId = (entry.Entity as ITenantEntity)?.TenantId ?? tenant.TenantId, UserId = userId, At = now,
-                        Action = entry.State.ToString(), EntityType = type.Name, EntityId = e.Id.ToString(),
-                        Changes = entry.State == EntityState.Modified ? DescribeChanges(entry) : null,
-                    });
+                if (type.GetCustomAttribute<NotAuditedAttribute>() is not null) continue;
+                var changes = entry.State == EntityState.Modified ? DescribeChanges(entry) : null;
+                // Sửa mà không đổi gì đáng ghi (chỉ UpdatedAt hoặc thuộc tính [AuditIgnore] như lần đăng nhập cuối) → không sinh dòng audit
+                if (entry.State == EntityState.Modified && changes is null) continue;
+                audits.Add(new AuditLog
+                {
+                    TenantId = (entry.Entity as ITenantEntity)?.TenantId ?? tenant.TenantId, UserId = userId, At = now,
+                    Action = entry.State.ToString(), EntityType = type.Name, EntityId = e.Id.ToString(), Changes = changes,
+                });
             }
         }
         if (audits.Count > 0) AddRange(audits);
@@ -146,7 +148,7 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, ITenant
         foreach (var p in entry.Properties.Where(p => p.IsModified && !Equals(p.OriginalValue, p.CurrentValue)))
         {
             var name = p.Metadata.Name;
-            if (name is "UpdatedAt" or "UpdatedBy") continue;
+            if (name is "UpdatedAt" or "UpdatedBy" || p.Metadata.PropertyInfo?.GetCustomAttribute<AuditIgnoreAttribute>() is not null) continue;
             changes[name] = MaskedProperties.Contains(name) ? ["***", "***"] : [p.OriginalValue, p.CurrentValue];
         }
         if (changes.Count == 0) return null;
