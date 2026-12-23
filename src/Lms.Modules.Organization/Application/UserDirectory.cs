@@ -58,6 +58,29 @@ public sealed class UserDirectory(DbContext db)
         return ids.ToDictionary(id => id, id => rows.Where(r => r.GroupId == id).Select(r => r.UserId).ToHashSet());
     }
 
+    /// <summary>Doanh nghiệp đông người (quá ngưỡng này): ô chọn người dùng đổi thành ô nhập email để trang không phình to.</summary>
+    public const int PickerLimit = 300;
+
+    public Task<int> ActiveCountAsync(CancellationToken ct = default) => db.Set<User>().CountAsync(u => u.Status == UserStatus.Active, ct);
+
+    public async Task<List<string>> EmailsOfAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        var list = ids.Distinct().ToList();
+        return list.Count == 0 ? [] : await db.Set<User>().Where(u => list.Contains(u.Id)).OrderBy(u => u.Email).Select(u => u.Email).ToListAsync(ct);
+    }
+
+    /// <summary>Danh sách email (mỗi dòng, hoặc cách nhau dấu phẩy/chấm phẩy) → người dùng; email không có trong doanh nghiệp → ValidationException.</summary>
+    public async Task<List<Guid>> ResolveEmailsAsync(string? text, CancellationToken ct = default)
+    {
+        var emails = (text ?? "").Split(['\n', '\r', ',', ';', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (emails.Count == 0) return [];
+        var norms = emails.Select(Lms.SharedKernel.Text.TextUtil.NormalizeEmail).ToList();
+        var found = await db.Set<User>().Where(u => norms.Contains(u.NormalizedEmail)).Select(u => new { u.Id, u.NormalizedEmail }).ToListAsync(ct);
+        var unknown = emails.Where(e => found.All(f => f.NormalizedEmail != Lms.SharedKernel.Text.TextUtil.NormalizeEmail(e))).ToList();
+        if (unknown.Count > 0) throw new Lms.SharedKernel.Errors.ValidationException("Không tìm thấy người dùng có email: " + string.Join(", ", unknown.Take(10)) + (unknown.Count > 10 ? "..." : ""));
+        return found.Select(f => f.Id).ToList();
+    }
+
     public Task<List<LookupItem>> JobTitlesAsync(CancellationToken ct = default) =>
         db.Set<JobTitle>().Where(d => d.IsActive).OrderBy(d => d.Name).Select(d => new LookupItem(d.Id, d.Name)).ToListAsync(ct);
 

@@ -19,6 +19,9 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
     [BindProperty] public List<Guid> DepartmentIds { get; set; } = [];
     [BindProperty] public List<Guid> JobTitleIds { get; set; } = [];
     [BindProperty] public List<Guid> UserIds { get; set; } = [];
+    /// <summary>Doanh nghiệp đông người: chọn cá nhân bằng email (mỗi dòng một email) thay cho danh sách chọn.</summary>
+    [BindProperty] public string? UserEmails { get; set; }
+    public bool UseEmailPicker { get; private set; }
     [BindProperty] public List<Guid> GroupIds { get; set; } = [];
     public List<LookupItem> Groups { get; private set; } = [];
     public List<LookupItem> Courses { get; private set; } = [];
@@ -45,6 +48,7 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
             JobTitleIds = a.Audiences.Where(x => x.Kind == AudienceKind.JobTitle && x.RefId != null).Select(x => x.RefId!.Value).ToList();
             UserIds = a.Audiences.Where(x => x.Kind == AudienceKind.User && x.RefId != null).Select(x => x.RefId!.Value).ToList();
             GroupIds = a.Audiences.Where(x => x.Kind == AudienceKind.Group && x.RefId != null).Select(x => x.RefId!.Value).ToList();
+            if (UseEmailPicker) UserEmails = string.Join("\n", await directory.EmailsOfAsync(UserIds, Ct));
         }
         else if (courseId is not null) Input.CourseId = courseId;
     }
@@ -56,6 +60,11 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
         if (AllUsers) Input.Audiences.Add(new AudienceRule(AudienceKind.AllUsers, null, true));
         Input.Audiences.AddRange(DepartmentIds.Select(x => new AudienceRule(AudienceKind.Department, x, true)));
         Input.Audiences.AddRange(JobTitleIds.Select(x => new AudienceRule(AudienceKind.JobTitle, x, false)));
+        if (UserEmails is not null)
+        {
+            try { UserIds = await directory.ResolveEmailsAsync(UserEmails, Ct); }
+            catch (Lms.SharedKernel.Errors.ValidationException ex) { ModelState.AddModelError("", ex.Message); await LoadAsync(); return Page(); }
+        }
         Input.Audiences.AddRange(UserIds.Select(x => new AudienceRule(AudienceKind.User, x, false)));
         Input.Audiences.AddRange(GroupIds.Select(x => new AudienceRule(AudienceKind.Group, x, false)));
         TrainingAssignment? saved = null;
@@ -79,6 +88,7 @@ public sealed class EditModel(AssignmentService assignments, CourseAdminService 
         Departments = await directory.DepartmentsAsync(Ct);
         JobTitles = await directory.JobTitlesAsync(Ct);
         Groups = await directory.GroupsAsync(Ct);
-        Users = await users.LookupAsync(Ct);
+        UseEmailPicker = await directory.ActiveCountAsync(Ct) > UserDirectory.PickerLimit;
+        Users = UseEmailPicker ? [] : await users.LookupAsync(Ct);
     }
 }

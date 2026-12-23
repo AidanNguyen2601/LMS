@@ -90,8 +90,10 @@ public sealed class UserGroupService(DbContext db)
         var ids = userIds.Distinct().ToList();
         var valid = await db.Set<User>().Where(u => ids.Contains(u.Id)).Select(u => u.Id).ToListAsync(ct);
         var current = await db.Set<UserGroupMember>().Where(m => m.GroupId == groupId).ToListAsync(ct);
-        foreach (var uid in valid.Where(u => current.All(m => m.UserId != u))) db.Add(new UserGroupMember { GroupId = groupId, UserId = uid });
-        if (replace) db.RemoveRange(current.Where(m => !valid.Contains(m.UserId)));
+        var have = current.Select(m => m.UserId).ToHashSet();
+        var validSet = valid.ToHashSet();
+        foreach (var uid in valid.Where(u => !have.Contains(u))) db.Add(new UserGroupMember { GroupId = groupId, UserId = uid });
+        if (replace) db.RemoveRange(current.Where(m => !validSet.Contains(m.UserId)));
         await db.SaveChangesAsync(ct);
     }
 
@@ -125,7 +127,8 @@ public sealed class UserGroupService(DbContext db)
             var rule = new DynamicRule(g.RuleDepartmentId, g.RuleIncludeSubDepartments, g.RuleJobTitleId, g.RuleHiredWithinDays);
             var want = users.Where(u => DynamicGroupRules.Matches(u, rule, today, parents)).Select(u => u.Id).ToHashSet();
             var current = await db.Set<UserGroupMember>().Where(m => m.GroupId == g.Id).ToListAsync(ct);
-            var add = want.Where(id => current.All(m => m.UserId != id)).ToList();
+            var have = current.Select(m => m.UserId).ToHashSet();   // tra băm: nhóm hàng nghìn người không bị chậm O(n²)
+            var add = want.Where(id => !have.Contains(id)).ToList();
             var remove = current.Where(m => !want.Contains(m.UserId)).ToList();
             foreach (var id in add) db.Add(new UserGroupMember { GroupId = g.Id, UserId = id });
             db.RemoveRange(remove);

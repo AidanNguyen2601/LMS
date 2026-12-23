@@ -69,11 +69,13 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
             {
                 using var scope = scopes.CreateScope();
                 scope.ServiceProvider.GetRequiredService<RequestContext>().SetTenant(tenantId);
-                var submitted = await scope.ServiceProvider.GetRequiredService<AttemptService>().AutoSubmitExpiredAsync(ct);
-                await scope.ServiceProvider.GetRequiredService<CertificateService>().NotifyExpiringAsync(ct);
-                await scope.ServiceProvider.GetRequiredService<Lms.Infrastructure.Events.EventRetryService>().RunDueAsync(tenantId, ct);
-                await scope.ServiceProvider.GetRequiredService<Lms.Modules.Training.Application.ReportSubscriptionService>().SendDueAsync(ct);
-                await scope.ServiceProvider.GetRequiredService<Lms.Modules.Training.Application.CustomReportService>().SendDueAsync(ct);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                void Lap(string step) { if (clock.Elapsed.TotalSeconds > 1) logger.Log(clock.Elapsed.TotalSeconds > 5 ? LogLevel.Warning : LogLevel.Information, "Job nền: bước {Step} ở tenant {Tenant} mất {Seconds:0.0} giây", step, tenantId, clock.Elapsed.TotalSeconds); clock.Restart(); }
+                var submitted = await scope.ServiceProvider.GetRequiredService<AttemptService>().AutoSubmitExpiredAsync(ct); Lap("tự nộp bài");
+                await scope.ServiceProvider.GetRequiredService<CertificateService>().NotifyExpiringAsync(ct); Lap("nhắc chứng chỉ hết hạn");
+                await scope.ServiceProvider.GetRequiredService<Lms.Infrastructure.Events.EventRetryService>().RunDueAsync(tenantId, ct); Lap("chạy lại sự kiện");
+                await scope.ServiceProvider.GetRequiredService<Lms.Modules.Training.Application.ReportSubscriptionService>().SendDueAsync(ct); Lap("báo cáo định kỳ");
+                await scope.ServiceProvider.GetRequiredService<Lms.Modules.Training.Application.CustomReportService>().SendDueAsync(ct); Lap("báo cáo tự dựng");
                 // Bảo vệ dữ liệu cá nhân: xoá ảnh camera giám sát thi quá thời hạn lưu (mặc định 90 ngày)
                 var retention = int.TryParse(config["Exams:ProctorRetentionDays"], out var days) ? days : 90;
                 await scope.ServiceProvider.GetRequiredService<ProctoringService>().PurgeOldSnapshotsAsync(retention, ct);
@@ -81,12 +83,12 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
                 scope.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.ChunkedUploadService>().CleanupStale(DateTime.UtcNow);
                 // Dọn ảnh trình soạn thảo không còn nội dung nào dùng (quá 7 ngày)
                 await Lms.Modules.Learning.Application.EditorImageCleanup.RunAsync(scope.ServiceProvider.GetRequiredService<DbContext>(), scope.ServiceProvider.GetRequiredService<Lms.SharedKernel.Abstractions.IFileStorage>(), tenantId, DateTime.UtcNow, ct);
-                await scope.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.SurveyService>().CloseExpiredAsync(ct);
+                await scope.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.SurveyService>().CloseExpiredAsync(ct); Lap("dọn dẹp, khảo sát");
                 // Nhóm động (VD nhân viên mới 90 ngày) tính lại trước khi đồng bộ đợt giao → người mới vào nhóm được giao ngay lượt này
                 var tz = await Lms.Modules.Training.Application.TenantZones.FindAsync(scope.ServiceProvider.GetRequiredService<DbContext>(), tenantId, ct);
                 await scope.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.UserGroupService>()
-                    .RefreshDynamicAsync(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz)), null, ct);
-                var summary = await scope.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(ct);
+                    .RefreshDynamicAsync(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz)), null, ct); Lap("nhóm động");
+                var summary = await scope.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(ct); Lap("đào tạo (đồng bộ đợt giao, nhắc hạn, lớp học)");
                 if (submitted + summary.Synced + summary.Renewed + summary.Reminders + summary.SessionReminders > 0)
                     logger.LogInformation("Tenant {Tenant}: giao mới {Synced}, đào tạo lại {Renewed}, nhắc {Reminders}, nhắc lớp {Sessions}, tự nộp bài {Submitted}",
                         tenantId, summary.Synced, summary.Renewed, summary.Reminders, summary.SessionReminders, submitted);
@@ -110,7 +112,9 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
         {
             using var scope = scopes.CreateScope();
             scope.ServiceProvider.GetRequiredService<RequestContext>().SetTenant(tenantId);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             await step(scope.ServiceProvider);
+            if (sw.Elapsed.TotalSeconds > 1) logger.Log(sw.Elapsed.TotalSeconds > 5 ? LogLevel.Warning : LogLevel.Information, "Job nền: bước {Step} ở tenant {Tenant} mất {Seconds:0.0} giây", name, tenantId, sw.Elapsed.TotalSeconds);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

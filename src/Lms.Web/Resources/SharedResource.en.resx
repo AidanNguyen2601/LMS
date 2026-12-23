@@ -2186,4 +2186,9 @@
   <data name="Đã cập nhật thành viên theo điều kiện." xml:space="preserve"><value>Members updated from the conditions.</value></data>
   <data name="Nhóm động: thành viên tự cập nhật theo điều kiện (phòng ban, chức danh, vào làm trong N ngày) ở mỗi lượt job nền — VD &quot;Nhân viên mới 90 ngày&quot; dùng cho đợt giao hội nhập." xml:space="preserve"><value>Dynamic group: members update automatically from conditions (department, job title, hired within N days) on every background job run — e.g. &quot;New hires (90 days)&quot; for onboarding assignments.</value></data>
   <data name="Tạo khoá sẽ sao chép chương, bài giảng, file, gói SCORM/xAPI/cmi5, đề thi và ngân hàng câu hỏi vào doanh nghiệp của bạn (bản riêng, sửa thoải mái)." xml:space="preserve"><value>Creating a course copies sections, lessons, files, SCORM/xAPI/cmi5 packages, exams and question banks into your organization (your own copy, edit freely).</value></data>
+  <data name="Tìm theo tên, email, phòng ban" xml:space="preserve"><value>Search by name, email, department</value></data>
+  <data name="Tìm theo tên, phòng ban" xml:space="preserve"><value>Search by name, department</value></data>
+  <data name="Không tìm thấy người dùng có email: {s0}" xml:space="preserve"><value>No user found with email: {s0}</value></data>
+  <data name="Nhập email, mỗi dòng một người." xml:space="preserve"><value>Enter emails, one person per line.</value></data>
+  <data name="Thêm người dùng (nhập email, mỗi dòng một người)" xml:space="preserve"><value>Add users (enter emails, one per line)</value></data>
 </root>

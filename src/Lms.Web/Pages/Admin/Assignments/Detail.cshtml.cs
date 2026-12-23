@@ -15,7 +15,16 @@ public sealed class DetailModel(AssignmentService assignments) : LmsPageModel
     public TrainingAssignment? Assignment { get; private set; }
     public string TargetName { get; private set; } = "";
     public List<TargetRow> Rows { get; private set; } = [];
-    public List<TargetRow> FilteredRows => State is { } s ? Rows.Where(r => r.State == s).ToList() : Rows;
+    /// <summary>Tìm theo tên, email, phòng ban; phân trang 100 dòng (đợt giao toàn công ty có hàng nghìn người).</summary>
+    [BindProperty(SupportsGet = true)] public string? Q { get; set; }
+    [BindProperty(SupportsGet = true, Name = "page")] public int PageNo { get; set; } = 1;
+    public const int PageSize = 100;
+    public List<TargetRow> FilteredRows => Rows
+        .Where(r => State is not { } s || r.State == s)
+        .Where(r => string.IsNullOrWhiteSpace(Q) || r.FullName.Contains(Q.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                    || (r.Email ?? "").Contains(Q.Trim(), StringComparison.OrdinalIgnoreCase) || (r.Department ?? "").Contains(Q.Trim(), StringComparison.CurrentCultureIgnoreCase))
+        .ToList();
+    public int TotalPages(int total) => Math.Max(1, (total + PageSize - 1) / PageSize);
 
     public async Task OnGetAsync()
     {

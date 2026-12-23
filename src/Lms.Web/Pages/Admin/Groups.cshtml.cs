@@ -26,6 +26,10 @@ public sealed class GroupsModel(UserGroupService groups, UserService users, User
     [BindProperty] public string Name { get; set; } = "";
     [BindProperty] public string? Description { get; set; }
     [BindProperty] public List<Guid> UserIds { get; set; } = [];
+    [BindProperty] public string? UserEmails { get; set; }
+    [BindProperty(SupportsGet = true, Name = "page")] public int PageNo { get; set; } = 1;
+    public const int PageSize = 100;
+    public bool UseEmailPicker { get; private set; }
     public List<UserGroupRow> Rows { get; private set; } = [];
     public UserGroup? Current { get; private set; }
     public List<UserGroupMemberRow> Members { get; private set; } = [];
@@ -50,7 +54,8 @@ public sealed class GroupsModel(UserGroupService groups, UserService users, User
                 RuleJobTitleId = Current.RuleJobTitleId; RuleHiredWithinDays = Current.RuleHiredWithinDays;
             }
             var memberIds = Members.Select(m => m.UserId).ToHashSet();
-            Users = (await users.LookupAsync(Ct)).Where(u => !memberIds.Contains(u.Id)).ToList();
+            UseEmailPicker = await directory.ActiveCountAsync(Ct) > UserDirectory.PickerLimit;   // doanh nghiệp đông người: nhập email thay danh sách chọn
+            Users = UseEmailPicker ? [] : (await users.LookupAsync(Ct)).Where(u => !memberIds.Contains(u.Id)).ToList();
         }
     }
 
@@ -64,7 +69,11 @@ public sealed class GroupsModel(UserGroupService groups, UserService users, User
     }
 
     public Task<IActionResult> OnPostAddAsync() =>
-        RunAndRedirectAsync(() => groups.SetMembersAsync(Id!.Value, UserIds, replace: false, Ct), "Đã thêm thành viên.", () => RedirectToPage(new { id = Id }));
+        RunAndRedirectAsync(async () =>
+        {
+            var ids = UserEmails is not null ? await directory.ResolveEmailsAsync(UserEmails, Ct) : UserIds;
+            await groups.SetMembersAsync(Id!.Value, ids, replace: false, Ct);
+        }, "Đã thêm thành viên.", () => RedirectToPage(new { id = Id }));
 
     public Task<IActionResult> OnPostRemoveAsync(Guid userId) =>
         RunAndRedirectAsync(() => groups.RemoveMembersAsync(Id!.Value, [userId], Ct), "Đã bỏ thành viên.", () => RedirectToPage(new { id = Id }));

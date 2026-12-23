@@ -2,6 +2,8 @@
 @using Lms.Modules.Organization.Domain
 @model GroupsModel
 @inject TenantTime Time
+@{ var memberPages = Math.Max(1, (Model.Members.Count + GroupsModel.PageSize - 1) / GroupsModel.PageSize); var memberPage = Math.Clamp(Model.PageNo, 1, memberPages);
+   var pageMembers = Model.Members.Skip((memberPage - 1) * GroupsModel.PageSize).Take(GroupsModel.PageSize).ToList(); }
 @{ ViewData["Title"] = "Nhóm người dùng"; var g = Model.Current; var scim = g?.Source == UserGroupSource.Scim; var dyn = Model.Dynamic; var manualMembers = !scim && !dyn; }
 <div class="lms-page-header"><h1>Nhóm người dùng</h1>
     <div class="d-flex gap-2"><a class="btn btn-outline-primary" asp-page="Groups" asp-route-id="" asp-route-dynamic="true"><i class="bi bi-funnel me-1"></i>Nhóm động mới</a>
@@ -58,8 +60,16 @@
             {
                 <div class="card-body border-bottom">
                     <form method="post" asp-page-handler="Add" asp-route-id="@g.Id" class="row g-2 align-items-end">
-                        <div class="col-md-9"><label class="form-label small">Thêm người dùng (giữ Ctrl để chọn nhiều)</label>
-                            <select class="form-select" name="UserIds" multiple size="5">@foreach (var u in Model.Users) { <option value="@u.Id">@u.Name</option> }</select></div>
+                        @if (Model.UseEmailPicker)
+                        {
+                            <div class="col-md-9"><label class="form-label small">Thêm người dùng (nhập email, mỗi dòng một người)</label>
+                                <textarea class="form-control font-monospace small" name="UserEmails" rows="3" required></textarea></div>
+                        }
+                        else
+                        {
+                            <div class="col-md-9"><label class="form-label small">Thêm người dùng (giữ Ctrl để chọn nhiều)</label>
+                                <select class="form-select" name="UserIds" multiple size="5">@foreach (var u in Model.Users) { <option value="@u.Id">@u.Name</option> }</select></div>
+                        }
                         <div class="col-md-3"><button class="btn btn-outline-primary w-100">Thêm</button></div>
                     </form>
                 </div>
@@ -67,12 +77,13 @@
             <div class="table-responsive"><table class="table table-sm align-middle mb-0">
                 <thead><tr><th>Họ tên</th><th>Phòng ban</th><th></th></tr></thead><tbody>
                 @if (Model.Members.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-3">Chưa có thành viên.</td></tr> }
-                @foreach (var m in Model.Members)
+                @foreach (var m in pageMembers)
                 {
                     <tr><td>@m.FullName<div class="small text-muted">@m.Email</div></td><td class="small">@m.Department</td>
                         <td class="text-end">@if (!m.IsActive) { <span class="badge text-bg-secondary">Ngừng hoạt động</span> }
                             @if (manualMembers) { <form method="post" asp-page-handler="Remove" asp-route-id="@g.Id" asp-route-userId="@m.UserId" class="d-inline"><button class="btn btn-sm btn-link text-danger p-0 ms-2">Bỏ</button></form> }</td></tr>
                 }</tbody></table></div>
+            @if (memberPages > 1) { <div class="px-3 pb-2"><partial name="_Pager" model="@((memberPage, memberPages, Model.Members.Count))" /></div> }
         </div>
     }
 </div>

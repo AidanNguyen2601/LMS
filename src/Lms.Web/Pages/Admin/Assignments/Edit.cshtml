@@ -40,7 +40,9 @@
             @if (Model.Groups.Count == 0) { <div class="small text-muted mb-2">Chưa có nhóm — tạo ở <a asp-page="/Admin/Groups">Nhóm người dùng</a> hoặc đồng bộ từ SCIM.</div> }
             else { <select class="form-select mb-2" name="GroupIds" multiple size="4">@foreach (var g in Model.Groups) { <option value="@g.Id" selected="@Model.GroupIds.Contains(g.Id)">@g.Name</option> }</select> }
             <label class="form-label small">Cá nhân</label>
-            <select class="form-select" name="UserIds" multiple size="5">@foreach (var u in Model.Users) { <option value="@u.Id" selected="@Model.UserIds.Contains(u.Id)">@u.Name</option> }</select>
+            @if (Model.UseEmailPicker) { <textarea class="form-control font-monospace small" name="UserEmails" rows="4" placeholder="email1@congty.vn&#10;email2@congty.vn">@Model.UserEmails</textarea>
+                <div class="form-text">Nhập email, mỗi dòng một người.</div> }
+            else { <select class="form-select" name="UserIds" multiple size="5">@foreach (var u in Model.Users) { <option value="@u.Id" selected="@Model.UserIds.Contains(u.Id)">@u.Name</option> }</select> }
             <div class="form-text">Giữ Ctrl để chọn nhiều. Người thuộc bất kỳ điều kiện nào đều được giao.</div>
         </div></div>
         <div class="card"><div class="card-header">Nhắc nhở</div><div class="card-body row g-3">

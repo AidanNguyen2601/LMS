@@ -12,6 +12,12 @@ public sealed class AttemptsModel(ExamAdminService exams) : LmsPageModel
     [BindProperty(SupportsGet = true)] public Guid Id { get; set; }
     public string ExamTitle { get; private set; } = "";
     public List<AttemptRow> Rows { get; private set; } = [];
+    /// <summary>Tìm theo tên/phòng ban; phân trang 100 dòng (CSV vẫn xuất đủ).</summary>
+    [BindProperty(SupportsGet = true)] public string? Q { get; set; }
+    [BindProperty(SupportsGet = true, Name = "page")] public int PageNo { get; set; } = 1;
+    public const int PageSize = 100;
+    public List<AttemptRow> Filtered => string.IsNullOrWhiteSpace(Q) ? Rows
+        : Rows.Where(r => r.FullName.Contains(Q.Trim(), StringComparison.CurrentCultureIgnoreCase) || (r.Department ?? "").Contains(Q.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToList();
 
     public async Task OnGetAsync()
     {

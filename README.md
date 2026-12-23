@@ -228,6 +228,17 @@ docker compose exec web dotnet Lms.Web.dll test-admin remove   # thử xong: ng�
 
 Lệnh từ chối chạy khi `ASPNETCORE_ENVIRONMENT` khác `Development`.
 
+### Dữ liệu kiểm thử tải (chỉ môi trường Development)
+
+Tạo doanh nghiệp `loadtest` (10.000 người dùng, 50 phòng ban, 10 khoá học, 100.000 lượt ghi danh, một đợt giao cho cả 10.000 người, một đề thi 2.000 lượt làm) để thử trang báo cáo/quản trị với dữ liệu lớn. Mật khẩu chung cho mọi tài khoản đặt qua biến môi trường; tài khoản quản trị `admin@loadtest.vn`:
+
+```bash
+docker compose exec -e LMS_TEST_ADMIN_PASSWORD='mật-khẩu-ít-nhất-12-ký-tự' web dotnet Lms.Web.dll load-data create   # ~10 giây
+docker compose exec web dotnet Lms.Web.dll load-data remove   # xoá toàn bộ dữ liệu doanh nghiệp loadtest
+```
+
+Kết quả đo (máy phát triển): đa số trang < 30 ms; tổng quan ~0,3–0,5 giây; báo cáo tuân thủ ~0,3 giây, Excel 0,4 giây, PDF ~0,9 giây. Doanh nghiệp trên 300 người: ô chọn người ở đợt giao và nhóm chuyển sang nhập danh sách email; trang chi tiết đợt giao, lượt làm bài thi, thành viên nhóm có tìm kiếm và chia trang 100 dòng. Job nền ghi log thời gian từng bước (cảnh báo khi > 5 giây). Khi máy chủ email không kết nối được, sau 3 lần lỗi hệ thống tạm ngừng gửi email 2 phút (thông báo chuông vẫn tạo) để job nền không bị treo; mỗi email chờ tối đa `Email__TimeoutSeconds` (mặc định 15 giây).
+
 ### Log và giám sát
 
 - Mặc định web ghi log ra console (`docker compose logs web`), mỗi request một dòng kèm thời gian xử lý. Không ghi query string, email hay nội dung request.

@@ -81,8 +81,9 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
         var tz = await TenantZones.FindAsync(db, tenantContext.TenantId, ct);
         var now = clock.UtcNow;
         var horizon = now.AddDays(31);
-        var rows = await (from t in db.Set<AssignmentTarget>()
-                          join a in db.Set<TrainingAssignment>() on t.AssignmentId equals a.Id
+        // Chỉ đọc: không theo dõi để mỗi lần NotifyAsync lưu không phải quét hàng chục nghìn bản ghi
+        var rows = await (from t in db.Set<AssignmentTarget>().AsNoTracking()
+                          join a in db.Set<TrainingAssignment>().AsNoTracking() on t.AssignmentId equals a.Id
                           where a.Status == AssignmentStatus.Active && t.Status == TargetStatus.Assigned && t.DueAt != null && t.DueAt < horizon
                           select new { Target = t, Assignment = a }).ToListAsync(ct);
         if (rows.Count == 0) return 0;
@@ -120,6 +121,8 @@ public sealed class TrainingJobs(DbContext db, IClock clock, AssignmentService a
                 db.Add(new ReminderLog { TargetId = r.Target.Id, Kind = d.Kind, DedupKey = d.DedupKey, SentAt = now, RecipientUserId = recipient });
                 sentKeys.Add(d.DedupKey);
                 sent++;
+                // Doanh nghiệp đông người: lưu và bỏ theo dõi định kỳ để SaveChanges trong NotifyAsync không chậm dần
+                if (sent % 200 == 0) { await db.SaveChangesAsync(ct); db.ChangeTracker.Clear(); }
             }
         }
         await db.SaveChangesAsync(ct);

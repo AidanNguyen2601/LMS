@@ -20,7 +20,7 @@ public static class DevCommands
 {
     public const string TestAdminEmail = "qa-platform@lms.local";
 
-    public static bool IsCommand(string[] args) => args.Length >= 1 && args[0] == "test-admin";
+    public static bool IsCommand(string[] args) => args.Length >= 1 && args[0] is "test-admin" or "load-data";
 
     public static async Task<int> RunAsync(WebApplication app, string[] args)
     {
@@ -32,6 +32,7 @@ public static class DevCommands
         var action = args.Length > 1 ? args[1] : "";
         using var scope = app.Services.CreateScope();
         var sp = scope.ServiceProvider;
+        if (args[0] == "load-data") return await LoadData.RunAsync(sp, action);
         var db = sp.GetRequiredService<LmsDbContext>();
         var system = await db.Set<Tenant>().AsNoTracking().FirstOrDefaultAsync(t => t.IsPlatform);
         if (system is null) { Console.Error.WriteLine("Chưa có doanh nghiệp nền tảng (database chưa khởi tạo)."); return 1; }
