@@ -12,6 +12,9 @@ builder.Services.AddLmsLocalization();
 
 var app = builder.Build();
 
+// Lệnh dòng lệnh cho môi trường phát triển (VD tài khoản quản trị nền tảng thử) — chạy xong thì thoát, không khởi động web
+if (DevCommands.IsCommand(args)) return await DevCommands.RunAsync(app, args);
+
 await DbInitializer.InitializeAsync(app.Services);
 
 app.UseLmsPipeline();
@@ -20,6 +23,7 @@ app.MapLmsApi();
 app.MapScim();
 
 app.Run();
+return 0;
 
 /// <summary>Cho test tích hợp (WebApplicationFactory).</summary>
 public partial class Program;

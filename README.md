@@ -217,6 +217,17 @@ Từ điển ở `src/Lms.Web/Resources/SharedResource.en.resx`: **khoá = câu 
 - **Chữ do JavaScript tạo**: gọi `lms.t('câu tiếng Việt', thamSố...)` (chỗ trống `{0}`, `{1}`), thêm câu vào `src/Lms.Web/Infrastructure/JsStrings.cs` và resx. Test `JsStringsTests` báo câu còn thiếu.
 
 
+### Tài khoản quản trị nền tảng để thử (chỉ môi trường Development)
+
+Không cần mật khẩu thật trong `.env`: tạo tài khoản thử `qa-platform@lms.local` (mã doanh nghiệp `system`), mật khẩu do bạn đặt qua biến môi trường (không ghi log):
+
+```bash
+docker compose exec -e LMS_TEST_ADMIN_PASSWORD='mật-khẩu-ít-nhất-12-ký-tự' web dotnet Lms.Web.dll test-admin create
+docker compose exec web dotnet Lms.Web.dll test-admin remove   # thử xong: ngưng hoạt động, đổi mật khẩu ngẫu nhiên
+```
+
+Lệnh từ chối chạy khi `ASPNETCORE_ENVIRONMENT` khác `Development`.
+
 ### Log và giám sát
 
 - Mặc định web ghi log ra console (`docker compose logs web`), mỗi request một dòng kèm thời gian xử lý. Không ghi query string, email hay nội dung request.
