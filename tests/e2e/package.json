@@ -3,5 +3,5 @@
   "private": true,
   "description": "Kiểm thử giao diện tự động (Playwright) — chạy bằng scripts/e2e.sh",
   "scripts": { "test": "playwright test" },
-  "devDependencies": { "@playwright/test": "1.49.0" }
+  "devDependencies": { "@playwright/test": "1.66.1" }
 }

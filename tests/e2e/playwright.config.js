@@ -9,7 +9,8 @@ module.exports = defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
-    baseURL: process.env.BASE_URL || 'http://web:8080',
+    // Tên container (không dùng "web": Chromium coi "web" là tên miền cấp cao có sẵn HSTS → luôn ép sang https)
+    baseURL: process.env.BASE_URL || 'http://lms-web:8080',
     viewport: { width: 1366, height: 900 },
     actionTimeout: 15_000,
     navigationTimeout: 30_000,

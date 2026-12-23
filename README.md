@@ -178,6 +178,11 @@ PLATFORM_ADMIN_PASSWORD='...' sh scripts/e2e.sh   # thêm kịch bản quản tr
 
 Kịch bản chạy trên dữ liệu demo của máy (có thể đánh dấu hoàn thành vài bài, tạo lần xuất dữ liệu). Báo cáo HTML: `tests/e2e/playwright-report/index.html`. Thêm kịch bản mới: tạo file `tests/e2e/specs/*.spec.js`, đăng nhập bằng `login(page, email)` trong `tests/e2e/helpers.js` (dùng lại phiên vì đăng nhập bị giới hạn 10 lần/phút mỗi IP).
 
+
+### Quét lỗ hổng bảo mật (CI)
+
+Job `security` chạy mỗi lần đẩy code và **mỗi thứ Hai** (lỗ hổng mới công bố kể cả khi không sửa code), báo lỗi khi có lỗ hổng mức cao/nghiêm trọng: gói NuGet (`dotnet list package --vulnerable`), gói npm của kiểm thử giao diện (`npm audit`), thư viện JS chép sẵn trong `wwwroot/lib` (Retire.js), bí mật lộ trong mã nguồn và image Docker (Trivy). Dependabot (`.github/dependabot.yml`) tự mở pull request nâng phiên bản NuGet, npm, image Docker, GitHub Actions mỗi tuần — CI chạy đủ test trên PR trước khi gộp. Thư viện JS trong `wwwroot/lib` chép tay nên Dependabot không nâng được: khi Retire.js báo lỗi, tải bản mới thay vào thư mục đó.
+
 ## 7. Đưa lên Internet (HTTPS)
 
 Service `proxy` (Caddy) đứng trước ứng dụng, **tự xin và gia hạn chứng chỉ Let's Encrypt**, chuyển HTTP → HTTPS, bật HSTS, nén. Chỉ chạy khi bật profile `proxy`, nên môi trường phát triển không bị ảnh hưởng.

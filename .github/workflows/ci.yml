@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Quét lỗ hổng lại mỗi thứ Hai (lỗ hổng mới được công bố kể cả khi không sửa code)
+  schedule:
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -67,3 +71,33 @@ jobs:
             tests/e2e/playwright-report
             tests/e2e/test-results
           retention-days: 7
+
+  # Quét lỗ hổng: gói NuGet, npm (kiểm thử giao diện), thư viện JS chép sẵn (wwwroot/lib), bí mật lộ trong mã, image Docker.
+  # Lỗi khi có lỗ hổng mức cao/nghiêm trọng đã có bản sửa.
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Gói NuGet có lỗ hổng
+        run: |
+          dotnet restore Lms.sln
+          dotnet list Lms.sln package --vulnerable --include-transitive | tee nuget-audit.txt
+          if grep -qE "\b(High|Critical)\b" nuget-audit.txt; then echo "::error::Có gói NuGet lỗ hổng mức cao — nâng phiên bản trong Directory.Packages.props"; exit 1; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Gói npm của kiểm thử giao diện
+        working-directory: tests/e2e
+        run: npm audit --audit-level=high
+      - name: Thư viện JS chép sẵn (wwwroot/lib)
+        run: npx --yes retire@5 --path src/Lms.Web/wwwroot --severity high
+      - name: Bí mật lộ trong mã nguồn
+        run: docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:0.77.0 fs --quiet --scanners secret --exit-code 1 --skip-dirs /repo/.git /repo
+      - name: Image Docker (hệ điều hành + .NET runtime)
+        run: |
+          docker build -t lms-web:scan .
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 lms-web:scan

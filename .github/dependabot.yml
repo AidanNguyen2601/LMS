@@ -1,0 +1,19 @@
+# Tự mở pull request nâng phiên bản khi có bản mới/bản vá bảo mật (mỗi tuần). CI chạy đủ test trên PR trước khi gộp.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      microsoft:
+        patterns: ["Microsoft.*", "System.*", "Npgsql*"]
+  - package-ecosystem: npm
+    directory: "/tests/e2e"
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: "/"
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }

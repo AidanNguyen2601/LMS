@@ -10,5 +10,5 @@ NETWORK="${E2E_NETWORK:-lms_default}"
 MSYS_NO_PATHCONV=1 docker run --rm --network "$NETWORK" --ipc=host \
   -e CI="${CI:-}" -e PLATFORM_ADMIN_PASSWORD="${PLATFORM_ADMIN_PASSWORD:-}" -e PLATFORM_ADMIN_EMAIL="${PLATFORM_ADMIN_EMAIL:-}" -e DEMO_PASSWORD="${DEMO_PASSWORD:-}" \
   -v "$ROOT/tests/e2e:/e2e" -v lms-e2e-node:/e2e/node_modules -w /e2e \
-  mcr.microsoft.com/playwright:v1.49.0-jammy \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
   sh -c 'npm ci --no-audit --no-fund --loglevel=error && npx playwright test "$@"' e2e "$@"
