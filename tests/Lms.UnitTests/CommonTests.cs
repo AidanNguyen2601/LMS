@@ -647,3 +647,30 @@ public class JsStringsTests
             f => Assert.DoesNotContain("return confirm(", File.ReadAllText(f)));   // câu xác nhận viết thẳng trong JS không dịch được
     }
 }
+
+/// <summary>Thông báo lỗi nghiệp vụ (ValidationException/ForbiddenException/ConflictException/NotFoundException với chuỗi cố định) phải có bản dịch tiếng Anh.</summary>
+public class ErrorMessageTranslationTests
+{
+    [Fact]
+    public void LiteralBusinessErrors_AreTranslated()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Lms.sln"))) dir = dir.Parent;
+        var src = Path.Combine(dir!.FullName, "src");
+        var resx = System.Xml.Linq.XDocument.Load(Path.Combine(src, "Lms.Web", "Resources", "SharedResource.en.resx")).Root!.Elements("data")
+            .Select(d => ((string)d.Attribute("name")!).ToLowerInvariant()).ToHashSet();
+        var files = Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains("Migrations") && !f.Contains(Path.DirectorySeparatorChar + "Scim" + Path.DirectorySeparatorChar) && !Path.GetFileName(f).StartsWith("Xapi"));
+        var missing = new List<string>();
+        foreach (var f in files)
+        {
+            var code = File.ReadAllText(f);
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(code, @"new (?:Validation|Forbidden|Conflict)Exception\(\s*""((?:[^""\\]|\\.)*)"""))
+                missing.Add(m.Groups[1].Value.Replace("\\\"", "\""));
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(code, @"new NotFoundException\(\s*""((?:[^""\\]|\\.)*)"""))
+                missing.Add($"Không tìm thấy {m.Groups[1].Value}.");
+        }
+        missing = missing.Where(k => k.Length > 0 && !k.EndsWith(' ') && !resx.Contains(k.ToLowerInvariant())).Distinct().ToList();
+        Assert.True(missing.Count == 0, "Thiếu bản dịch lỗi: " + string.Join(" | ", missing));
+    }
+}

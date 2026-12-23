@@ -13,7 +13,7 @@ namespace Lms.Web.Infrastructure;
 /// Đa ngôn ngữ: giao diện gốc là tiếng Việt; chọn English (cookie lms.lang) thì HTML đã dựng được dịch theo từ điển resx
 /// (khớp nguyên văn từng đoạn chữ tĩnh — dữ liệu người dùng không bị đụng tới). Mã mới có thể gọi Loc.T("câu tiếng Việt") trực tiếp.
 /// File xuất theo ngôn ngữ người tải (Loc.Lookup); email, push, chứng chỉ PDF theo ngôn ngữ ưa thích của người nhận (IUiTranslator, User.PreferredLanguage).
-/// Chưa dịch: thông báo lỗi nghiệp vụ từ service, nội dung khoá học (dữ liệu người dùng), mẫu email doanh nghiệp tự viết.
+/// Chưa dịch: nội dung khoá học (dữ liệu người dùng), mẫu email doanh nghiệp tự viết.
 /// </summary>
 public static class Loc
 {

@@ -1762,4 +1762,326 @@
   <data name="IdP yêu cầu yêu cầu đăng nhập (AuthnRequest) có chữ ký" xml:space="preserve"><value>The IdP requires signed sign-in requests (AuthnRequest)</value></data>
   <data name="Single Logout URL của IdP phải là địa chỉ https:// hợp lệ (hoặc để trống)." xml:space="preserve"><value>The IdP Single Logout URL must be a valid https:// address (or left empty).</value></data>
   <data name="Bearer token (Secret Token) · hỗ trợ Users: tạo, sửa, PATCH, ngưng hoạt động, lọc theo userName/email · Groups: mỗi nhóm là một phòng ban (thành viên nhóm = nhân viên của phòng ban)" xml:space="preserve"><value>Bearer token (Secret Token) · supports Users: create, update, PATCH, deactivate, filter by userName/email · Groups: each group is a department (group members = the department's employees)</value></data>
+  <data name="Bài học không thuộc khoá học này." xml:space="preserve"><value>This lesson does not belong to this course.</value></data>
+  <data name="Bài này không có file video để chuyển mã." xml:space="preserve"><value>This lesson has no video file to transcode.</value></data>
+  <data name="Bài này không có tài liệu Office để tạo bản xem trước." xml:space="preserve"><value>This lesson has no Office document to preview.</value></data>
+  <data name="Bài đã có học viên hoàn thành. Hãy đặt bài thành không bắt buộc thay vì xoá để giữ lịch sử." xml:space="preserve"><value>Learners have already completed this lesson. Make it optional instead of deleting it, to keep the history.</value></data>
+  <data name="Bạn chưa ghi danh khoá học." xml:space="preserve"><value>You are not enrolled in this course.</value></data>
+  <data name="Bạn chỉ duyệt được kế hoạch của nhân viên cấp dưới." xml:space="preserve"><value>You can only approve plans of your direct or indirect reports.</value></data>
+  <data name="Bạn chỉ duyệt được đăng ký của nhân viên cấp dưới." xml:space="preserve"><value>You can only approve registrations of your reports.</value></data>
+  <data name="Bạn chỉ đánh giá được nhân viên cấp dưới." xml:space="preserve"><value>You can only assess your reports.</value></data>
+  <data name="Bạn không có quyền nhận báo cáo nhân viên cấp dưới." xml:space="preserve"><value>You are not allowed to receive team reports.</value></data>
+  <data name="Bạn không có quyền nhận báo cáo toàn doanh nghiệp." xml:space="preserve"><value>You are not allowed to receive organization-wide reports.</value></data>
+  <data name="Bạn không có quyền xem báo cáo chi phí toàn doanh nghiệp." xml:space="preserve"><value>You are not allowed to view organization-wide cost reports.</value></data>
+  <data name="Bạn không có quyền xem báo cáo." xml:space="preserve"><value>You are not allowed to view reports.</value></data>
+  <data name="Bạn không thể tự duyệt đăng ký của mình." xml:space="preserve"><value>You cannot approve your own registration.</value></data>
+  <data name="Bạn không thể tự đánh giá năng lực của mình." xml:space="preserve"><value>You cannot assess your own competencies.</value></data>
+  <data name="Bạn đã tham gia khảo sát này." xml:space="preserve"><value>You have already taken this survey.</value></data>
+  <data name="Chi phí dự kiến không được âm." xml:space="preserve"><value>Estimated cost cannot be negative.</value></data>
+  <data name="Chi phí giảng viên của buổi này đã được ghi." xml:space="preserve"><value>The instructor cost for this session has already been recorded.</value></data>
+  <data name="Chi phí được duyệt không được âm." xml:space="preserve"><value>Approved cost cannot be negative.</value></data>
+  <data name="Chuyên môn tối đa 500 ký tự." xml:space="preserve"><value>Expertise can be at most 500 characters.</value></data>
+  <data name="Chương còn bài giảng, hãy xoá hoặc chuyển bài trước." xml:space="preserve"><value>The section still has lessons; delete or move them first.</value></data>
+  <data name="Chương không thuộc khoá học." xml:space="preserve"><value>The section does not belong to the course.</value></data>
+  <data name="Chỉ ghi chi phí cho kế hoạch đã duyệt và chưa đóng." xml:space="preserve"><value>Expenses can only be recorded for approved, open plans.</value></data>
+  <data name="Chỉ ghi chi phí sau khi buổi học đã diễn ra." xml:space="preserve"><value>Costs can only be recorded after the session has taken place.</value></data>
+  <data name="Chỉ gửi duyệt kế hoạch ở trạng thái Nháp hoặc Từ chối." xml:space="preserve"><value>Only Draft or Rejected plans can be submitted for approval.</value></data>
+  <data name="Chỉ lấy điểm danh tự động cho lớp tạo qua Zoom/Teams. Lớp thủ công hãy điểm danh tay." xml:space="preserve"><value>Automatic attendance only works for sessions created via Zoom/Teams. Take attendance manually for manual sessions.</value></data>
+  <data name="Chỉ mở lại kế hoạch đã duyệt hoặc đã đóng." xml:space="preserve"><value>Only approved or closed plans can be reopened.</value></data>
+  <data name="Chỉ nhận ảnh PNG, JPG, GIF hoặc WebP." xml:space="preserve"><value>Only PNG, JPG, GIF or WebP images are accepted.</value></data>
+  <data name="Chỉ sửa được khảo sát ở trạng thái nháp." xml:space="preserve"><value>Only draft surveys can be edited.</value></data>
+  <data name="Chỉ xoá hạng mục khi kế hoạch ở trạng thái Nháp hoặc Từ chối (có thể đặt trạng thái &quot;Huỷ&quot;)." xml:space="preserve"><value>Line items can only be deleted while the plan is Draft or Rejected (you can set the status to &quot;Cancelled&quot;).</value></data>
+  <data name="Chỉ xoá được khảo sát nháp. Khảo sát đã mở thì đóng lại và giữ kết quả." xml:space="preserve"><value>Only draft surveys can be deleted. Close an open survey to keep its results.</value></data>
+  <data name="Chỉ xoá được kế hoạch ở trạng thái Nháp hoặc Từ chối." xml:space="preserve"><value>Only Draft or Rejected plans can be deleted.</value></data>
+  <data name="Chỉ đóng kế hoạch đã duyệt." xml:space="preserve"><value>Only approved plans can be closed.</value></data>
+  <data name="Chọn file ảnh." xml:space="preserve"><value>Choose an image file.</value></data>
+  <data name="Chọn ít nhất một đối tượng." xml:space="preserve"><value>Choose at least one audience.</value></data>
+  <data name="Chức danh đang được gán cho nhân viên." xml:space="preserve"><value>This job title is assigned to employees.</value></data>
+  <data name="Chứng chỉ không hợp lệ. Dán chứng chỉ ký công khai (X.509) của IdP, dạng PEM hoặc Base64." xml:space="preserve"><value>Invalid certificate. Paste the IdP's public signing certificate (X.509) in PEM or Base64 format.</value></data>
+  <data name="Chứng chỉ đã bị thu hồi trước đó." xml:space="preserve"><value>The certificate has already been revoked.</value></data>
+  <data name="Câu hỏi dạng chọn cần ít nhất 2 lựa chọn (mỗi dòng một lựa chọn)." xml:space="preserve"><value>Choice questions need at least 2 options (one per line).</value></data>
+  <data name="Câu hỏi đã có người trả lời, không xoá được (giữ lịch sử). Hãy tạo mẫu phiếu mới nếu cần đổi bộ câu hỏi." xml:space="preserve"><value>This question already has answers and cannot be deleted (history is kept). Create a new form to change the question set.</value></data>
+  <data name="Câu hỏi đã được dùng trong bài thi, không đổi được loại câu hỏi. Hãy tạo câu mới." xml:space="preserve"><value>This question is used in exams, so its type cannot change. Create a new question.</value></data>
+  <data name="Câu một đáp án / đúng-sai cần ít nhất 2 phương án và đúng 1 đáp án đúng." xml:space="preserve"><value>Single-choice / true-false questions need at least 2 options and exactly 1 correct answer.</value></data>
+  <data name="Câu nhiều đáp án cần ít nhất 2 phương án và ít nhất 1 đáp án đúng." xml:space="preserve"><value>Multiple-choice questions need at least 2 options and at least 1 correct answer.</value></data>
+  <data name="Câu điền khuyết cần ít nhất một đáp án được chấp nhận." xml:space="preserve"><value>Fill-in-the-blank questions need at least one accepted answer.</value></data>
+  <data name="Cột gộp nhóm không hợp lệ." xml:space="preserve"><value>Invalid grouping column.</value></data>
+  <data name="Danh mục cha không hợp lệ." xml:space="preserve"><value>Invalid parent category.</value></data>
+  <data name="Danh mục còn danh mục con." xml:space="preserve"><value>The category still has subcategories.</value></data>
+  <data name="Danh mục cùng tên đã tồn tại." xml:space="preserve"><value>A category with this name already exists.</value></data>
+  <data name="Danh mục đang có khoá học." xml:space="preserve"><value>The category still contains courses.</value></data>
+  <data name="Dữ liệu vượt quá kích thước file đã khai báo." xml:space="preserve"><value>The data exceeds the declared file size.</value></data>
+  <data name="Email quản trị không hợp lệ." xml:space="preserve"><value>Invalid administrator email.</value></data>
+  <data name="Email tối đa 200 ký tự." xml:space="preserve"><value>Email can be at most 200 characters.</value></data>
+  <data name="Entity ID này đã được doanh nghiệp khác dùng." xml:space="preserve"><value>This Entity ID is already used by another organization.</value></data>
+  <data name="File rỗng." xml:space="preserve"><value>The file is empty.</value></data>
+  <data name="File vượt quá 2 GB." xml:space="preserve"><value>The file exceeds 2 GB.</value></data>
+  <data name="File zip bị lỗi hoặc không đọc được." xml:space="preserve"><value>The zip file is corrupt or unreadable.</value></data>
+  <data name="File zip không phải gói SCORM/xAPI (thiếu imsmanifest.xml hoặc tincan.xml)." xml:space="preserve"><value>The zip file is not a SCORM/xAPI package (imsmanifest.xml or tincan.xml is missing).</value></data>
+  <data name="Ghi chú tối đa 1000 ký tự." xml:space="preserve"><value>Notes can be at most 1000 characters.</value></data>
+  <data name="Ghi chú tối đa 2000 ký tự." xml:space="preserve"><value>Notes can be at most 2000 characters.</value></data>
+  <data name="Ghi chú tối đa 500 ký tự." xml:space="preserve"><value>Notes can be at most 500 characters.</value></data>
+  <data name="Giá trị quy đổi không được âm." xml:space="preserve"><value>The conversion value cannot be negative.</value></data>
+  <data name="Giảng viên này đã ngừng hoạt động." xml:space="preserve"><value>This instructor is inactive.</value></data>
+  <data name="Giảng viên nội bộ cần chọn tài khoản." xml:space="preserve"><value>Internal instructors need a user account.</value></data>
+  <data name="Giới thiệu tối đa 2000 ký tự." xml:space="preserve"><value>The bio can be at most 2000 characters.</value></data>
+  <data name="Gói có quá nhiều file." xml:space="preserve"><value>The package has too many files.</value></data>
+  <data name="Gói giải nén vượt quá 1 GB." xml:space="preserve"><value>The extracted package exceeds 1 GB.</value></data>
+  <data name="Gói nội dung không tồn tại." xml:space="preserve"><value>The content package does not exist.</value></data>
+  <data name="Gói đang được dùng trong bài giảng." xml:space="preserve"><value>The package is used by a lesson.</value></data>
+  <data name="Hãy chọn chức danh của vị trí." xml:space="preserve"><value>Choose the position's job title.</value></data>
+  <data name="Hạn hoàn thành không được trước ngày đóng đăng ký." xml:space="preserve"><value>The completion deadline cannot be before registration closes.</value></data>
+  <data name="Hạn đóng phải ở tương lai." xml:space="preserve"><value>The closing date must be in the future.</value></data>
+  <data name="Hạng mục đã có chi phí thực tế, không xoá được." xml:space="preserve"><value>This line item has actual expenses and cannot be deleted.</value></data>
+  <data name="Họ tên không được để trống." xml:space="preserve"><value>Full name is required.</value></data>
+  <data name="Họ tên quản trị không được để trống." xml:space="preserve"><value>Administrator name is required.</value></data>
+  <data name="Họ tên tối đa 200 ký tự." xml:space="preserve"><value>Full name can be at most 200 characters.</value></data>
+  <data name="Khoá học chưa xuất bản." xml:space="preserve"><value>The course is not published.</value></data>
+  <data name="Khoá học vừa được người khác cập nhật. Vui lòng tải lại trang rồi sửa." xml:space="preserve"><value>The course was just updated by someone else. Please reload the page and edit again.</value></data>
+  <data name="Khoá học đang nằm trong lộ trình." xml:space="preserve"><value>The course is part of a learning path.</value></data>
+  <data name="Khoá học đã có học viên ghi danh — hãy chuyển sang Lưu trữ thay vì xoá." xml:space="preserve"><value>The course has enrolled learners — archive it instead of deleting.</value></data>
+  <data name="Khoá học đã có học viên ghi danh, không đặt làm khoá mẫu được. Hãy nhân bản khoá rồi đặt bản sao làm khoá mẫu." xml:space="preserve"><value>The course has enrolled learners and cannot be a template. Duplicate it and make the copy a template.</value></data>
+  <data name="Khoá học đã có trong lộ trình." xml:space="preserve"><value>The course is already in the path.</value></data>
+  <data name="Không có dòng chi phí nào để nhập." xml:space="preserve"><value>There are no expense rows to import.</value></data>
+  <data name="Không khoá được tenant hệ thống." xml:space="preserve"><value>The system tenant cannot be locked.</value></data>
+  <data name="Không thêm câu hỏi vào khảo sát đã mở." xml:space="preserve"><value>Questions cannot be added to an open survey.</value></data>
+  <data name="Không thể vô hiệu một statement vô hiệu." xml:space="preserve"><value>A voiding statement cannot be voided.</value></data>
+  <data name="Không tìm thấy báo cáo." xml:space="preserve"><value>Report not found.</value></data>
+  <data name="Không tìm thấy bài SCORM." xml:space="preserve"><value>SCORM lesson not found.</value></data>
+  <data name="Không tìm thấy bài giảng." xml:space="preserve"><value>Lesson not found.</value></data>
+  <data name="Không tìm thấy bài học." xml:space="preserve"><value>Lesson not found.</value></data>
+  <data name="Không tìm thấy bài thi." xml:space="preserve"><value>Exam not found.</value></data>
+  <data name="Không tìm thấy chi phí." xml:space="preserve"><value>Expense not found.</value></data>
+  <data name="Không tìm thấy chương." xml:space="preserve"><value>Section not found.</value></data>
+  <data name="Không tìm thấy chỉ số." xml:space="preserve"><value>Metric not found.</value></data>
+  <data name="Không tìm thấy chức danh." xml:space="preserve"><value>Job title not found.</value></data>
+  <data name="Không tìm thấy chứng chỉ." xml:space="preserve"><value>Certificate not found.</value></data>
+  <data name="Không tìm thấy câu hỏi trong đề." xml:space="preserve"><value>Question not found in the exam.</value></data>
+  <data name="Không tìm thấy câu hỏi." xml:space="preserve"><value>Question not found.</value></data>
+  <data name="Không tìm thấy câu trả lời." xml:space="preserve"><value>Answer not found.</value></data>
+  <data name="Không tìm thấy danh mục." xml:space="preserve"><value>Category not found.</value></data>
+  <data name="Không tìm thấy doanh nghiệp." xml:space="preserve"><value>Organization not found.</value></data>
+  <data name="Không tìm thấy file khởi chạy (resource href) trong imsmanifest.xml." xml:space="preserve"><value>Launch file (resource href) not found in imsmanifest.xml.</value></data>
+  <data name="Không tìm thấy ghi danh lộ trình." xml:space="preserve"><value>Path enrollment not found.</value></data>
+  <data name="Không tìm thấy ghi danh." xml:space="preserve"><value>Enrollment not found.</value></data>
+  <data name="Không tìm thấy giảng viên." xml:space="preserve"><value>Instructor not found.</value></data>
+  <data name="Không tìm thấy gói nội dung." xml:space="preserve"><value>Content package not found.</value></data>
+  <data name="Không tìm thấy huy hiệu." xml:space="preserve"><value>Badge not found.</value></data>
+  <data name="Không tìm thấy hạng mục." xml:space="preserve"><value>Line item not found.</value></data>
+  <data name="Không tìm thấy học viên trong lớp." xml:space="preserve"><value>Learner not found in the session.</value></data>
+  <data name="Không tìm thấy khoá học trong lộ trình." xml:space="preserve"><value>Course not found in the path.</value></data>
+  <data name="Không tìm thấy khoá học." xml:space="preserve"><value>Course not found.</value></data>
+  <data name="Không tìm thấy khoá mẫu." xml:space="preserve"><value>Template not found.</value></data>
+  <data name="Không tìm thấy khảo sát." xml:space="preserve"><value>Survey not found.</value></data>
+  <data name="Không tìm thấy kế hoạch phát triển." xml:space="preserve"><value>Development plan not found.</value></data>
+  <data name="Không tìm thấy kế hoạch đào tạo." xml:space="preserve"><value>Training plan not found.</value></data>
+  <data name="Không tìm thấy lượt gửi." xml:space="preserve"><value>Delivery not found.</value></data>
+  <data name="Không tìm thấy lượt thi." xml:space="preserve"><value>Exam attempt not found.</value></data>
+  <data name="Không tìm thấy lượt tải lên." xml:space="preserve"><value>Upload not found.</value></data>
+  <data name="Không tìm thấy lộ trình." xml:space="preserve"><value>Learning path not found.</value></data>
+  <data name="Không tìm thấy lớp học." xml:space="preserve"><value>Session not found.</value></data>
+  <data name="Không tìm thấy mẫu phiếu đánh giá." xml:space="preserve"><value>Evaluation form not found.</value></data>
+  <data name="Không tìm thấy mục tiêu." xml:space="preserve"><value>Goal not found.</value></data>
+  <data name="Không tìm thấy ngân hàng câu hỏi." xml:space="preserve"><value>Question bank not found.</value></data>
+  <data name="Không tìm thấy người dùng." xml:space="preserve"><value>User not found.</value></data>
+  <data name="Không tìm thấy người được giao." xml:space="preserve"><value>Assignee not found.</value></data>
+  <data name="Không tìm thấy năng lực." xml:space="preserve"><value>Competency not found.</value></data>
+  <data name="Không tìm thấy phiếu đánh giá." xml:space="preserve"><value>Evaluation not found.</value></data>
+  <data name="Không tìm thấy phòng ban." xml:space="preserve"><value>Department not found.</value></data>
+  <data name="Không tìm thấy quy tắc." xml:space="preserve"><value>Rule not found.</value></data>
+  <data name="Không tìm thấy statement cần vô hiệu (chỉ vô hiệu được statement của chính mình)." xml:space="preserve"><value>Statement to void not found (you can only void your own statements).</value></data>
+  <data name="Không tìm thấy sự kiện." xml:space="preserve"><value>Event not found.</value></data>
+  <data name="Không tìm thấy vai trò." xml:space="preserve"><value>Role not found.</value></data>
+  <data name="Không tìm thấy vị trí kế nhiệm." xml:space="preserve"><value>Succession position not found.</value></data>
+  <data name="Không tìm thấy đăng ký chờ duyệt." xml:space="preserve"><value>Pending registration not found.</value></data>
+  <data name="Không tìm thấy đăng ký của bạn." xml:space="preserve"><value>Your registration was not found.</value></data>
+  <data name="Không tìm thấy đề thi." xml:space="preserve"><value>Exam not found.</value></data>
+  <data name="Không tìm thấy đề xuất." xml:space="preserve"><value>Request not found.</value></data>
+  <data name="Không tìm thấy địa chỉ nhận webhook." xml:space="preserve"><value>Webhook endpoint not found.</value></data>
+  <data name="Không tìm thấy đợt giao đào tạo." xml:space="preserve"><value>Training assignment not found.</value></data>
+  <data name="Không tìm thấy đợt khai giảng." xml:space="preserve"><value>Intake not found.</value></data>
+  <data name="Không tìm thấy ứng viên." xml:space="preserve"><value>Candidate not found.</value></data>
+  <data name="Không tạo được mã cho bản sao." xml:space="preserve"><value>Could not generate a code for the copy.</value></data>
+  <data name="Không xoá câu hỏi của khảo sát đã mở." xml:space="preserve"><value>Questions of an open survey cannot be deleted.</value></data>
+  <data name="Không xoá được vai trò hệ thống." xml:space="preserve"><value>System roles cannot be deleted.</value></data>
+  <data name="Không xác định được người học để vô hiệu statement." xml:space="preserve"><value>Could not determine the learner for voiding the statement.</value></data>
+  <data name="Không đổi được nguồn dữ liệu của báo cáo đã lưu." xml:space="preserve"><value>The data source of a saved report cannot be changed.</value></data>
+  <data name="Khảo sát chưa mở hoặc đã đóng." xml:space="preserve"><value>The survey is not open or is already closed.</value></data>
+  <data name="Khảo sát không ở trạng thái đang mở." xml:space="preserve"><value>The survey is not open.</value></data>
+  <data name="Khảo sát này không dành cho bạn." xml:space="preserve"><value>This survey is not meant for you.</value></data>
+  <data name="Khảo sát đã được mở." xml:space="preserve"><value>The survey is already open.</value></data>
+  <data name="Kích thước phần tải lên không hợp lệ." xml:space="preserve"><value>Invalid upload part size.</value></data>
+  <data name="Kế hoạch cần ít nhất một hạng mục." xml:space="preserve"><value>The plan needs at least one line item.</value></data>
+  <data name="Kế hoạch không ở trạng thái chờ duyệt." xml:space="preserve"><value>The plan is not awaiting approval.</value></data>
+  <data name="Kế hoạch đang chờ duyệt hoặc đã đóng, không sửa được hạng mục." xml:space="preserve"><value>The plan is awaiting approval or closed; line items cannot be edited.</value></data>
+  <data name="Kế hoạch đã có chi phí thực tế, không xoá được." xml:space="preserve"><value>The plan has actual expenses and cannot be deleted.</value></data>
+  <data name="Kế hoạch đã duyệt: không thêm hạng mục mới. Người duyệt cần &quot;Mở lại&quot; kế hoạch." xml:space="preserve"><value>The plan is approved: no new line items. The approver must &quot;Reopen&quot; the plan.</value></data>
+  <data name="Kế hoạch đã duyệt: không đổi được chi phí dự kiến, số học viên, tháng. Người duyệt cần &quot;Mở lại&quot; kế hoạch." xml:space="preserve"><value>The plan is approved: estimated cost, learner count and month cannot change. The approver must &quot;Reopen&quot; the plan.</value></data>
+  <data name="Kế hoạch đã gửi duyệt/đã duyệt không sửa được thông tin chung và ngân sách. Người duyệt cần &quot;Mở lại&quot; trước." xml:space="preserve"><value>A submitted/approved plan cannot change its general details and budget. The approver must &quot;Reopen&quot; it first.</value></data>
+  <data name="Kế hoạch đã gửi duyệt/đã duyệt, không đổi phân bổ ngân sách được. Người duyệt cần &quot;Mở lại&quot; trước." xml:space="preserve"><value>The plan is submitted/approved; budget allocation cannot change. The approver must &quot;Reopen&quot; it first.</value></data>
+  <data name="Kế hoạch đã đóng, không xoá được chi phí." xml:space="preserve"><value>The plan is closed; expenses cannot be deleted.</value></data>
+  <data name="Logo phải là ảnh PNG, JPG, WebP hoặc GIF." xml:space="preserve"><value>The logo must be a PNG, JPG, WebP or GIF image.</value></data>
+  <data name="Logo tối đa 1 MB." xml:space="preserve"><value>The logo can be at most 1 MB.</value></data>
+  <data name="Loại thông báo không hợp lệ." xml:space="preserve"><value>Invalid notification type.</value></data>
+  <data name="Lý do/mục tiêu không được để trống." xml:space="preserve"><value>Reason/goal is required.</value></data>
+  <data name="Lý do/mục tiêu tối đa 2000 ký tự." xml:space="preserve"><value>Reason/goal can be at most 2000 characters.</value></data>
+  <data name="Lượt gửi này đã thành công." xml:space="preserve"><value>This delivery already succeeded.</value></data>
+  <data name="Lộ trình chưa xuất bản." xml:space="preserve"><value>The learning path is not published.</value></data>
+  <data name="Lộ trình cần ít nhất một khoá học trước khi xuất bản." xml:space="preserve"><value>The path needs at least one course before publishing.</value></data>
+  <data name="Lớp chưa gắn hồ sơ giảng viên." xml:space="preserve"><value>The session has no instructor profile.</value></data>
+  <data name="Lớp chưa gắn khoá học." xml:space="preserve"><value>The session is not linked to a course.</value></data>
+  <data name="Lớp đã bị huỷ." xml:space="preserve"><value>The session has been cancelled.</value></data>
+  <data name="Lựa chọn tối đa 1000 ký tự." xml:space="preserve"><value>Options can be at most 1000 characters.</value></data>
+  <data name="Màu chủ đạo phải dạng #RRGGBB." xml:space="preserve"><value>The primary color must be in #RRGGBB format.</value></data>
+  <data name="Máy chủ chưa cài LibreOffice nên chưa xem trực tiếp được." xml:space="preserve"><value>LibreOffice is not installed on the server, so online preview is unavailable.</value></data>
+  <data name="Máy chủ chưa cài ffmpeg nên chưa chuyển HLS được." xml:space="preserve"><value>ffmpeg is not installed on the server, so HLS conversion is unavailable.</value></data>
+  <data name="Mã doanh nghiệp tối thiểu 2 ký tự (chữ thường, số, gạch ngang)." xml:space="preserve"><value>The organization code needs at least 2 characters (lowercase letters, digits, hyphens).</value></data>
+  <data name="Mã khoá học không được để trống." xml:space="preserve"><value>Course code is required.</value></data>
+  <data name="Mã khoá học tối đa 50 ký tự." xml:space="preserve"><value>Course code can be at most 50 characters.</value></data>
+  <data name="Mã khoá học đã tồn tại." xml:space="preserve"><value>The course code already exists.</value></data>
+  <data name="Mã không được để trống." xml:space="preserve"><value>Code is required.</value></data>
+  <data name="Mã năng lực đã tồn tại." xml:space="preserve"><value>The competency code already exists.</value></data>
+  <data name="Mã tối đa 50 ký tự." xml:space="preserve"><value>Code can be at most 50 characters.</value></data>
+  <data name="Mô tả tối đa 1000 ký tự." xml:space="preserve"><value>Description can be at most 1000 characters.</value></data>
+  <data name="Mô tả tối đa 2000 ký tự." xml:space="preserve"><value>Description can be at most 2000 characters.</value></data>
+  <data name="Múi giờ không hợp lệ." xml:space="preserve"><value>Invalid time zone.</value></data>
+  <data name="Mẫu phiếu đã được dùng, không đổi được cấp đánh giá." xml:space="preserve"><value>The form is in use; its evaluation level cannot change.</value></data>
+  <data name="Mục tiêu không được để trống." xml:space="preserve"><value>Goal is required.</value></data>
+  <data name="Mục tiêu tối đa 300 ký tự." xml:space="preserve"><value>Goal can be at most 300 characters.</value></data>
+  <data name="Nguồn dữ liệu chưa được hỗ trợ." xml:space="preserve"><value>This data source is not supported yet.</value></data>
+  <data name="Nguồn dữ liệu không hợp lệ." xml:space="preserve"><value>Invalid data source.</value></data>
+  <data name="Ngày đóng đăng ký phải sau ngày mở." xml:space="preserve"><value>Registration must close after it opens.</value></data>
+  <data name="Ngân hàng còn câu hỏi." xml:space="preserve"><value>The bank still has questions.</value></data>
+  <data name="Ngân hàng đang được dùng trong đề thi." xml:space="preserve"><value>The bank is used by an exam.</value></data>
+  <data name="Ngân sách không được âm." xml:space="preserve"><value>Budget cannot be negative.</value></data>
+  <data name="Người dùng không thể là quản lý của chính mình." xml:space="preserve"><value>A user cannot be their own manager.</value></data>
+  <data name="Người dùng đã ngừng hoạt động." xml:space="preserve"><value>The user is inactive.</value></data>
+  <data name="Người đang giữ vị trí không thể là ứng viên kế nhiệm." xml:space="preserve"><value>The current holder cannot be a successor candidate.</value></data>
+  <data name="Người đang giữ vị trí không tồn tại." xml:space="preserve"><value>The current holder does not exist.</value></data>
+  <data name="Ngưỡng có mặt từ 1 đến 100%." xml:space="preserve"><value>The attendance threshold must be 1–100%.</value></data>
+  <data name="Ngưỡng phải ≥ 1." xml:space="preserve"><value>The threshold must be ≥ 1.</value></data>
+  <data name="Nhận xét tối đa 1000 ký tự." xml:space="preserve"><value>Comments can be at most 1000 characters.</value></data>
+  <data name="Nhập Entity ID của IdP (tối đa 500 ký tự)." xml:space="preserve"><value>Enter the IdP Entity ID (at most 500 characters).</value></data>
+  <data name="Nhập lý do miễn." xml:space="preserve"><value>Enter the exemption reason.</value></data>
+  <data name="Nhập lý do thu hồi." xml:space="preserve"><value>Enter the revocation reason.</value></data>
+  <data name="Nhập lý do từ chối để người lập kế hoạch chỉnh sửa." xml:space="preserve"><value>Enter a rejection reason so the planner can revise.</value></data>
+  <data name="Nhập ngân sách trước khi gửi duyệt." xml:space="preserve"><value>Enter a budget before submitting for approval.</value></data>
+  <data name="Năm không hợp lệ." xml:space="preserve"><value>Invalid year.</value></data>
+  <data name="Nền tảng không hợp lệ (Android, Ios, Web)." xml:space="preserve"><value>Invalid platform (Android, Ios, Web).</value></data>
+  <data name="Nội dung chi không được để trống." xml:space="preserve"><value>Expense description is required.</value></data>
+  <data name="Nội dung chi tối đa 500 ký tự." xml:space="preserve"><value>Expense description can be at most 500 characters.</value></data>
+  <data name="Nội dung câu hỏi không được để trống." xml:space="preserve"><value>Question text is required.</value></data>
+  <data name="Nội dung câu hỏi tối đa 1000 ký tự." xml:space="preserve"><value>Question text can be at most 1000 characters.</value></data>
+  <data name="Nội dung câu hỏi tối đa 500 ký tự." xml:space="preserve"><value>Question text can be at most 500 characters.</value></data>
+  <data name="Nội dung không được để trống." xml:space="preserve"><value>Content is required.</value></data>
+  <data name="Nội dung tối đa 5000 ký tự." xml:space="preserve"><value>Content can be at most 5000 characters.</value></data>
+  <data name="Phiếu cấp 1 không hợp lệ." xml:space="preserve"><value>Invalid level 1 form.</value></data>
+  <data name="Phiếu cấp 3 không hợp lệ." xml:space="preserve"><value>Invalid level 3 form.</value></data>
+  <data name="Phòng ban cha không hợp lệ (tạo vòng lặp)." xml:space="preserve"><value>Invalid parent department (creates a loop).</value></data>
+  <data name="Phòng ban chưa được phân bổ ngân sách trong kế hoạch này." xml:space="preserve"><value>The department has no budget allocation in this plan.</value></data>
+  <data name="Phòng ban còn nhân viên, hãy chuyển nhân viên trước." xml:space="preserve"><value>The department still has employees; move them first.</value></data>
+  <data name="Phòng ban còn phòng ban con." xml:space="preserve"><value>The department still has sub-departments.</value></data>
+  <data name="Phải khai báo tên miền SSO trước khi tắt đăng nhập bằng mật khẩu." xml:space="preserve"><value>Declare SSO email domains before turning off password sign-in.</value></data>
+  <data name="Phần tải lên bị gián đoạn. Hãy gửi lại." xml:space="preserve"><value>The upload part was interrupted. Please send it again.</value></data>
+  <data name="Phần tải lên đang được xử lý ở một kết nối khác. Thử lại sau giây lát." xml:space="preserve"><value>The upload part is being processed on another connection. Try again shortly.</value></data>
+  <data name="SSO URL của IdP phải là địa chỉ https:// hợp lệ." xml:space="preserve"><value>The IdP SSO URL must be a valid https:// address.</value></data>
+  <data name="Statement cùng id đã tồn tại với nội dung khác." xml:space="preserve"><value>A statement with the same id already exists with different content.</value></data>
+  <data name="Statement thiếu actor, verb.id hoặc object.id." xml:space="preserve"><value>The statement is missing actor, verb.id or object.id.</value></data>
+  <data name="Sĩ số mới nhỏ hơn số học viên đã đăng ký." xml:space="preserve"><value>The new capacity is lower than the number of registered learners.</value></data>
+  <data name="Sĩ số tối đa phải từ 1 trở lên." xml:space="preserve"><value>Capacity must be at least 1.</value></data>
+  <data name="Số câu phải &gt; 0." xml:space="preserve"><value>The number of questions must be &gt; 0.</value></data>
+  <data name="Số học viên không được âm." xml:space="preserve"><value>The number of learners cannot be negative.</value></data>
+  <data name="Số ngày chờ đánh giá hành vi từ 7 đến 365." xml:space="preserve"><value>Days before the behavior review must be 7–365.</value></data>
+  <data name="Số ngày gần đây phải từ 1 đến 3650." xml:space="preserve"><value>Recent days must be 1–3650.</value></data>
+  <data name="Số tiền phải lớn hơn 0." xml:space="preserve"><value>The amount must be greater than 0.</value></data>
+  <data name="Tháng dự kiến từ 1 đến 12." xml:space="preserve"><value>The planned month must be 1–12.</value></data>
+  <data name="Thêm ít nhất một câu hỏi trước khi mở." xml:space="preserve"><value>Add at least one question before opening.</value></data>
+  <data name="Tiêu đề không được để trống." xml:space="preserve"><value>Title is required.</value></data>
+  <data name="Tiêu đề tối đa 300 ký tự." xml:space="preserve"><value>Title can be at most 300 characters.</value></data>
+  <data name="Token thiết bị không hợp lệ." xml:space="preserve"><value>Invalid device token.</value></data>
+  <data name="Trạng thái không hợp lệ." xml:space="preserve"><value>Invalid status.</value></data>
+  <data name="Tài khoản này đã có hồ sơ giảng viên." xml:space="preserve"><value>This account already has an instructor profile.</value></data>
+  <data name="Tài liệu đang được chuyển đổi." xml:space="preserve"><value>The document is being converted.</value></data>
+  <data name="Tên biểu tượng chỉ gồm chữ thường, số, gạch ngang." xml:space="preserve"><value>The icon name may only contain lowercase letters, digits and hyphens.</value></data>
+  <data name="Tên báo cáo không được để trống." xml:space="preserve"><value>Report name is required.</value></data>
+  <data name="Tên báo cáo tối đa 150 ký tự." xml:space="preserve"><value>Report name can be at most 150 characters.</value></data>
+  <data name="Tên chương không được để trống." xml:space="preserve"><value>Section name is required.</value></data>
+  <data name="Tên chương trình không được để trống." xml:space="preserve"><value>Program name is required.</value></data>
+  <data name="Tên chương trình tối đa 300 ký tự." xml:space="preserve"><value>Program name can be at most 300 characters.</value></data>
+  <data name="Tên chỉ số không được để trống." xml:space="preserve"><value>Metric name is required.</value></data>
+  <data name="Tên chỉ số tối đa 300 ký tự." xml:space="preserve"><value>Metric name can be at most 300 characters.</value></data>
+  <data name="Tên danh mục không được để trống." xml:space="preserve"><value>Category name is required.</value></data>
+  <data name="Tên danh mục tối đa 200 ký tự." xml:space="preserve"><value>Category name can be at most 200 characters.</value></data>
+  <data name="Tên doanh nghiệp không được để trống." xml:space="preserve"><value>Organization name is required.</value></data>
+  <data name="Tên huy hiệu không được để trống." xml:space="preserve"><value>Badge name is required.</value></data>
+  <data name="Tên hạng mục không được để trống." xml:space="preserve"><value>Line item name is required.</value></data>
+  <data name="Tên hạng mục tối đa 300 ký tự." xml:space="preserve"><value>Line item name can be at most 300 characters.</value></data>
+  <data name="Tên khoá học không được để trống." xml:space="preserve"><value>Course title is required.</value></data>
+  <data name="Tên khoá học tối đa 300 ký tự." xml:space="preserve"><value>Course title can be at most 300 characters.</value></data>
+  <data name="Tên không được để trống." xml:space="preserve"><value>Name is required.</value></data>
+  <data name="Tên khảo sát không được để trống." xml:space="preserve"><value>Survey name is required.</value></data>
+  <data name="Tên khảo sát tối đa 300 ký tự." xml:space="preserve"><value>Survey name can be at most 300 characters.</value></data>
+  <data name="Tên kế hoạch không được để trống." xml:space="preserve"><value>Plan name is required.</value></data>
+  <data name="Tên kế hoạch tối đa 300 ký tự." xml:space="preserve"><value>Plan name can be at most 300 characters.</value></data>
+  <data name="Tên lộ trình không được để trống." xml:space="preserve"><value>Path name is required.</value></data>
+  <data name="Tên lộ trình tối đa 300 ký tự." xml:space="preserve"><value>Path name can be at most 300 characters.</value></data>
+  <data name="Tên miền đã gán cho doanh nghiệp khác." xml:space="preserve"><value>The domain is assigned to another organization.</value></data>
+  <data name="Tên mẫu phiếu không được để trống." xml:space="preserve"><value>Form name is required.</value></data>
+  <data name="Tên mẫu phiếu tối đa 300 ký tự." xml:space="preserve"><value>Form name can be at most 300 characters.</value></data>
+  <data name="Tên ngân hàng không được để trống." xml:space="preserve"><value>Bank name is required.</value></data>
+  <data name="Tên ngân hàng tối đa 200 ký tự." xml:space="preserve"><value>Bank name can be at most 200 characters.</value></data>
+  <data name="Tên năng lực không được để trống." xml:space="preserve"><value>Competency name is required.</value></data>
+  <data name="Tên năng lực tối đa 200 ký tự." xml:space="preserve"><value>Competency name can be at most 200 characters.</value></data>
+  <data name="Tên tối đa 200 ký tự." xml:space="preserve"><value>Name can be at most 200 characters.</value></data>
+  <data name="Tên vai trò không được để trống." xml:space="preserve"><value>Role name is required.</value></data>
+  <data name="Tên vai trò tối đa 100 ký tự." xml:space="preserve"><value>Role name can be at most 100 characters.</value></data>
+  <data name="Tên vai trò đã tồn tại." xml:space="preserve"><value>The role name already exists.</value></data>
+  <data name="Tên vị trí không được để trống." xml:space="preserve"><value>Position name is required.</value></data>
+  <data name="Tên vị trí tối đa 200 ký tự." xml:space="preserve"><value>Position name can be at most 200 characters.</value></data>
+  <data name="Tên đợt không được để trống." xml:space="preserve"><value>Intake name is required.</value></data>
+  <data name="Tên đợt tối đa 200 ký tự." xml:space="preserve"><value>Intake name can be at most 200 characters.</value></data>
+  <data name="Tối đa 20 địa chỉ nhận webhook." xml:space="preserve"><value>At most 20 webhook endpoints.</value></data>
+  <data name="Tối đa 30 mục tiêu mỗi kế hoạch." xml:space="preserve"><value>At most 30 goals per plan.</value></data>
+  <data name="Tối đa 50 câu hỏi." xml:space="preserve"><value>At most 50 questions.</value></data>
+  <data name="Vai trò đang được gán cho người dùng." xml:space="preserve"><value>The role is assigned to users.</value></data>
+  <data name="Video đang được chuyển mã." xml:space="preserve"><value>The video is being transcoded.</value></data>
+  <data name="Vị trí này vừa được người khác cập nhật. Vui lòng tải lại trang rồi sửa." xml:space="preserve"><value>This position was just updated by someone else. Please reload the page and edit again.</value></data>
+  <data name="imsmanifest.xml rỗng." xml:space="preserve"><value>imsmanifest.xml is empty.</value></data>
+  <data name="tincan.xml không có activity." xml:space="preserve"><value>tincan.xml has no activity.</value></data>
+  <data name="tincan.xml thiếu thẻ launch." xml:space="preserve"><value>tincan.xml is missing the launch element.</value></data>
+  <data name="Điểm giảng viên từ 1 đến 5." xml:space="preserve"><value>The instructor rating must be 1–5.</value></data>
+  <data name="Điểm đánh giá từ 1 đến 5." xml:space="preserve"><value>The rating must be 1–5.</value></data>
+  <data name="Điện thoại tối đa 50 ký tự." xml:space="preserve"><value>Phone can be at most 50 characters.</value></data>
+  <data name="Đơn giá giờ giảng bằng 0, không có chi phí để ghi." xml:space="preserve"><value>The hourly teaching rate is 0, so there is no cost to record.</value></data>
+  <data name="Đơn giá giờ giảng không được âm." xml:space="preserve"><value>The hourly teaching rate cannot be negative.</value></data>
+  <data name="Đơn vị tối đa 200 ký tự." xml:space="preserve"><value>Unit can be at most 200 characters.</value></data>
+  <data name="Đơn vị tổ chức tối đa 200 ký tự." xml:space="preserve"><value>Provider can be at most 200 characters.</value></data>
+  <data name="Đường dẫn phải bắt đầu bằng http:// hoặc https://." xml:space="preserve"><value>The link must start with http:// or https://.</value></data>
+  <data name="Đường dẫn tối đa 500 ký tự." xml:space="preserve"><value>The link can be at most 500 characters.</value></data>
+  <data name="Đợt giao đang tạm dừng." xml:space="preserve"><value>The assignment is paused.</value></data>
+  <data name="Đợt giao đã có người được giao, không đổi được khoá học/lộ trình. Hãy tạo đợt mới." xml:space="preserve"><value>The assignment already has assignees; its course/path cannot change. Create a new assignment.</value></data>
+  <data name="Đợt đã có học viên đăng ký, không xoá được (giữ lịch sử đào tạo)." xml:space="preserve"><value>The intake has registered learners and cannot be deleted (training history is kept).</value></data>
+  <data name="Ảnh bìa phải là PNG, JPG hoặc WEBP." xml:space="preserve"><value>The cover image must be PNG, JPG or WEBP.</value></data>
+  <data name="Chưa cấu hình tích hợp {s0}. Xem phần Zoom/Teams trong README." xml:space="preserve"><value>The {s0} integration is not configured. See the Zoom/Teams section in the README.</value></data>
+  <data name="Chưa cấu hình tích hợp {s0}." xml:space="preserve"><value>The {s0} integration is not configured.</value></data>
+  <data name="Chưa tải đủ: {0} byte." xml:space="preserve"><value>Upload incomplete: {0} bytes.</value></data>
+  <data name="Cấp độ từ 0 đến {0}." xml:space="preserve"><value>The level must be from 0 to {0}.</value></data>
+  <data name="Giảng viên {s0} đã có lớp &quot;{s1}&quot; trùng giờ." xml:space="preserve"><value>Instructor {s0} already has session &quot;{s1}&quot; at the same time.</value></data>
+  <data name="Không thấy file khởi chạy {s0} trong gói." xml:space="preserve"><value>Launch file {s0} not found in the package.</value></data>
+  <data name="Lớp đã đủ {0} người." xml:space="preserve"><value>The session is full ({0} people).</value></data>
+  <data name="Mã chức danh '{s0}' đã tồn tại." xml:space="preserve"><value>Job title code '{s0}' already exists.</value></data>
+  <data name="Mã doanh nghiệp '{s0}' đã tồn tại." xml:space="preserve"><value>Organization code '{s0}' already exists.</value></data>
+  <data name="Mã khoá học {s0} đã tồn tại." xml:space="preserve"><value>Course code {s0} already exists.</value></data>
+  <data name="Mã phòng ban '{s0}' đã tồn tại." xml:space="preserve"><value>Department code '{s0}' already exists.</value></data>
+  <data name="Mỗi người lưu tối đa {0} báo cáo." xml:space="preserve"><value>Each person can save at most {0} reports.</value></data>
+  <data name="Ngân hàng chỉ có {0} câu phù hợp." xml:space="preserve"><value>The bank only has {0} matching questions.</value></data>
+  <data name="Sai vị trí: máy chủ đã nhận {0} byte, cần gửi tiếp từ đó." xml:space="preserve"><value>Wrong offset: the server has received {0} bytes; continue from there.</value></data>
+  <data name="Điểm phải từ 0 đến {0}." xml:space="preserve"><value>The score must be from 0 to {0}.</value></data>
+  <data name="Đã đạt giới hạn {0} người dùng của gói dịch vụ." xml:space="preserve"><value>The plan's limit of {0} users has been reached.</value></data>
+  <data name="Đường dẫn không hợp lệ trong gói: {s0}" xml:space="preserve"><value>Invalid path in the package: {s0}</value></data>
+  <data name="Định dạng {s0} không được hỗ trợ." xml:space="preserve"><value>The {s0} format is not supported.</value></data>
+  <data name="Định dạng này không được hỗ trợ." xml:space="preserve"><value>This format is not supported.</value></data>
+  <data name="Chưa có báo cáo tham dự từ {s0} (buổi họp chưa kết thúc hoặc báo cáo chưa sẵn sàng, thường sau vài phút). Thử lại sau." xml:space="preserve"><value>No attendance report from {s0} yet (the meeting has not ended or the report is not ready, usually after a few minutes). Try again later.</value></data>
+  <data name="{s0} không được để trống." xml:space="preserve"><value>{s0} is required.</value></data>
+  <data name="Cần 1–100 statement mỗi lần gửi." xml:space="preserve"><value>Send 1–100 statements per request.</value></data>
 </root>

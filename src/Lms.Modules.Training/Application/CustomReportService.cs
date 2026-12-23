@@ -34,7 +34,7 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
 
     public async Task<CustomReport> GetAsync(Guid id, Guid userId, CancellationToken ct = default) =>
         await db.Set<CustomReport>().FirstOrDefaultAsync(r => r.Id == id && r.OwnerId == userId, ct)
-        ?? throw new NotFoundException("Không tìm thấy báo cáo.");
+        ?? throw new NotFoundException("báo cáo");
 
     public async Task<Guid> SaveAsync(Guid userId, CustomReportInput input, CancellationToken ct = default, bool canSeeAll = true)
     {
