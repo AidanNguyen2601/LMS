@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<Lms.Infrastructure.Export.TenantExportService>();
         services.AddScoped<IEventHandler<Lms.SharedKernel.Events.UserAnonymized>, UserAnonymizedAuditHandler>();
         services.AddScoped<Lms.Infrastructure.Export.DataExportService>();
+        services.AddScoped<Lms.Infrastructure.Export.TenantImportService>();
         services.AddHostedService<Lms.Infrastructure.Export.DataExportWorker>();
 
         services.AddHttpClient("zoom", c => c.Timeout = TimeSpan.FromSeconds(20));

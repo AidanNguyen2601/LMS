@@ -2260,4 +2260,10 @@
   <data name="Nội dung (tiếng Anh)" xml:space="preserve"><value>Body (English)</value></data>
   <data name="(để trống = dùng bản tiếng Việt)" xml:space="preserve"><value>(blank = use the Vietnamese version)</value></data>
   <data name="Gửi thử bản tiếng Anh" xml:space="preserve"><value>Send English test</value></data>
+  <data name="File không phải file xuất dữ liệu doanh nghiệp (thiếu data/org.tenants.csv)." xml:space="preserve"><value>This is not a company data export file (data/org.tenants.csv is missing).</value></data>
+  <data name="File xuất phải chứa đúng một doanh nghiệp." xml:space="preserve"><value>The export file must contain exactly one company.</value></data>
+  <data name="Cần tài khoản PostgreSQL có quyền superuser để nhập dữ liệu doanh nghiệp." xml:space="preserve"><value>A PostgreSQL superuser account is required to import company data.</value></data>
+  <data name="File xuất thiếu dòng doanh nghiệp." xml:space="preserve"><value>The export file is missing the company row.</value></data>
+  <data name="Đã có doanh nghiệp mã {s0} (hoặc cùng Id) trên máy chủ này." xml:space="preserve"><value>A company with code {s0} (or the same Id) already exists on this server.</value></data>
+  <data name="File hỏng: bảng {s0} có dòng sai số cột." xml:space="preserve"><value>Corrupt file: table {s0} has a row with the wrong number of columns.</value></data>
 </root>

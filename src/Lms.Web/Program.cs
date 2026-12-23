@@ -17,6 +17,9 @@ if (DevCommands.IsCommand(args)) return await DevCommands.RunAsync(app, args);
 
 await DbInitializer.InitializeAsync(app.Services);
 
+// Lệnh vận hành (xuất/nhập một doanh nghiệp) — chạy sau khi database đã cập nhật, xong thì thoát
+if (OpsCommands.IsCommand(args)) return await OpsCommands.RunAsync(app, args);
+
 app.UseLmsPipeline();
 app.MapRazorPages();
 app.MapLmsApi();

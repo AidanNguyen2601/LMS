@@ -190,6 +190,17 @@ Service `backup` trong docker-compose tự chạy `pg_dump` khi khởi động v
 
 **Ẩn danh hoá nhân viên nghỉ việc** (Nghị định 13/2023): ở trang sửa người dùng đã *Ngưng hoạt động* bấm *Ẩn danh hoá* (quyền quản lý người dùng), hoặc bật tự động ở *Cấu hình → Tự ẩn danh hoá nhân viên nghỉ việc sau (tháng)* (job nền chạy, tính từ lúc ngưng hoạt động). Hệ thống thay họ tên ("Người dùng đã ẩn danh …"), email; xoá điện thoại, mã nhân viên, liên kết SSO/SCIM, mật khẩu, 2FA, ghi chú bài học, thông báo, email chờ gửi, thiết bị nhận thông báo, ảnh giám sát thi; thay tên trên chứng chỉ, hồ sơ giảng viên nội bộ và statement xAPI; xoá chi tiết thay đổi trong nhật ký kiểm toán của tài khoản. Giữ phòng ban, chức danh, ghi danh, tiến độ, lượt thi, điểm, chứng chỉ (mã tra cứu vẫn hợp lệ) để báo cáo. Không hoàn tác, tài khoản không sửa/kích hoạt lại được. Chưa xử lý: tên người này nằm trong nội dung thông báo đã gửi cho người khác (VD email báo quản lý), dữ liệu gói SCORM tự lưu.
 
+**Chuyển một doanh nghiệp sang máy chủ khác** (lệnh vận hành, chạy trong container `web`, cần quyền superuser PostgreSQL ở máy đích — tài khoản `lms` mặc định của docker-compose có quyền này):
+
+```bash
+# Máy cũ: xuất (thêm --files để kèm file bài giảng)
+docker compose exec web dotnet Lms.Web.dll tenant-export <mã-doanh-nghiệp> /data/files/xuat.zip --files
+# Chép file sang máy mới (VD docker compose cp / scp), rồi nhập; đặt mật khẩu cho một quản trị (không ghi log):
+docker compose exec -e LMS_IMPORT_ADMIN_EMAIL=admin@congty.vn -e LMS_IMPORT_ADMIN_PASSWORD='mật-khẩu-tạm-dài' web dotnet Lms.Web.dll tenant-import /data/files/xuat.zip
+```
+
+Nhập giữ nguyên Id, một giao dịch (lỗi thì không nhập gì), từ chối nếu máy đích đã có doanh nghiệp cùng mã/Id. File xuất không chứa mật khẩu: quản trị đặt ở trên phải đổi mật khẩu khi đăng nhập, người khác dùng SSO hoặc "Quên mật khẩu"; 2FA tắt, khoá ký webhook sinh lại, token SCIM cần tạo lại; email/webhook đang chờ của máy cũ không gửi lại. Đo thử: 10.000 người dùng, 165.000 dòng — xuất 4 giây, nhập 9 giây. Xoá file zip sau khi nhập xong (chứa dữ liệu cá nhân).
+
 | Biến trong `.env` | Mặc định | Ý nghĩa |
 |---|---|---|
 | `BACKUP_INTERVAL_HOURS` | 24 | Chu kỳ sao lưu (giờ) |

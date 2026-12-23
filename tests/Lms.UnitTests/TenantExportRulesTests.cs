@@ -49,3 +49,47 @@ public class TenantExportRulesTests
         Assert.Equal("\"x \"\"y\"\"\"", TenantExportRules.Escape("x \"y\"", true));
     }
 }
+
+public class TenantImportRulesTests
+{
+    [Fact]
+    public void ParseCsv_KeepsSpaces_QuotesAndNewlines()
+    {
+        var rows = TenantImportRules.ParseCsv("\uFEFFId,Name,Note\r\n1, có khoảng trắng ,\"dòng 1\ndòng \"\"2\"\"\"\n2,,\n");
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(" có khoảng trắng ", rows[1][1]);
+        Assert.Equal("dòng 1\ndòng \"2\"", rows[1][2]);
+        Assert.Equal(["2", "", ""], rows[2]);
+    }
+
+    [Fact]
+    public void RoundTrip_ExportEscape_ThenParse()
+    {
+        var original = "=SUM(A1), \"x\"";
+        var line = "a," + TenantExportRules.Escape(original, true);
+        var parsed = TenantImportRules.ParseCsv(line)[0][1];
+        Assert.Equal(original, TenantImportRules.ToCopy(parsed, "text", true));   // bỏ dấu ' chống công thức
+    }
+
+    [Theory]
+    [InlineData("", "text", true, null)]
+    [InlineData("", "text", false, "")]
+    [InlineData("", "uuid", true, null)]
+    [InlineData("'-ghi chú", "text", true, "-ghi chú")]
+    [InlineData("'-5", "integer", false, "'-5")]
+    [InlineData("AQI=", "bytea", false, "\\x0102")]
+    [InlineData("2026-12-23T03:04:05Z", "timestamp with time zone", false, "2026-12-23T03:04:05Z")]
+    public void ToCopy_MapsValues(string value, string type, bool nullable, string? expected) =>
+        Assert.Equal(expected, TenantImportRules.ToCopy(value, type, nullable));
+
+    [Fact]
+    public void FillFor_GivesValidDefaults()
+    {
+        var now = new DateTime(2026, 12, 23, 0, 0, 0, DateTimeKind.Utc);
+        Assert.Equal("false", TenantImportRules.FillFor("boolean", now));
+        Assert.Equal(32, TenantImportRules.FillFor("character varying", now).Length);
+        Assert.NotEqual(TenantImportRules.FillFor("text", now), TenantImportRules.FillFor("text", now));
+        Assert.Equal("\"a\"\"b\"", TenantImportRules.Quote("a\"b"));
+        Assert.Equal("", TenantImportRules.Quote(null));
+    }
+}

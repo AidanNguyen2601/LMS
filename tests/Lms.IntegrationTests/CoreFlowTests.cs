@@ -3378,3 +3378,82 @@ public class EmailTemplateLanguageTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class TenantImportTests(LmsFixture f)
+{
+    [Fact]
+    public async Task ExportPurgeImport_RoundTrip_RestoresTenant()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var code = "imp" + tag;
+        Guid tenantId;
+        await using (var s0 = f.Scope(Guid.Empty))
+            tenantId = (await s0.ServiceProvider.GetRequiredService<TenantService>().CreateAsync(code, "Doanh nghiệp nhập thử", $"admin@{code}.vn", "Quản trị Nhập", "Mat-khau-dai-2026!", null)).Id;
+        var zipPath = Path.Combine(Path.GetTempPath(), $"lms-import-test-{tag}.zip");
+        try
+        {
+            Guid adminId;
+            await using (var s1 = f.Scope(tenantId))
+            {
+                var db1 = s1.ServiceProvider.GetRequiredService<LmsDbContext>();
+                adminId = await db1.Set<User>().Where(u => u.Email == $"admin@{code}.vn").Select(u => u.Id).SingleAsync();
+                db1.Add(new Department { Code = "P1", Name = " Phòng có khoảng trắng " });
+                db1.Add(new Lms.Modules.Engagement.Domain.Notification { UserId = adminId, Title = "=SUM(1)", Message = "dòng 1\ndòng \"2\"" });
+                await db1.SaveChangesAsync();
+            }
+            async Task<Dictionary<string, long>> CountsAsync()
+            {
+                await using var s = f.Scope(Guid.Empty);
+                var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+                var tables = await db.Database.SqlQueryRaw<string>("""
+                    SELECT format('%I.%I', c.table_schema, c.table_name) AS "Value" FROM information_schema.columns c
+                    JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+                    WHERE c.column_name = 'TenantId' AND c.table_schema IN ('org','learning','assessment','training','engagement')
+                      AND c.table_name NOT IN ('outbox_messages','failed_events','cmi5_fetch_tokens','device_tokens')
+                    """).ToListAsync();
+                var map = new Dictionary<string, long>();
+                foreach (var t in tables)
+                    map[t] = await db.Database.SqlQueryRaw<long>($"SELECT count(*) AS \"Value\" FROM {t} WHERE \"TenantId\" = @p0", new Npgsql.NpgsqlParameter("p0", tenantId)).SingleAsync();
+                map["org.user_roles"] = await db.Database.SqlQueryRaw<long>("SELECT count(*) AS \"Value\" FROM org.user_roles ur JOIN org.users u ON u.\"Id\" = ur.\"UserId\" WHERE u.\"TenantId\" = @p0", new Npgsql.NpgsqlParameter("p0", tenantId)).SingleAsync();
+                return map;
+            }
+            var before = await CountsAsync();
+            await using (var s2 = f.Scope(tenantId))
+            await using (var fs = File.Create(zipPath))
+                await s2.ServiceProvider.GetRequiredService<Lms.Infrastructure.Export.TenantExportService>().WriteAsync(tenantId, fs, includeFiles: false);
+            await using (var s3 = f.Scope(Guid.Empty))
+                await Lms.Infrastructure.Export.TenantPurge.PurgeAsync(s3.ServiceProvider.GetRequiredService<LmsDbContext>(), tenantId);
+            Assert.All(await CountsAsync(), c => Assert.Equal(0, c.Value));
+
+            await using (var s4 = f.Scope(Guid.Empty))
+            {
+                var r = await s4.ServiceProvider.GetRequiredService<Lms.Infrastructure.Export.TenantImportService>().ImportAsync(zipPath, $"admin@{code}.vn", "Mat-khau-moi-2026!");
+                Assert.Equal(code, r.Code);
+            }
+            var after = await CountsAsync();
+            foreach (var (t, n) in before) Assert.True(after[t] == n, $"{t}: trước {n}, sau {after[t]}");
+
+            await using (var s5 = f.Scope(tenantId))
+            {
+                var db5 = s5.ServiceProvider.GetRequiredService<LmsDbContext>();
+                Assert.Equal(" Phòng có khoảng trắng ", (await db5.Set<Department>().SingleAsync(d => d.Code == "P1")).Name);
+                var n = await db5.Set<Lms.Modules.Engagement.Domain.Notification>().SingleAsync(x => x.UserId == adminId);
+                Assert.Equal("=SUM(1)", n.Title);
+                Assert.Equal("dòng 1\ndòng \"2\"", n.Message);
+                var admin = await db5.Set<User>().SingleAsync(u => u.Id == adminId);
+                Assert.True(admin.MustChangePassword);
+                Assert.True(s5.ServiceProvider.GetRequiredService<IPasswordHasher>().Verify(admin.PasswordHash!, "Mat-khau-moi-2026!", out _));
+            }
+            // Nhập lần hai: đã có doanh nghiệp → từ chối, không đụng dữ liệu
+            await using (var s6 = f.Scope(Guid.Empty))
+                await Assert.ThrowsAsync<ValidationException>(() => s6.ServiceProvider.GetRequiredService<Lms.Infrastructure.Export.TenantImportService>().ImportAsync(zipPath));
+        }
+        finally
+        {
+            File.Delete(zipPath);
+            await using var sc = f.Scope(Guid.Empty);
+            await Lms.Infrastructure.Export.TenantPurge.PurgeAsync(sc.ServiceProvider.GetRequiredService<LmsDbContext>(), tenantId);
+        }
+    }
+}
