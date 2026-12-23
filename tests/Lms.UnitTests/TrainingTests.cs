@@ -1001,3 +1001,16 @@ public class MonitorRulesTests
         Assert.Equal("lỗi", b.LastError);
     }
 }
+
+public class GroupScopeTests
+{
+    [Fact]
+    public void Intersect_LimitsToMembers()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid();
+        var members = new HashSet<Guid> { a, b };
+        Assert.Equal(new[] { a, b }.OrderBy(x => x), Lms.Modules.Training.Application.GroupScope.Intersect(null, members).OrderBy(x => x));   // toàn doanh nghiệp → cả nhóm
+        Assert.Equal([b], Lms.Modules.Training.Application.GroupScope.Intersect([b, c], members));                                        // cấp dưới ∩ nhóm
+        Assert.Empty(Lms.Modules.Training.Application.GroupScope.Intersect([c], members));
+    }
+}

@@ -17,6 +17,7 @@ public sealed class CustomReportInput
     public ReportDataset Dataset { get; set; }
     public List<string> Columns { get; set; } = [];
     public Guid? DepartmentId { get; set; }
+    public Guid? GroupId { get; set; }
     public string? Status { get; set; }
     public int? Days { get; set; }
     public string? GroupBy { get; set; }
@@ -59,6 +60,7 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
         r.Name = input.Name.Trim();
         r.Columns = string.Join(",", CustomReportRules.Selected(input.Dataset, string.Join(",", input.Columns)).Select(c => c.Key));
         r.DepartmentId = input.DepartmentId;
+        r.GroupId = input.GroupId;
         r.Status = string.IsNullOrEmpty(input.Status) ? null : input.Status;
         r.Days = input.Days;
         r.GroupBy = string.IsNullOrEmpty(input.GroupBy) ? null : input.GroupBy;
@@ -79,6 +81,7 @@ public sealed class CustomReportService(DbContext db, IClock clock, ITenantConte
         if (!canSeeAll && !canSeeTeam) throw new ForbiddenException("Bạn không có quyền xem báo cáo.");
         if (CustomReportRules.RequiresOrgScope(r.Dataset) && !canSeeAll) throw new ForbiddenException("Bạn không có quyền xem báo cáo chi phí toàn doanh nghiệp.");
         IReadOnlyCollection<Guid>? userIds = canSeeAll ? null : await directory.GetReportIdsAsync(r.OwnerId, ct);
+        userIds = await GroupScope.ApplyAsync(directory, userIds, r.GroupId, ct);   // lọc nhóm (chi phí không theo người nên không áp dụng)
         var tz = await TenantZones.FindAsync(db, tenant.TenantId, ct);
         DateTime? since = r.Days is { } days ? clock.UtcNow.AddDays(-days) : null;
         var records = r.Dataset switch

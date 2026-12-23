@@ -8,6 +8,8 @@
         @foreach (var a in Model.Assignments) { <option value="@a.Id" selected="@(a.Id == Model.AssignmentId)">@a.Title</option> }</select></div>
     <div class="col-md-3"><select class="form-select" name="departmentId"><option value="">Mọi phòng ban</option>
         @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.DepartmentId)">@d.Name</option> }</select></div>
+    @if (Model.Groups.Count > 0) { <div class="col-md-2"><select class="form-select" name="groupId"><option value="">Mọi nhóm</option>
+        @foreach (var g in Model.Groups) { <option value="@g.Id" selected="@(g.Id == Model.GroupId)">@g.Name</option> }</select></div> }
     <div class="col-md-2"><select class="form-select" name="kind">
         <option value="Month" selected="@(Model.Kind == PeriodKind.Month)">Theo tháng</option>
         <option value="Quarter" selected="@(Model.Kind == PeriodKind.Quarter)">Theo quý</option></select></div>

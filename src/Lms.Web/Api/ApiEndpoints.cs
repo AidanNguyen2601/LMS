@@ -336,9 +336,9 @@ public static class ApiEndpoints
             var users = await db.Set<Lms.Modules.Organization.Domain.User>().Where(u => rows.Select(r => r.UserId).Contains(u.Id)).Select(u => new { u.Id, u.EmployeeCode, u.Email }).ToListAsync(ct);
             return rows.Select(c => new { c.Code, c.Title, c.RecipientName, EmployeeCode = users.FirstOrDefault(u => u.Id == c.UserId)?.EmployeeCode, Email = users.FirstOrDefault(u => u.Id == c.UserId)?.Email, c.IssuedAt, c.ExpiresAt, c.Revoked });
         }).RequirePermission(Permissions.ReportsView);
-        admin.MapGet("/reports/compliance", async (ComplianceReportService reports, ReportExports exports, Guid? assignmentId, Guid? departmentId, string? format, CancellationToken ct) =>
+        admin.MapGet("/reports/compliance", async (ComplianceReportService reports, ReportExports exports, Guid? assignmentId, Guid? departmentId, Guid? groupId, string? format, CancellationToken ct) =>
         {
-            var r = await reports.BuildAsync(new ComplianceFilter(assignmentId, departmentId), ct);
+            var r = await reports.BuildAsync(new ComplianceFilter(assignmentId, departmentId, GroupId: groupId), ct);
             if (format == "csv") return Results.File(ComplianceReportService.ToCsv(r, exports.Zone), "text/csv", exports.FileName("tuan-thu-dao-tao", "csv"));
             if (format == "xlsx") return Results.File(exports.ComplianceXlsx(r), ReportExports.XlsxMime, exports.FileName("tuan-thu-dao-tao", "xlsx"));
             return Results.Ok(new { r.Totals, r.ByDepartment, r.ByAssignment, Rows = r.Rows.Select(x => new { x.AssignmentTitle, x.Target }) });

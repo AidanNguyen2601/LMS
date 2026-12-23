@@ -2819,3 +2819,41 @@ public class SharedTemplateTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class GroupReportTests(LmsFixture f)
+{
+    [Fact]
+    public async Task ComplianceAndCustomReport_FilterByGroup()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var admin = await f.DemoUserAsync("admin@demo.vn");
+        await using var s = f.Scope();
+        var groups = s.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.UserGroupService>();
+        var g = await groups.SaveAsync(null, "PW nhóm báo cáo " + Guid.NewGuid().ToString("N")[..6], null);
+        Guid? reportId = null;
+        var custom = s.ServiceProvider.GetRequiredService<CustomReportService>();
+        try
+        {
+            await groups.SetMembersAsync(g.Id, [an.Id], replace: false);
+            var compliance = s.ServiceProvider.GetRequiredService<ComplianceReportService>();
+            var all = await compliance.BuildAsync(new ComplianceFilter(null, null));
+            var only = await compliance.BuildAsync(new ComplianceFilter(null, null, GroupId: g.Id));
+            Assert.True(all.Rows.Select(r => r.Target.UserId).Distinct().Count() > 1);
+            Assert.NotEmpty(only.Rows);
+            Assert.All(only.Rows, r => Assert.Equal(an.Id, r.Target.UserId));
+            var history = await compliance.HistoryAsync(new ComplianceFilter(null, null, GroupId: g.Id), PeriodKind.Month, 3, TimeZoneInfo.Utc);
+            Assert.Equal(only.Totals.Total, history[^1].Total);
+
+            reportId = await custom.SaveAsync(admin.Id, new CustomReportInput { Name = "PW theo nhóm", Dataset = ReportDataset.Assignments, GroupId = g.Id, Columns = ["email"] });
+            var table = await custom.RunAsync(await custom.GetAsync(reportId.Value, admin.Id), canSeeAll: true, canSeeTeam: true);
+            Assert.NotEmpty(table.Rows);
+            Assert.All(table.Rows, r => Assert.Equal("an@demo.vn", r[0]));
+        }
+        finally
+        {
+            if (reportId is { } id) await custom.DeleteAsync(id, admin.Id);
+            await groups.DeleteAsync(g.Id);
+        }
+    }
+}

@@ -3387,6 +3387,9 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("LastSentAt")
                         .HasColumnType("timestamp with time zone");
 

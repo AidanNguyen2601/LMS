@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lms.Modules.Training.Application;
 
-public sealed record ComplianceFilter(Guid? AssignmentId, Guid? DepartmentId, IReadOnlyCollection<Guid>? UserIds = null, bool MandatoryOnly = true);
+/// <summary>GroupId: chỉ thành viên của nhóm người dùng (giao với UserIds nếu có).</summary>
+public sealed record ComplianceFilter(Guid? AssignmentId, Guid? DepartmentId, IReadOnlyCollection<Guid>? UserIds = null, bool MandatoryOnly = true, Guid? GroupId = null);
 
 public sealed record ComplianceGroup(string Name, int Total, int CompletedOnTime, int CompletedLate, int InProgress, int NotStarted, int Overdue, int Exempt, decimal Rate);
 
@@ -28,7 +29,7 @@ public sealed class ComplianceReportService(DbContext db, AssignmentService assi
         var assignmentList = await aq.ToDictionaryAsync(a => a.Id, ct);
         var ids = assignmentList.Keys.ToList();
         var tq = db.Set<AssignmentTarget>().AsNoTracking().Where(t => ids.Contains(t.AssignmentId));
-        if (filter.UserIds is { } uids) { var list = uids.ToList(); tq = tq.Where(t => list.Contains(t.UserId)); }
+        if (await ScopeUsersAsync(filter, ct) is { } uids) { var list = uids.ToList(); tq = tq.Where(t => list.Contains(t.UserId)); }
         var targets = await tq.ToListAsync(ct);
         var rows = await assignments.BuildRowsAsync(targets, ct);
         var targetAssignment = targets.ToDictionary(t => t.Id, t => t.AssignmentId);
@@ -47,6 +48,10 @@ public sealed class ComplianceReportService(DbContext db, AssignmentService assi
             result);
     }
 
+    /// <summary>Người trong phạm vi: UserIds (VD nhân viên cấp dưới) giao với thành viên nhóm; null = không giới hạn.</summary>
+    private async Task<IReadOnlyCollection<Guid>?> ScopeUsersAsync(ComplianceFilter filter, CancellationToken ct) =>
+        await GroupScope.ApplyAsync(directory, filter.UserIds, filter.GroupId, ct);
+
     /// <summary>Tuân thủ theo kỳ (tháng/quý) — trạng thái tại cuối mỗi kỳ, cùng bộ lọc với báo cáo tuân thủ.</summary>
     public async Task<List<PeriodStat>> HistoryAsync(ComplianceFilter filter, PeriodKind kind, int count, TimeZoneInfo tz, CancellationToken ct = default)
     {
@@ -55,7 +60,7 @@ public sealed class ComplianceReportService(DbContext db, AssignmentService assi
         if (filter.AssignmentId is { } aid) aq = aq.Where(a => a.Id == aid);
         var ids = await aq.Select(a => a.Id).ToListAsync(ct);
         var tq = db.Set<AssignmentTarget>().AsNoTracking().Where(t => ids.Contains(t.AssignmentId));
-        if (filter.UserIds is { } uids) { var list = uids.ToList(); tq = tq.Where(t => list.Contains(t.UserId)); }
+        if (await ScopeUsersAsync(filter, ct) is { } uids) { var list = uids.ToList(); tq = tq.Where(t => list.Contains(t.UserId)); }
         var targets = await tq.Select(t => new { t.UserId, t.AssignedAt, t.DueAt, t.CompletedAt, t.Status }).ToListAsync(ct);
         if (filter.DepartmentId is { } dep)
         {
@@ -108,4 +113,19 @@ public sealed class ComplianceReportService(DbContext db, AssignmentService assi
             return new CourseStat(c.Id, c.Code, c.Title, total, s?.InProgress ?? 0, s?.Done ?? 0, total == 0 ? 0 : Math.Round((s!.Done * 100m) / total, 1), (int)Math.Round(s?.Avg ?? 0));
         }).OrderByDescending(c => c.Enrolled).ToList();
     }
+}
+
+/// <summary>Giới hạn phạm vi người theo nhóm người dùng (dùng chung cho báo cáo tuân thủ, theo kỳ, tự dựng).</summary>
+public static class GroupScope
+{
+    /// <summary>Không lọc nhóm → giữ nguyên userIds. Có nhóm → thành viên nhóm (giao với userIds nếu có; nhóm ngưng dùng → không ai).</summary>
+    public static async Task<IReadOnlyCollection<Guid>?> ApplyAsync(Lms.Modules.Organization.Application.UserDirectory directory, IReadOnlyCollection<Guid>? userIds, Guid? groupId, CancellationToken ct)
+    {
+        if (groupId is not { } g) return userIds;
+        var members = (await directory.GroupMembersAsync([g], ct)).GetValueOrDefault(g) ?? [];
+        return Intersect(userIds, members);
+    }
+
+    public static IReadOnlyCollection<Guid> Intersect(IReadOnlyCollection<Guid>? userIds, IReadOnlySet<Guid> members) =>
+        userIds is null ? members.ToList() : userIds.Where(members.Contains).ToList();
 }

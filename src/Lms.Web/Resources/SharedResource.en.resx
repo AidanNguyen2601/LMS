@@ -2168,4 +2168,6 @@
   <data name="Tạo khoá sẽ sao chép chương, bài giảng, file, gói SCORM/xAPI/cmi5 vào doanh nghiệp của bạn (bản riêng, sửa thoải mái). Đề thi không đi kèm — bài thi cần chọn đề thi của doanh nghiệp." xml:space="preserve"><value>Creating a course copies sections, lessons, files and SCORM/xAPI/cmi5 packages into your organization (your own copy, edit freely). Exams are not included — exam lessons need an exam from your organization.</value></data>
   <data name="Khoá mẫu của doanh nghiệp" xml:space="preserve"><value>Organization templates</value></data>
   <data name="Bạn đang ở doanh nghiệp nền tảng: khoá mẫu ở đây có thể chia sẻ cho mọi doanh nghiệp (mở khoá → menu → Chia sẻ cho mọi doanh nghiệp)." xml:space="preserve"><value>You are in the platform organization: templates here can be shared with all organizations (open the course → menu → Share with all organizations).</value></data>
+  <data name="Mọi nhóm" xml:space="preserve"><value>All groups</value></data>
+  <data name="Nhóm: {s0}" xml:space="preserve"><value>Group: {s0}</value></data>
 </root>

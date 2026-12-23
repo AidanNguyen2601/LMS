@@ -420,6 +420,8 @@ public sealed class CustomReport : TenantEntity
     /// <summary>Khoá cột, cách nhau dấu phẩy (xem CustomReportRules).</summary>
     public string Columns { get; set; } = "";
     public Guid? DepartmentId { get; set; }
+    /// <summary>Chỉ thành viên của nhóm người dùng (null = không lọc).</summary>
+    public Guid? GroupId { get; set; }
     public string? Status { get; set; }
     /// <summary>Chỉ lấy dữ liệu giao/ghi danh trong N ngày gần đây; null = tất cả.</summary>
     public int? Days { get; set; }

@@ -43,6 +43,8 @@
                     </div>
                     <div class="col-md-6"><label class="form-label small mb-0">Phòng ban</label><select class="form-select" name="Input.DepartmentId"><option value="">Mọi phòng ban</option>
                         @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == cur?.DepartmentId)">@d.Name</option> }</select></div>
+                    @if (Model.Groups.Count > 0) { <div class="col-md-6"><label class="form-label small mb-0">Nhóm người dùng</label><select class="form-select" name="Input.GroupId"><option value="">Mọi nhóm</option>
+                        @foreach (var g in Model.Groups) { <option value="@g.Id" selected="@(g.Id == cur?.GroupId)">@g.Name</option> }</select></div> }
                     <div class="col-md-6"><label class="form-label small mb-0">@CustomReportRules.StatusLabel(Model.Dataset)</label><select class="form-select" name="Input.Status"><option value="">@(Model.Dataset == ReportDataset.Expenses ? "Mọi hạng mục" : "Mọi trạng thái")</option>
                         @foreach (var s in CustomReportRules.Statuses(Model.Dataset)) { <option value="@s.Key" selected="@(s.Key == cur?.Status)">@s.Label</option> }</select></div>
                     <div class="col-md-4"><label class="form-label small mb-0">Trong số ngày gần đây</label><input type="number" class="form-control" name="Input.Days" min="1" max="3650" value="@cur?.Days" placeholder="Tất cả" /></div>

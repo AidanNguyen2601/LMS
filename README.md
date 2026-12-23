@@ -67,7 +67,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 
 ### Quản lý đào tạo doanh nghiệp
 - Phòng ban (cây), chức danh, quản lý trực tiếp; **nhập nhân sự từ CSV** (đồng bộ HRM, cũng có API)
-- **Nhóm người dùng** (*Hệ thống → Nhóm người dùng*, quyền Quản lý người dùng): nhóm tự do như "Nhân viên mới Q1", một người thuộc nhiều nhóm; tạo tay hoặc đồng bộ từ SCIM; chọn làm đối tượng giao đào tạo.
+- **Nhóm người dùng** (*Hệ thống → Nhóm người dùng*, quyền Quản lý người dùng): nhóm tự do như "Nhân viên mới Q1", một người thuộc nhiều nhóm; tạo tay hoặc đồng bộ từ SCIM; chọn làm đối tượng giao đào tạo. Báo cáo tuân thủ, tuân thủ theo kỳ, báo cáo tự dựng (và API `/reports/compliance?groupId=`) lọc được theo nhóm.
 - **Giao đào tạo bắt buộc** cho toàn công ty / phòng ban (gồm phòng con) / chức danh / nhóm người dùng / cá nhân; hạn theo ngày cố định hoặc N ngày sau khi giao; **tự giao cho nhân viên mới**
 - **Nhắc hạn tự động** (VD 7-3-1 ngày trước hạn), nhắc quá hạn định kỳ, **báo quản lý trực tiếp**; chống gửi trùng
 - **Đào tạo lại định kỳ** cho khoá học và lộ trình (VD an toàn lao động 12 tháng), gia hạn, miễn đào tạo có lý do

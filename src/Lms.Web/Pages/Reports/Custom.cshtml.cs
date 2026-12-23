@@ -14,6 +14,7 @@ public sealed class CustomModel(CustomReportService service, UserDirectory direc
 
     public List<CustomReport> Reports { get; private set; } = [];
     public List<LookupItem> Departments { get; private set; } = [];
+    public List<LookupItem> Groups { get; private set; } = [];
     public CustomReport? Current { get; private set; }
     public ReportTable? Table { get; private set; }
 
@@ -60,6 +61,7 @@ public sealed class CustomModel(CustomReportService service, UserDirectory direc
     {
         Reports = await service.MineAsync(UserId, Ct);
         Departments = await directory.DepartmentsAsync(Ct);
+        Groups = await directory.GroupsAsync(Ct);
         Current = Reports.FirstOrDefault(r => r.Id == Id);
         if (Current is null) return;
         Dataset = Current.Dataset;
