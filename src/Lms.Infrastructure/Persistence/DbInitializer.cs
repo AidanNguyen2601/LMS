@@ -42,7 +42,16 @@ public static class DbInitializer
             }
         }
 
-        if (await db.Set<Tenant>().AnyAsync(ct)) return;
+        if (await db.Set<Tenant>().AnyAsync(ct))
+        {
+            // Database đã có: bổ sung dữ liệu mẫu mới của doanh nghiệp demo (chỉ phần còn thiếu, không đụng dữ liệu đã có)
+            if (!string.Equals(config["Seed:DemoData"], "false", StringComparison.OrdinalIgnoreCase))
+            {
+                try { if (await DemoSeeder.TopUpAsync(sp, ct) is { Count: > 0 } added) logger.LogInformation("Đã bổ sung dữ liệu mẫu demo: {Items}", string.Join(", ", added)); }
+                catch (Exception ex) { logger.LogWarning(ex, "Không bổ sung được dữ liệu mẫu demo"); }
+            }
+            return;
+        }
 
         var ctx = sp.GetRequiredService<RequestContext>();
         var hasher = sp.GetRequiredService<IPasswordHasher>();

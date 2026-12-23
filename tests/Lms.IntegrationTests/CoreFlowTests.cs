@@ -2597,3 +2597,17 @@ public class ScimGroupTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class DemoTopUpTests(LmsFixture f)
+{
+    [Fact]
+    public async Task TopUp_IsIdempotent_WhenSamplesExist()
+    {
+        await using var s = f.Scope();
+        var seeder = typeof(Lms.Infrastructure.Persistence.DbInitializer).Assembly.GetType("Lms.Infrastructure.Persistence.DemoSeeder")!;
+        var topUp = seeder.GetMethod("TopUpAsync")!;
+        var added = await (Task<List<string>>)topUp.Invoke(null, [s.ServiceProvider, CancellationToken.None])!;
+        Assert.Empty(added);   // dữ liệu demo mới đã có lượt thi mẫu → không thêm gì
+    }
+}

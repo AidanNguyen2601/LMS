@@ -198,6 +198,31 @@ internal static class DemoSeeder
         }, ct);
     }
 
+    /// <summary>
+    /// Bổ sung mẫu mới cho doanh nghiệp demo đã tạo từ phiên bản cũ (SeedAsync chỉ chạy khi database trống). Mỗi phần chỉ thêm khi còn thiếu,
+    /// nên chạy lại mỗi lần khởi động là an toàn. Trả về danh sách phần đã thêm.
+    /// </summary>
+    public static async Task<List<string>> TopUpAsync(IServiceProvider sp, CancellationToken ct)
+    {
+        var added = new List<string>();
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var tenant = await db.Set<Tenant>().IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(t => t.Code == "demo", ct);
+        if (tenant is null) return added;
+        sp.GetRequiredService<RequestContext>().SetTenant(tenant.Id);
+        var users = await db.Set<User>().AsNoTracking().Where(u => u.Email == "an@demo.vn" || u.Email == "binh@demo.vn").ToDictionaryAsync(u => u.Email, u => u.Id, ct);
+        var exam = await db.Set<Exam>().AsNoTracking().FirstOrDefaultAsync(e => e.Title == "Kiểm tra An toàn thông tin" && e.Status == ExamStatus.Published, ct);
+
+        // Lượt thi mẫu (báo cáo kết quả thi): chỉ khi doanh nghiệp demo chưa có lượt thi nào
+        if (exam is not null && users.Count == 2 && !await db.Set<ExamAttempt>().AnyAsync(ct))
+        {
+            var attempts = sp.GetRequiredService<AttemptService>();
+            await TakeExamAsync(db, attempts, users["an@demo.vn"], exam.Id, correct: true, ct);
+            await TakeExamAsync(db, attempts, users["binh@demo.vn"], exam.Id, correct: false, ct);
+            added.Add("lượt thi mẫu");
+        }
+        return added;
+    }
+
     /// <summary>Làm bài thi qua đúng service như học viên: chọn toàn đáp án đúng hoặc toàn đáp án sai rồi nộp.</summary>
     private static async Task TakeExamAsync(LmsDbContext db, AttemptService attempts, Guid userId, Guid examId, bool correct, CancellationToken ct)
     {

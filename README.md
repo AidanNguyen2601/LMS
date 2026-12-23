@@ -34,7 +34,7 @@ docker compose up --build -d  # lần đầu mất vài phút tải image và bu
 | `demo` | an@demo.vn, binh@demo.vn, … | `Demo@2026` | Học viên |
 | `system` | admin@lms.local | theo `.env` | Quản trị nền tảng (tạo doanh nghiệp mới) |
 
-Dữ liệu demo gồm 3 khoá học, ngân hàng câu hỏi, đề thi, lộ trình hội nhập, 2 đợt giao đào tạo (toàn công ty + phòng Công nghệ), 1 lớp trực tuyến, huy hiệu mẫu. Tắt bằng `SEED_DEMO_DATA=false` trước lần chạy đầu.
+Dữ liệu demo gồm 3 khoá học, ngân hàng câu hỏi, đề thi, lộ trình hội nhập, 2 đợt giao đào tạo (toàn công ty + phòng Công nghệ), 1 lớp trực tuyến, huy hiệu mẫu, 2 lượt thi mẫu (An đạt, Bình trượt). Tắt bằng `SEED_DEMO_DATA=false` trước lần chạy đầu. Database đã tạo từ phiên bản cũ: mỗi lần khởi động, app tự bổ sung các mẫu mới còn thiếu cho doanh nghiệp `demo` (không đụng dữ liệu đã có; `SEED_DEMO_DATA=false` cũng tắt việc này).
 
 ## 2. Phát triển với VS Code + Claude Code
 
