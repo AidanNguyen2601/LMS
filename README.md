@@ -165,6 +165,18 @@ Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `do
 16. `admin@demo.vn` → bài *Tài liệu* → tải một file .docx/.pptx/.xlsx → trạng thái *Chờ → Đang chuyển đổi → Sẵn sàng (PDF)* → học viên mở bài thấy tài liệu hiển thị ngay.
 17. `admin@demo.vn` → *Lớp học trực tuyến* → mở lớp Zoom/Teams đã kết thúc → *Lấy điểm danh* (cần cấu hình Zoom/Teams thật) → xem số có mặt/chưa đủ/không khớp email.
 
+### Kiểm thử giao diện tự động (Playwright)
+
+Bộ kịch bản ở `tests/e2e/specs` chạy bằng trình duyệt thật trên ứng dụng đang chạy (docker compose, dữ liệu demo): đăng nhập/sai mật khẩu/đăng xuất; đi qua mọi trang liên kết được với vai trò quản trị, học viên, trưởng phòng (không trang nào lỗi máy chủ); học viên học và hoàn thành bài; tạo/xoá nhóm; tải báo cáo tuân thủ CSV/Excel; xuất dữ liệu chạy nền rồi tải về; đổi VI ↔ EN; quản trị nền tảng (khi có `PLATFORM_ADMIN_PASSWORD`). CI (GitHub Actions, job `e2e`) tự chạy sau unit/integration test, lỗi thì lưu ảnh chụp + trace (artifact `playwright-report`).
+
+```bash
+sh scripts/e2e.sh                          # chạy tất cả (cần Docker, app đang chạy)
+sh scripts/e2e.sh specs/auth.spec.js       # chạy một file
+PLATFORM_ADMIN_PASSWORD='...' sh scripts/e2e.sh   # thêm kịch bản quản trị nền tảng
+```
+
+Kịch bản chạy trên dữ liệu demo của máy (có thể đánh dấu hoàn thành vài bài, tạo lần xuất dữ liệu). Báo cáo HTML: `tests/e2e/playwright-report/index.html`. Thêm kịch bản mới: tạo file `tests/e2e/specs/*.spec.js`, đăng nhập bằng `login(page, email)` trong `tests/e2e/helpers.js` (dùng lại phiên vì đăng nhập bị giới hạn 10 lần/phút mỗi IP).
+
 ## 7. Đưa lên Internet (HTTPS)
 
 Service `proxy` (Caddy) đứng trước ứng dụng, **tự xin và gia hạn chứng chỉ Let's Encrypt**, chuyển HTTP → HTTPS, bật HSTS, nén. Chỉ chạy khi bật profile `proxy`, nên môi trường phát triển không bị ảnh hưởng.
