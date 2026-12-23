@@ -2240,4 +2240,16 @@
   <data name="File xuất dữ liệu doanh nghiệp đã tạo xong. Vui lòng tải trong 24 giờ, sau đó file tự xoá." xml:space="preserve"><value>The company data export file is ready. Please download it within 24 hours; it will then be deleted.</value></data>
   <data name="Xuất dữ liệu doanh nghiệp thất bại" xml:space="preserve"><value>Company data export failed</value></data>
   <data name="Không tạo được file xuất dữ liệu. Vui lòng thử lại hoặc báo quản trị hệ thống." xml:space="preserve"><value>The export file could not be created. Please try again or contact the system administrator.</value></data>
+  <data name="Ẩn danh hoá người dùng này? Họ tên, email, điện thoại, mã nhân viên, ghi chú, thông báo, ảnh giám sát thi sẽ bị xoá hoặc thay vĩnh viễn; kết quả học và chứng chỉ được giữ. Không hoàn tác được." xml:space="preserve"><value>Anonymize this user? Name, email, phone, employee code, notes, notifications and exam proctoring photos will be permanently removed or replaced; learning results and certificates are kept. This cannot be undone.</value></data>
+  <data name="Tài khoản đã ẩn danh hoá, không sửa hoặc kích hoạt lại được." xml:space="preserve"><value>This account has been anonymized and cannot be edited or reactivated.</value></data>
+  <data name="Tài khoản đã được ẩn danh hoá." xml:space="preserve"><value>The account has already been anonymized.</value></data>
+  <data name="Không thể tự ẩn danh hoá tài khoản của mình." xml:space="preserve"><value>You cannot anonymize your own account.</value></data>
+  <data name="Không ẩn danh hoá tài khoản quản trị nền tảng." xml:space="preserve"><value>Platform administrator accounts cannot be anonymized.</value></data>
+  <data name="Chỉ ẩn danh hoá được người dùng đã ngưng hoạt động (nghỉ việc)." xml:space="preserve"><value>Only deactivated users (who have left) can be anonymized.</value></data>
+  <data name="Ẩn danh hoá" xml:space="preserve"><value>Anonymize</value></data>
+  <data name="Đã ẩn danh hoá người dùng." xml:space="preserve"><value>User anonymized.</value></data>
+  <data name="Tài khoản đã ẩn danh hoá lúc {0}. Không sửa hoặc kích hoạt lại được; kết quả học và chứng chỉ vẫn tính trong báo cáo." xml:space="preserve"><value>This account was anonymized at {0}. It cannot be edited or reactivated; learning results and certificates still count in reports.</value></data>
+  <data name="Tự ẩn danh hoá nhân viên nghỉ việc sau (tháng)" xml:space="preserve"><value>Automatically anonymize departed employees after (months)</value></data>
+  <data name="Để trống = tắt" xml:space="preserve"><value>Blank = off</value></data>
+  <data name="Tính từ lúc tài khoản chuyển sang Ngưng hoạt động. Họ tên, email, điện thoại, mã nhân viên bị thay/xoá vĩnh viễn; kết quả học và chứng chỉ được giữ (Nghị định 13/2023)." xml:space="preserve"><value>Counted from when the account was deactivated. Name, email, phone and employee code are permanently replaced/removed; learning results and certificates are kept (Decree 13/2023).</value></data>
 </root>

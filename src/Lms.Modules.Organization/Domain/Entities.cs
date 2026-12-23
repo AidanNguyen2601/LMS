@@ -43,7 +43,21 @@ public sealed class User : TenantEntity
     /// <summary>Quản lý trực tiếp (nhận email khi nhân viên quá hạn đào tạo).</summary>
     public Guid? ManagerId { get; set; }
     public DateOnly? HireDate { get; set; }
-    public UserStatus Status { get; set; } = UserStatus.Active;
+    private UserStatus _status = UserStatus.Active;
+    /// <summary>Trạng thái; chuyển sang Ngưng hoạt động thì ghi DeactivatedAt (mốc tính tự ẩn danh hoá). EF đọc/ghi qua trường _status.</summary>
+    public UserStatus Status
+    {
+        get => _status;
+        set
+        {
+            if (_status != value) DeactivatedAt = value == UserStatus.Inactive ? DateTime.UtcNow : null;
+            _status = value;
+        }
+    }
+    /// <summary>Thời điểm chuyển sang Ngưng hoạt động (null với tài khoản ngưng trước khi có cột này: dùng UpdatedAt).</summary>
+    public DateTime? DeactivatedAt { get; set; }
+    /// <summary>Thời điểm ẩn danh hoá: họ tên, email, điện thoại, mã nhân viên... đã bị thay; tài khoản không sửa/kích hoạt lại được.</summary>
+    public DateTime? AnonymizedAt { get; set; }
     public bool IsPlatformAdmin { get; set; }
     public bool MustChangePassword { get; set; }
     public DateTime? LastLoginAt { get; set; }

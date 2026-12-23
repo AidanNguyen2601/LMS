@@ -25,6 +25,7 @@ public static class LearningModule
         services.AddScoped<Packages.Cmi5LaunchService>();
         services.AddScoped<Packages.Cmi5TokenService>();
         services.AddScoped<IEventHandler<ExamPassed>, ExamPassedHandler>();
+        services.AddScoped<IEventHandler<UserAnonymized>, UserAnonymizedLearningHandler>();
         services.AddScoped<IEventHandler<SessionAttended>, SessionAttendedHandler>();
         services.AddScoped<CourseIntakeService>();
         services.AddScoped<DiscussionService>();

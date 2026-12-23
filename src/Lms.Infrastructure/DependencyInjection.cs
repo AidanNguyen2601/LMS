@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<Lms.Modules.Training.Application.IReportRecordSource, Lms.Infrastructure.Reports.CertificateReportSource>();
         services.AddScoped<AuditQueryService>();
         services.AddScoped<Lms.Infrastructure.Export.TenantExportService>();
+        services.AddScoped<IEventHandler<Lms.SharedKernel.Events.UserAnonymized>, UserAnonymizedAuditHandler>();
         services.AddScoped<Lms.Infrastructure.Export.DataExportService>();
         services.AddHostedService<Lms.Infrastructure.Export.DataExportWorker>();
 

@@ -26,6 +26,8 @@ public interface IEventBus
 }
 
 public sealed record UserCreated(Guid TenantId, Guid UserId) : IIntegrationEvent;
+/// <summary>Người dùng đã được ẩn danh hoá (nghỉ việc, Nghị định 13/2023): mỗi module xoá hoặc thay dữ liệu cá nhân của người này, giữ kết quả học.</summary>
+public sealed record UserAnonymized(Guid TenantId, Guid UserId) : IIntegrationEvent;
 public sealed record LessonCompleted(Guid TenantId, Guid UserId, Guid CourseId, Guid LessonId) : IIntegrationEvent;
 public sealed record CourseCompleted(Guid TenantId, Guid UserId, Guid CourseId, Guid EnrollmentId, Guid CompletionId, DateTime CompletedAt, decimal? Score) : IIntegrationEvent;
 public sealed record LearningPathCompleted(Guid TenantId, Guid UserId, Guid LearningPathId, Guid PathEnrollmentId, DateTime CompletedAt) : IIntegrationEvent;

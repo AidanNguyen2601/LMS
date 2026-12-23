@@ -16,6 +16,8 @@ public static class SettingKeys
     public const string Require2fa = "security.require_2fa";
     /// <summary>Danh sách Id vai trò (phân tách dấu phẩy) bị bắt buộc 2FA khi Require2fa = roles.</summary>
     public const string Require2faRoles = "security.require_2fa_roles";
+    /// <summary>Tự ẩn danh hoá nhân viên đã ngưng hoạt động sau số tháng này (trống/0 = tắt).</summary>
+    public const string AnonymizeAfterMonths = "privacy.anonymize_after_months";
 
     public static readonly IReadOnlyDictionary<string, string> Defaults = new Dictionary<string, string>
     {

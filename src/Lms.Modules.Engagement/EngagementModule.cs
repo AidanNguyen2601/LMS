@@ -20,6 +20,7 @@ public static class EngagementModule
         services.AddScoped<SurveyService>();
         services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
         services.AddScoped<GamificationHandlers>();
+        services.AddScoped<IEventHandler<UserAnonymized>, UserAnonymizedEngagementHandler>();
         services.AddScoped<IEventHandler<LessonCompleted>>(sp => sp.GetRequiredService<GamificationHandlers>());
         services.AddScoped<IEventHandler<CourseCompleted>>(sp => sp.GetRequiredService<GamificationHandlers>());
         services.AddScoped<IEventHandler<ExamPassed>>(sp => sp.GetRequiredService<GamificationHandlers>());

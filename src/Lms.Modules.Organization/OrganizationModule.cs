@@ -18,6 +18,7 @@ public static class OrganizationModule
         services.AddScoped<Application.UserGroupService>();
         services.AddScoped<SamlSettingsService>();
         services.AddScoped<UserService>();
+        services.AddScoped<UserAnonymizer>();
         services.AddScoped<IncidentService>();
         services.AddScoped<OrgService>();
         services.AddScoped<RoleService>();

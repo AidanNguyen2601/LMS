@@ -3256,3 +3256,86 @@ public class DataExportTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class AnonymizationTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Anonymize_ReplacesPersonalData_KeepsHistory_AndAutoRuns()
+    {
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var users = sp.GetRequiredService<UserService>();
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (u, _) = await users.CreateAsync(new UserInput { FullName = "Nguyễn Nghỉ Việc", Email = $"nghi{tag}@demo.vn", Phone = "0901234567", EmployeeCode = "NV" + tag });
+        var (u2, _) = await users.CreateAsync(new UserInput { FullName = "Trần Nghỉ Lâu", Email = $"nghilau{tag}@demo.vn" });
+        var lesson = await db.Set<Lesson>().AsNoTracking().FirstAsync();
+        try
+        {
+            db.Add(new LessonNote { UserId = u.Id, CourseId = lesson.CourseId, LessonId = lesson.Id, Text = "Ghi chú riêng" });
+            db.Add(new Lms.Modules.Engagement.Domain.Notification { UserId = u.Id, Title = "Chào", Message = "Nội dung" });
+            db.Add(new Lms.Modules.Training.Domain.InstructorProfile { UserId = u.Id, FullName = "Nguyễn Nghỉ Việc", Email = $"nghi{tag}@demo.vn", Phone = "0901234567" });
+            db.Add(new XapiStatement { StatementId = Guid.NewGuid(), UserId = u.Id, Verb = "v", ActivityId = "a", Timestamp = DateTime.UtcNow,
+                Raw = """{"actor":{"name":"Nguyễn Nghỉ Việc","account":{"homePage":"x","name":"y"}}}""" });
+            await db.SaveChangesAsync();
+
+            var anonymizer = sp.GetRequiredService<UserAnonymizer>();
+            await Assert.ThrowsAsync<ValidationException>(() => anonymizer.AnonymizeAsync(u.Id));      // còn hoạt động
+            await users.UpdateAsync(u.Id, new UserInput { FullName = u.FullName, Email = u.Email, Phone = u.Phone, EmployeeCode = u.EmployeeCode, Status = UserStatus.Inactive });
+            db.ChangeTracker.Clear();
+            Assert.NotNull((await db.Set<User>().AsNoTracking().SingleAsync(x => x.Id == u.Id)).DeactivatedAt);
+
+            await anonymizer.AnonymizeAsync(u.Id);
+            db.ChangeTracker.Clear();
+            var after = await db.Set<User>().AsNoTracking().SingleAsync(x => x.Id == u.Id);
+            Assert.Equal(AnonymizationRules.NameFor(u.Id), after.FullName);
+            Assert.EndsWith("@an-danh.invalid", after.Email);
+            Assert.Null(after.Phone);
+            Assert.Null(after.EmployeeCode);
+            Assert.Null(after.PasswordHash);
+            Assert.NotNull(after.AnonymizedAt);
+            Assert.False(await db.Set<LessonNote>().AnyAsync(n => n.UserId == u.Id));
+            Assert.False(await db.Set<Lms.Modules.Engagement.Domain.Notification>().AnyAsync(n => n.UserId == u.Id));
+            var ins = await db.Set<Lms.Modules.Training.Domain.InstructorProfile>().AsNoTracking().SingleAsync(i => i.UserId == u.Id);
+            Assert.Equal(after.FullName, ins.FullName);
+            Assert.Null(ins.Phone);
+            var raw = (await db.Set<XapiStatement>().AsNoTracking().SingleAsync(x => x.UserId == u.Id)).Raw;
+            Assert.DoesNotContain("Nghỉ Việc", raw);
+            // Nhật ký kiểm toán: không còn họ tên/email cũ, có dòng "Anonymize"
+            var audits = await db.Set<Lms.Infrastructure.Persistence.AuditLog>().AsNoTracking().Where(a => a.EntityType == "User" && a.EntityId == u.Id.ToString()).ToListAsync();
+            Assert.Contains(audits, a => a.Action == "Anonymize");
+            Assert.DoesNotContain(audits, a => a.Changes != null && a.Changes.Contains("Nghỉ Việc"));
+            await Assert.ThrowsAsync<ValidationException>(() => users.UpdateAsync(u.Id, new UserInput { FullName = "Khôi phục", Email = $"x{tag}@demo.vn", Status = UserStatus.Active }));
+
+            // Tự ẩn danh: ngưng hoạt động quá số tháng cấu hình
+            await users.UpdateAsync(u2.Id, new UserInput { FullName = u2.FullName, Email = u2.Email, Status = UserStatus.Inactive });
+            await db.Set<User>().Where(x => x.Id == u2.Id).ExecuteUpdateAsync(x => x.SetProperty(e => e.DeactivatedAt, DateTime.UtcNow.AddMonths(-13)));
+            var settings = sp.GetRequiredService<ITenantSettings>();
+            Assert.Equal(0, await anonymizer.AnonymizeDueAsync());                      // chưa bật
+            await settings.SetAsync(SettingKeys.AnonymizeAfterMonths, "12");
+            Assert.Equal(1, await anonymizer.AnonymizeDueAsync());
+            Assert.NotNull((await db.Set<User>().AsNoTracking().SingleAsync(x => x.Id == u2.Id)).AnonymizedAt);
+        }
+        finally
+        {
+            await sp.GetRequiredService<ITenantSettings>().SetAsync(SettingKeys.AnonymizeAfterMonths, null);
+            var ids = new[] { u.Id, u2.Id };
+            await db.Set<XapiStatement>().Where(x => x.UserId == u.Id).ExecuteDeleteAsync();
+            await db.Set<LessonNote>().Where(x => ids.Contains(x.UserId)).ExecuteDeleteAsync();
+            await db.Set<Lms.Modules.Engagement.Domain.Notification>().Where(x => ids.Contains(x.UserId)).ExecuteDeleteAsync();
+            await db.Set<Lms.Modules.Training.Domain.InstructorProfile>().Where(x => x.UserId == u.Id).ExecuteDeleteAsync();
+            // Tạo người dùng làm hệ thống tự giao đào tạo/ghi danh/nhóm động: dọn mọi bảng có cột UserId của 2 người thử
+            var tables = await db.Database.SqlQueryRaw<string>("""
+                SELECT format('%I.%I', table_schema, table_name) AS "Value" FROM information_schema.columns
+                WHERE column_name = 'UserId' AND table_schema IN ('org','learning','assessment','training','engagement')
+                  AND table_name IN (SELECT table_name FROM information_schema.tables WHERE table_type = 'BASE TABLE')
+                """).ToListAsync();
+            for (var pass = 0; pass < 3; pass++)   // vài vòng vì khoá ngoại giữa các bảng con
+                foreach (var t in tables)
+                    try { await db.Database.ExecuteSqlRawAsync($"DELETE FROM {t} WHERE \"UserId\" = ANY(@p0)", [new Npgsql.NpgsqlParameter("p0", ids)]); }
+                    catch (Npgsql.PostgresException) { }
+            await db.Set<User>().Where(x => ids.Contains(x.Id)).ExecuteDeleteAsync();
+        }
+    }
+}

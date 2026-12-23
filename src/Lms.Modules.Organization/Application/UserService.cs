@@ -75,6 +75,7 @@ public sealed class UserService(DbContext db, IPasswordHasher hasher, IEventBus 
     public async Task UpdateAsync(Guid id, UserInput input, CancellationToken ct = default)
     {
         var user = await GetAsync(id, ct);
+        if (user.AnonymizedAt is not null) throw new ValidationException("Tài khoản đã ẩn danh hoá, không sửa hoặc kích hoạt lại được.");
         await ValidateAsync(input, id, ct);
         if (input.ManagerId == id) throw new ValidationException("Người dùng không thể là quản lý của chính mình.");
         var rolesChanged = !user.Roles.Select(r => r.RoleId).ToHashSet().SetEquals(input.RoleIds);

@@ -15,7 +15,7 @@
     @foreach (var r in Model.Rows)
     {
         <tr><td class="small text-nowrap">@Time.Format(r.At, "dd/MM/yyyy HH:mm:ss")</td><td class="small">@r.UserName</td>
-            <td>@Labels.Badge(r.Action switch { "Added" => "Thêm", "Modified" => "Sửa", "Deleted" => "Xoá", "Export" => "Xuất dữ liệu", _ => r.Action }, r.Action switch { "Added" => "success", "Deleted" => "danger", _ => "primary" })</td>
+            <td>@Labels.Badge(r.Action switch { "Added" => "Thêm", "Modified" => "Sửa", "Deleted" => "Xoá", "Export" => "Xuất dữ liệu", "Anonymize" => "Ẩn danh hoá", _ => r.Action }, r.Action switch { "Added" => "success", "Deleted" => "danger", _ => "primary" })</td>
             <td class="small">@r.EntityType<div class="text-muted" style="font-size:.7rem">@r.EntityId</div></td>
             <td class="small text-break" style="max-width:420px"><code class="small">@TextTruncate(r.Changes)</code></td></tr>
     }
