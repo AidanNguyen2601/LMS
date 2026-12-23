@@ -15,6 +15,12 @@ internal sealed class UserAnonymizedAuditHandler(LmsDbContext db, ICurrentUser u
         var id = e.UserId.ToString();
         await db.Set<AuditLog>().Where(a => a.TenantId == e.TenantId && a.EntityType == "User" && a.EntityId == id && a.Action != "Anonymize")
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.Changes, (string?)null), ct);
+        // Bản ghi khác có chép tên/email (VD hồ sơ giảng viên, thành viên nhóm): xoá chi tiết thay đổi chứa tên/email cũ
+        foreach (var term in new[] { e.FormerName, e.FormerEmail }.Where(Lms.Modules.Organization.Application.AnonymizationRules.IsSearchable))
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE audit.audit_logs SET "Changes" = NULL
+                WHERE "TenantId" = {e.TenantId} AND "Changes" IS NOT NULL AND strpos("Changes"::text, {term}) > 0
+                """, ct);
         if (!await db.Set<AuditLog>().AnyAsync(a => a.TenantId == e.TenantId && a.EntityType == "User" && a.EntityId == id && a.Action == "Anonymize", ct))
         {
             db.Add(new AuditLog { TenantId = e.TenantId, UserId = user.UserId, Action = "Anonymize", EntityType = "User", EntityId = id, At = clock.UtcNow });

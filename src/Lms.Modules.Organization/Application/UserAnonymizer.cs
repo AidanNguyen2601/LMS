@@ -19,6 +19,9 @@ public static class AnonymizationRules
     /// <summary>Email thay thế: tên miền .invalid không bao giờ nhận thư; không trùng giữa người dùng.</summary>
     public static string EmailFor(Guid id) => $"an-danh-{id:N}@an-danh.invalid";
 
+    /// <summary>Tên/email cũ đủ dài để tìm thay trong dữ liệu của người khác (tránh thay nhầm chuỗi quá ngắn như "An").</summary>
+    public static bool IsSearchable(string? s) => s is { Length: >= 6 };
+
     /// <summary>Lý do không được ẩn danh hoá (null = được).</summary>
     public static string? BlockReason(UserStatus status, bool isPlatformAdmin, bool alreadyAnonymized, bool isSelf) =>
         alreadyAnonymized ? "Tài khoản đã được ẩn danh hoá."
@@ -62,6 +65,7 @@ public sealed class UserAnonymizer(DbContext db, IEventBus events, ITenantContex
     private async Task ApplyAsync(Guid userId, CancellationToken ct)
     {
         var now = clock.UtcNow;
+        var former = await db.Set<User>().AsNoTracking().Where(u => u.Id == userId).Select(u => new { u.FullName, u.Email }).FirstAsync(ct);
         var name = AnonymizationRules.NameFor(userId);
         var email = AnonymizationRules.EmailFor(userId);
         // ExecuteUpdate (không qua theo dõi thay đổi) để nhật ký kiểm toán không lưu lại họ tên/email cũ
@@ -73,7 +77,7 @@ public sealed class UserAnonymizer(DbContext db, IEventBus events, ITenantContex
             .SetProperty(u => u.PasswordHash, (string?)null).SetProperty(u => u.TwoFactorEnabled, false).SetProperty(u => u.TwoFactorSecret, (string?)null)
             .SetProperty(u => u.TwoFactorRecoveryCodes, (string?)null).SetProperty(u => u.PreferredLanguage, (string?)null)
             .SetProperty(u => u.SecurityStamp, Guid.NewGuid().ToString("N")).SetProperty(u => u.AnonymizedAt, now), ct);
-        var e = new UserAnonymized(tenant.TenantId!.Value, userId);
+        var e = new UserAnonymized(tenant.TenantId!.Value, userId, former.FullName, former.Email);
         events.Stage(e);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

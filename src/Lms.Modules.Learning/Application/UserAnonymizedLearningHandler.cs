@@ -11,6 +11,11 @@ internal sealed class UserAnonymizedLearningHandler(DbContext db) : IEventHandle
     public async Task HandleAsync(UserAnonymized e, CancellationToken ct)
     {
         await db.Set<LessonNote>().Where(n => n.UserId == e.UserId).ExecuteDeleteAsync(ct);
+        // Dữ liệu gói SCORM lưu lại tên học viên do trình phát cung cấp (cmi.core.student_name / cmi.learner_name)
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE learning.scorm_runtime SET "DataJson" = "DataJson" - 'cmi.core.student_name' - 'cmi.learner_name'
+            WHERE "TenantId" = {e.TenantId} AND "UserId" = {e.UserId}
+            """, ct);
         var name = AnonymizationRules.NameFor(e.UserId);
         await db.Database.ExecuteSqlInterpolatedAsync($$"""
             UPDATE learning.xapi_statements SET "Raw" = jsonb_set("Raw", '{actor,name}', to_jsonb({{name}}::text))

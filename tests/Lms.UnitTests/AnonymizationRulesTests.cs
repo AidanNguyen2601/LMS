@@ -23,6 +23,12 @@ public class AnonymizationRulesTests
     public void BlockReason(UserStatus status, bool platformAdmin, bool already, bool self, string? expected) =>
         Assert.Equal(expected, AnonymizationRules.BlockReason(status, platformAdmin, already, self));
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("An", false)]
+    [InlineData("Lê Văn A", true)]
+    public void OnlyLongNames_AreSearchedInOthersData(string? s, bool expected) => Assert.Equal(expected, AnonymizationRules.IsSearchable(s));
+
     [Fact]
     public void Deactivating_RecordsTime_ReactivatingClearsIt()
     {

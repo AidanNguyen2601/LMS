@@ -3276,6 +3276,9 @@ public class AnonymizationTests(LmsFixture f)
             db.Add(new LessonNote { UserId = u.Id, CourseId = lesson.CourseId, LessonId = lesson.Id, Text = "Ghi chú riêng" });
             db.Add(new Lms.Modules.Engagement.Domain.Notification { UserId = u.Id, Title = "Chào", Message = "Nội dung" });
             db.Add(new Lms.Modules.Training.Domain.InstructorProfile { UserId = u.Id, FullName = "Nguyễn Nghỉ Việc", Email = $"nghi{tag}@demo.vn", Phone = "0901234567" });
+            var manager = await f.DemoUserAsync("admin@demo.vn");
+            db.Add(new Lms.Modules.Engagement.Domain.Notification { UserId = manager.Id, Title = "Nhân viên quá hạn đào tạo", Message = "Nguyễn Nghỉ Việc chưa hoàn thành \"An toàn\"" });
+            db.Add(new ScormRuntime { UserId = u.Id, LessonId = lesson.Id, PackageId = Guid.NewGuid(), DataJson = """{"cmi.core.student_name":"Nguyễn Nghỉ Việc","cmi.core.lesson_status":"completed"}""" });
             db.Add(new XapiStatement { StatementId = Guid.NewGuid(), UserId = u.Id, Verb = "v", ActivityId = "a", Timestamp = DateTime.UtcNow,
                 Raw = """{"actor":{"name":"Nguyễn Nghỉ Việc","account":{"homePage":"x","name":"y"}}}""" });
             await db.SaveChangesAsync();
@@ -3302,6 +3305,14 @@ public class AnonymizationTests(LmsFixture f)
             Assert.Null(ins.Phone);
             var raw = (await db.Set<XapiStatement>().AsNoTracking().SingleAsync(x => x.UserId == u.Id)).Raw;
             Assert.DoesNotContain("Nghỉ Việc", raw);
+            // Thông báo của người khác: thay tên; dữ liệu SCORM: bỏ tên, giữ trạng thái học
+            var mgrNote = await db.Set<Lms.Modules.Engagement.Domain.Notification>().AsNoTracking().SingleAsync(n => n.Message.Contains("chưa hoàn thành \"An toàn\"") && n.Message.Contains(after.FullName));
+            Assert.DoesNotContain("Nghỉ Việc", mgrNote.Message);
+            var scorm = (await db.Set<ScormRuntime>().AsNoTracking().SingleAsync(r => r.UserId == u.Id)).DataJson;
+            Assert.DoesNotContain("Nghỉ Việc", scorm);
+            Assert.Contains("completed", scorm);
+            // Không còn tên cũ trong chi tiết nhật ký kiểm toán của bất kỳ bản ghi nào (VD hồ sơ giảng viên)
+            Assert.False(await db.Database.SqlQueryRaw<int>("SELECT 1 AS \"Value\" FROM audit.audit_logs WHERE \"Changes\"::text LIKE '%Nghỉ Việc%'").AnyAsync());
             // Nhật ký kiểm toán: không còn họ tên/email cũ, có dòng "Anonymize"
             var audits = await db.Set<Lms.Infrastructure.Persistence.AuditLog>().AsNoTracking().Where(a => a.EntityType == "User" && a.EntityId == u.Id.ToString()).ToListAsync();
             Assert.Contains(audits, a => a.Action == "Anonymize");
@@ -3325,6 +3336,8 @@ public class AnonymizationTests(LmsFixture f)
             await db.Set<LessonNote>().Where(x => ids.Contains(x.UserId)).ExecuteDeleteAsync();
             await db.Set<Lms.Modules.Engagement.Domain.Notification>().Where(x => ids.Contains(x.UserId)).ExecuteDeleteAsync();
             await db.Set<Lms.Modules.Training.Domain.InstructorProfile>().Where(x => x.UserId == u.Id).ExecuteDeleteAsync();
+            await db.Set<Lms.Modules.Engagement.Domain.Notification>().Where(x => x.Title == "Nhân viên quá hạn đào tạo" && x.Message.Contains("chưa hoàn thành \"An toàn\"")).ExecuteDeleteAsync();
+            await db.Set<ScormRuntime>().Where(x => x.UserId == u.Id).ExecuteDeleteAsync();
             // Tạo người dùng làm hệ thống tự giao đào tạo/ghi danh/nhóm động: dọn mọi bảng có cột UserId của 2 người thử
             var tables = await db.Database.SqlQueryRaw<string>("""
                 SELECT format('%I.%I', table_schema, table_name) AS "Value" FROM information_schema.columns
