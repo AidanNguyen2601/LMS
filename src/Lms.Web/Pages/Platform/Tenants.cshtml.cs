@@ -17,4 +17,11 @@ public sealed class TenantsModel(TenantService tenants) : LmsPageModel
 
     public Task<IActionResult> OnPostUpdateAsync(Guid id, string name, bool isActive, string? hostname, int? maxUsers) =>
         RunAndRedirectAsync(() => tenants.UpdateAsync(id, name, isActive, hostname, maxUsers, Ct), "Đã cập nhật.", () => RedirectToPage());
+
+    /// <summary>Quản trị nền tảng xuất dữ liệu một doanh nghiệp (CSV, không kèm file — file nằm trên máy chủ).</summary>
+    public async Task<IActionResult> OnPostExportAsync(Guid id, [FromServices] Lms.Infrastructure.Export.TenantExportService export, [FromServices] Lms.SharedKernel.Abstractions.IClock clock)
+    {
+        try { return await TenantExportDownload.CreateAsync(export, id, false, clock.UtcNow, Ct); }
+        catch (Lms.SharedKernel.Errors.NotFoundException ex) { FlashError = ex.Message; return RedirectToPage(); }
+    }
 }

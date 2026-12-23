@@ -3085,3 +3085,56 @@ public class LessonLockTests(LmsFixture f)
         Assert.False(await db.Set<LessonProgress>().AnyAsync(p => p.UserId == cuong.Id && p.LessonId == video.Id && p.Status == EnrollmentStatus.Completed));
     }
 }
+
+[Collection(DbCollection.Name)]
+public class TenantExportTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Export_ContainsTenantData_WithoutSecrets_AndIsAudited()
+    {
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var settings = sp.GetRequiredService<Lms.SharedKernel.Abstractions.ITenantSettings>();
+        var before = await settings.GetAsync("scim.token_hash");
+        await settings.SetAsync("scim.token_hash", "bi-mat-khong-duoc-xuat");
+        try
+        {
+            using var ms = new MemoryStream();
+            var result = await sp.GetRequiredService<Lms.Infrastructure.Export.TenantExportService>().WriteAsync(f.DemoTenantId, ms, includeFiles: false);
+            Assert.Equal("demo", result.TenantCode);
+            ms.Position = 0;
+            using var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Read);
+            string Read(string name) { using var r = new StreamReader(zip.GetEntry(name)!.Open()); return r.ReadToEnd(); }
+
+            Assert.NotNull(zip.GetEntry("README.txt"));
+            foreach (var t in new[] { "org.users", "org.tenants", "learning.enrollments", "assessment.exam_attempts", "assessment.certificates", "training.assignments", "audit.audit_logs" })
+                Assert.NotNull(zip.GetEntry($"data/{t}.csv"));
+            Assert.Null(zip.GetEntry("data/org.job_heartbeats.csv"));
+            Assert.Null(zip.GetEntry("data/engagement.device_tokens.csv"));
+
+            var users = Read("data/org.users.csv");
+            Assert.Contains("an@demo.vn", users);
+            Assert.DoesNotContain("PasswordHash", users);
+            Assert.DoesNotContain("SecurityStamp", users);
+            Assert.DoesNotContain("TwoFactorSecret", users);
+            var demoUsers = await db.Set<Lms.Modules.Organization.Domain.User>().CountAsync();
+            Assert.Equal(demoUsers + 1, users.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);   // + dòng tiêu đề
+
+            // Bảng con không có TenantId: chỉ vai trò của người dùng doanh nghiệp này
+            var demoUserIds = (await db.Set<Lms.Modules.Organization.Domain.User>().Select(u => u.Id).ToListAsync()).Select(x => x.ToString()).ToHashSet();
+            var roleRows = Read("data/org.user_roles.csv").Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1).ToList();
+            Assert.NotEmpty(roleRows);
+            Assert.All(roleRows, r => Assert.Contains(r.Split(',')[0].Trim('\uFEFF'), demoUserIds));
+
+            Assert.Single(Read("data/org.tenants.csv").Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1));
+            Assert.DoesNotContain("bi-mat-khong-duoc-xuat", Read("data/org.tenant_settings.csv"));
+            Assert.DoesNotContain("scim.token_hash", Read("data/org.tenant_settings.csv"));
+            Assert.True(await db.Set<Lms.Infrastructure.Persistence.AuditLog>().AnyAsync(a => a.TenantId == f.DemoTenantId && a.Action == "Export"));
+        }
+        finally
+        {
+            await settings.SetAsync("scim.token_hash", before);
+        }
+    }
+}

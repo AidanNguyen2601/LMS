@@ -186,6 +186,8 @@ Cổng 8090 của ứng dụng vẫn chỉ mở trên `127.0.0.1` (không truy c
 
 Service `backup` trong docker-compose tự chạy `pg_dump` khi khởi động và sau đó **mỗi 24 giờ**, lưu vào thư mục `backups/` của dự án (đã nằm trong `.gitignore`), tự xoá bản cũ hơn 14 ngày. Xem nhật ký: `docker compose logs backup`.
 
+**Xuất dữ liệu một doanh nghiệp** (khác sao lưu toàn hệ thống): quản trị doanh nghiệp vào *Hệ thống → Xuất dữ liệu* (quyền cấu hình hệ thống) tải file zip gồm mỗi bảng một file CSV (người dùng, khoá học, ghi danh, tiến độ, kết quả thi, chứng chỉ, đợt giao, nhật ký kiểm toán...), README.txt giải thích cách đọc; tuỳ chọn kèm mọi file đã tải lên. Quản trị nền tảng xuất được từng doanh nghiệp ở trang *Doanh nghiệp* (nút tải, chỉ CSV). Không xuất mật khẩu băm, mã bí mật 2 lớp, khoá ký webhook, mã SCIM. Mỗi lần xuất ghi nhật ký kiểm toán (hành động "Xuất dữ liệu").
+
 | Biến trong `.env` | Mặc định | Ý nghĩa |
 |---|---|---|
 | `BACKUP_INTERVAL_HOURS` | 24 | Chu kỳ sao lưu (giờ) |

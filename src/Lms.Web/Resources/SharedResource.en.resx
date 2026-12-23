@@ -2198,4 +2198,15 @@
   <data name="Tên chương (để trống = tên gói)" xml:space="preserve"><value>Section name (blank = package name)</value></data>
   <data name="Đã thêm chương vào khoá học." xml:space="preserve"><value>Section added to the course.</value></data>
   <data name="cmi5.xml có hai AU trùng id: {s0}." xml:space="preserve"><value>cmi5.xml has two AUs with the same id: {s0}.</value></data>
+  <data name="Xuất dữ liệu" xml:space="preserve"><value>Data export</value></data>
+  <data name="Xuất dữ liệu doanh nghiệp" xml:space="preserve"><value>Export company data</value></data>
+  <data name="Tải toàn bộ dữ liệu của doanh nghiệp thành một file zip: khi chuyển sang hệ thống khác, lưu trữ định kỳ hoặc khi cần cung cấp dữ liệu cho cơ quan quản lý." xml:space="preserve"><value>Download all of the company's data as a zip file: when moving to another system, for periodic archiving or when data must be provided to authorities.</value></data>
+  <data name="Mỗi bảng dữ liệu một file CSV (mở bằng Excel): người dùng, phòng ban, khoá học, ghi danh, tiến độ, kết quả thi, chứng chỉ, đợt giao, kế hoạch, chi phí, khảo sát, nhật ký kiểm toán..." xml:space="preserve"><value>One CSV file per data table (opens in Excel): users, departments, courses, enrollments, progress, exam results, certificates, assignments, plans, costs, surveys, audit log...</value></data>
+  <data name="Thời gian theo giờ UTC. File README.txt trong zip giải thích cách đọc và số dòng từng bảng." xml:space="preserve"><value>Times are in UTC. The README.txt file in the zip explains how to read the data and the row count of each table.</value></data>
+  <data name="Không xuất mật khẩu, mã bí mật xác thực 2 lớp, khoá ký webhook và mã kết nối SCIM." xml:space="preserve"><value>Passwords, two-factor secrets, webhook signing keys and SCIM tokens are not exported.</value></data>
+  <data name="Mỗi lần xuất được ghi vào nhật ký kiểm toán." xml:space="preserve"><value>Each export is recorded in the audit log.</value></data>
+  <data name="File xuất chứa dữ liệu cá nhân của toàn bộ nhân viên. Tiếp tục?" xml:space="preserve"><value>The export contains personal data of all employees. Continue?</value></data>
+  <data name="Kèm file đã tải lên (video, tài liệu, gói SCORM, ảnh) — file zip có thể rất lớn" xml:space="preserve"><value>Include uploaded files (videos, documents, SCORM packages, images) — the zip file may be very large</value></data>
+  <data name="Tải file zip" xml:space="preserve"><value>Download zip file</value></data>
+  <data name="Tải toàn bộ dữ liệu (CSV, không kèm file) của doanh nghiệp này?" xml:space="preserve"><value>Download all data (CSV, without files) of this company?</value></data>
 </root>

@@ -1,0 +1,19 @@
+@page
+@model ExportModel
+@{ ViewData["Title"] = "Xuất dữ liệu doanh nghiệp"; }
+<div class="lms-page-header"><div><h1>Xuất dữ liệu doanh nghiệp</h1><p class="text-muted mb-0">Tải toàn bộ dữ liệu của doanh nghiệp thành một file zip: khi chuyển sang hệ thống khác, lưu trữ định kỳ hoặc khi cần cung cấp dữ liệu cho cơ quan quản lý.</p></div></div>
+<div class="card" style="max-width:760px"><div class="card-body">
+    <ul class="small mb-3">
+        <li>Mỗi bảng dữ liệu một file CSV (mở bằng Excel): người dùng, phòng ban, khoá học, ghi danh, tiến độ, kết quả thi, chứng chỉ, đợt giao, kế hoạch, chi phí, khảo sát, nhật ký kiểm toán...</li>
+        <li>Thời gian theo giờ UTC. File README.txt trong zip giải thích cách đọc và số dòng từng bảng.</li>
+        <li>Không xuất mật khẩu, mã bí mật xác thực 2 lớp, khoá ký webhook và mã kết nối SCIM.</li>
+        <li>Mỗi lần xuất được ghi vào nhật ký kiểm toán.</li>
+    </ul>
+    <form method="post" data-confirm="File xuất chứa dữ liệu cá nhân của toàn bộ nhân viên. Tiếp tục?">
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="includeFiles" value="true" id="includeFiles" />
+            <label class="form-check-label" for="includeFiles">Kèm file đã tải lên (video, tài liệu, gói SCORM, ảnh) — file zip có thể rất lớn</label>
+        </div>
+        <button class="btn btn-primary"><i class="bi bi-box-arrow-down me-1"></i>Tải file zip</button>
+    </form>
+</div></div>

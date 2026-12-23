@@ -23,14 +23,15 @@
         @foreach (var t in Model.Items)
         {
             <tr><td><code>@t.Code</code></td><td class="fw-medium">@t.Name</td>
-                <td colspan="5"><form method="post" asp-page-handler="Update" asp-route-id="@t.Id" class="d-flex gap-2 align-items-center">
+                <td colspan="5"><div class="d-flex gap-2 align-items-center"><form method="post" asp-page-handler="Update" asp-route-id="@t.Id" class="d-flex gap-2 align-items-center flex-grow-1">
                     <input type="hidden" name="name" value="@t.Name" />
                     <input class="form-control form-control-sm" name="hostname" value="@t.Hostname" placeholder="hoc.congty.vn" style="max-width:180px" />
                     <span class="small text-nowrap ms-auto">@(t.UserCount + (t.MaxUsers is { } m ? "/" + m : ""))</span><input type="hidden" name="maxUsers" value="@t.MaxUsers" />
                     <span class="small text-muted text-nowrap">@Time.Date(t.CreatedAt)</span>
                     <select class="form-select form-select-sm" name="isActive" style="max-width:120px"><option value="true" selected="@t.IsActive">Hoạt động</option><option value="false" selected="@(!t.IsActive)">Tạm khoá</option></select>
                     <button class="btn btn-sm btn-outline-primary">Lưu</button>
-                </form></td></tr>
+                </form>
+                <form method="post" asp-page-handler="Export" asp-route-id="@t.Id" data-confirm="Tải toàn bộ dữ liệu (CSV, không kèm file) của doanh nghiệp này?"><button class="btn btn-sm btn-light" title="Xuất dữ liệu"><i class="bi bi-box-arrow-down"></i></button></form></div></td></tr>
         }
         </tbody>
     </table></div></div></div>
