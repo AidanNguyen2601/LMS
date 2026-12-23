@@ -56,6 +56,10 @@ public static class Loc
     }
 
     public static bool IsEnglish => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
+
+    /// <summary>Dịch văn bản thuần theo ngôn ngữ request (API JSON, thông báo nhiều dòng): từng dòng khớp nguyên văn hoặc mẫu; tiếng Việt giữ nguyên.</summary>
+    public static string Text(string? text) =>
+        !IsEnglish || string.IsNullOrEmpty(text) ? text ?? "" : string.Join("\n", text.Split('\n').Select(l => HtmlTranslator.Plain(l, Lookup)));
 }
 
 /// <summary>Dịch theo ngôn ngữ người nhận (email, push, file gửi kèm) bằng cùng từ điển resx với giao diện.</summary>
@@ -74,6 +78,23 @@ public sealed class ResxUiTranslator : IUiTranslator
     }
 }
 
+/// <summary>Request API dùng Bearer token (app mobile): chọn ngôn ngữ theo header Accept-Language (en/vi, ưu tiên theo trọng số q).</summary>
+public sealed class BearerAcceptLanguageProvider : RequestCultureProvider
+{
+    public override Task<ProviderCultureResult?> DetermineProviderCultureResult(HttpContext http)
+    {
+        if (!http.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return NullProviderCultureResult;
+        return Task.FromResult(Pick(http.Request.Headers.AcceptLanguage.ToString()) is { } lang ? new ProviderCultureResult(lang) : null);
+    }
+
+    /// <summary>"en-US,en;q=0.9,vi;q=0.8" → "en". Không có en/vi → null (mặc định tiếng Việt).</summary>
+    public static string? Pick(string? header)
+    {
+        if (string.IsNullOrWhiteSpace(header) || !Microsoft.Net.Http.Headers.StringWithQualityHeaderValue.TryParseList(header.Split(','), out var values)) return null;
+        return values.OrderByDescending(v => v.Quality ?? 1).Select(v => v.Value.Value?.Split('-')[0].ToLowerInvariant()).FirstOrDefault(l => l is "en" or "vi");
+    }
+}
+
 public static class LocalizationSetup
 {
     public const string CookieName = "lms.lang";
@@ -88,7 +109,9 @@ public static class LocalizationSetup
             o.SetDefaultCulture("vi");
             o.AddSupportedCultures(Cultures);
             o.AddSupportedUICultures(Cultures);
-            o.RequestCultureProviders = [new CookieRequestCultureProvider { CookieName = CookieName }];   // không đoán theo Accept-Language: mặc định luôn là tiếng Việt
+            // Web: chỉ theo cookie (nút VI/EN), không đoán theo Accept-Language — mặc định luôn là tiếng Việt.
+            // App mobile (Bearer token): theo Accept-Language của thiết bị.
+            o.RequestCultureProviders = [new CookieRequestCultureProvider { CookieName = CookieName }, new BearerAcceptLanguageProvider()];
         });
         return services;
     }

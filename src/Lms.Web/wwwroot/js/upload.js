@@ -55,7 +55,7 @@
             } catch (e) {
                 if (e.status === -1) { aborted = true; continue; }
                 // Chỉ thử lại khi lỗi mạng, lỗi máy chủ 5xx hoặc lệch vị trí/đứt phần; lỗi khác (định dạng, quyền...) báo ngay
-                const retriable = e.status === 0 || e.status >= 500 || (e.status === 400 && /Sai vị trí|gián đoạn|kết nối khác/.test(e.message));
+                const retriable = e.status === 0 || e.status >= 500 || (e.status === 400 && /Sai vị trí|gián đoạn|kết nối khác|Wrong offset|interrupted|another connection/.test(e.message));
                 if (!retriable) throw e;
                 if (++failures > 6) throw new Error(lms.t('Mất kết nối quá lâu. Bấm "Tải lên" để thử lại.'));
                 label.textContent = lms.t('Mất kết nối, thử lại lần {0}...', failures);

@@ -2084,4 +2084,6 @@
   <data name="Chưa có báo cáo tham dự từ {s0} (buổi họp chưa kết thúc hoặc báo cáo chưa sẵn sàng, thường sau vài phút). Thử lại sau." xml:space="preserve"><value>No attendance report from {s0} yet (the meeting has not ended or the report is not ready, usually after a few minutes). Try again later.</value></data>
   <data name="{s0} không được để trống." xml:space="preserve"><value>{s0} is required.</value></data>
   <data name="Cần 1–100 statement mỗi lần gửi." xml:space="preserve"><value>Send 1–100 statements per request.</value></data>
+  <data name="Ngôn ngữ không hợp lệ (vi hoặc en)." xml:space="preserve"><value>Invalid language (vi or en).</value></data>
+  <data name="Cùng chủ đề với khoá bạn đã học" xml:space="preserve"><value>Same topic as courses you have taken</value></data>
 </root>

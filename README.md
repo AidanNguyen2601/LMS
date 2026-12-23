@@ -137,6 +137,8 @@ GET  /api/v1/admin/certificates?employeeCode=&email=&expiringInDays=60&includeRe
 GET/POST /api/v1/me/training-requests   DELETE /me/training-requests/{id}   GET /me/training-requests/pending   POST /me/training-requests/{id}/decision {"approve","note","planId","approvedCost"}
 GET /api/v1/me/sessions/open   POST|DELETE /me/sessions/{id}/register   POST /me/sessions/{id}/checkin {"code"}   POST /me/sessions/{id}/rating {"rating","instructorRating","feedback"}
 ```
+Ngôn ngữ (app mobile): gửi `Accept-Language: en` (hoặc `vi`, mặc định tiếng Việt) → thông báo lỗi, danh sách thông báo, lý do gợi ý khoá học trả theo ngôn ngữ đó; `GET /me` trả thêm `language`. `PUT /api/v1/me/language {"language":"en"}` lưu ngôn ngữ ưa thích (email, push, chứng chỉ PDF).
+
 Gửi `Authorization: Bearer <accessToken>`. Chi tiết: `/openapi/v1.json`, `docs/ARCHITECTURE.md`.
 
 > Nội dung bài đọc (`body`) và mô tả khoá học (`description`) là **HTML đã lọc an toàn** (soạn bằng trình soạn thảo); dữ liệu cũ dạng văn bản thuần vẫn có thể xuất hiện — app hiển thị bằng WebView/HTML renderer, coi chuỗi không có thẻ HTML là văn bản thuần. `GET /courses/{id}` có thêm `pathLock` (lý do khoá theo lộ trình tuần tự, null = được học).

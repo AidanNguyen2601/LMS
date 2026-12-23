@@ -242,6 +242,12 @@ public static class WebSetup
     private static async Task HandleErrorAsync(HttpContext ctx)
     {
         var ex = ctx.Features.Get<IExceptionHandlerFeature>()?.Error;
+        // Bộ xử lý lỗi chạy ngoài middleware ngôn ngữ: lấy lại ngôn ngữ đã chọn cho request để dịch thông báo
+        if (ctx.Features.Get<Microsoft.AspNetCore.Localization.IRequestCultureFeature>()?.RequestCulture is { } rc)
+        {
+            System.Globalization.CultureInfo.CurrentCulture = rc.Culture;
+            System.Globalization.CultureInfo.CurrentUICulture = rc.UICulture;
+        }
         var (status, title) = ex switch
         {
             NotFoundException => (404, ex.Message),
@@ -254,8 +260,9 @@ public static class WebSetup
         ctx.Response.StatusCode = status;
         if (IsApi(ctx.Request))
         {
-            var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails { Status = status, Title = title };
-            if (ex is ValidationException v) problem.Extensions["errors"] = v.Errors;
+            // Lỗi API theo ngôn ngữ request (web: nút VI/EN; app mobile: Accept-Language)
+            var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails { Status = status, Title = Loc.Text(title) };
+            if (ex is ValidationException v) problem.Extensions["errors"] = v.Errors.ToDictionary(e => e.Key, e => e.Value.Select(Loc.Text).ToArray());
             await ctx.Response.WriteAsJsonAsync(problem);
             return;
         }

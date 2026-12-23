@@ -22,6 +22,7 @@ public sealed record ProctorEventRequest(int Type);
 public sealed record DeviceRequest(string Token, string Platform, string? Name);
 public sealed record UploadStartRequest(string FileName, long Size, string? Purpose = null);
 public sealed record UploadPackageRequest(string? Title);
+public sealed record LanguageRequest(string? Language);
 public sealed record UploadCompleteRequest(Guid CourseId, Guid LessonId);
 public sealed record TokenRequest(string Tenant, string Email, string Password, string? Code = null);
 public sealed record RefreshRequest(string RefreshToken);
@@ -95,7 +96,15 @@ public static class ApiEndpoints
                 user.UserId, user.TenantId, user.FullName, user.Email, user.IsPlatformAdmin, Permissions = user.Permissions.OrderBy(p => p),
                 Points = g.Points, g.Rank, Badges = g.Badges.Select(b => new { b.Badge.Name, b.Badge.Icon, b.AwardedAt }),
                 UnreadNotifications = await notes.UnreadCountAsync(uid, ct),
+                Language = Loc.IsEnglish ? "en" : "vi",   // ngôn ngữ của phản hồi này (Accept-Language của thiết bị)
             });
+        });
+        // Lưu ngôn ngữ ưa thích (email, thông báo đẩy, chứng chỉ PDF gửi cho người này): {"language":"en"|"vi"}
+        me.MapPut("/me/language", async (LanguageRequest r, ICurrentUser u, UserService users, CancellationToken ct) =>
+        {
+            if (UiLanguages.Normalize(r.Language) is null) throw new Lms.SharedKernel.Errors.ValidationException("Ngôn ngữ không hợp lệ (vi hoặc en).");
+            await users.SetLanguageAsync(u.RequireUserId(), r.Language, ct);
+            return Results.NoContent();
         });
         me.MapGet("/me/courses", (ICurrentUser u, LearnerService s, CancellationToken ct) => s.MyCoursesAsync(u.RequireUserId(), ct));
         me.MapGet("/me/paths", (ICurrentUser u, LearnerService s, CancellationToken ct) => s.MyPathsAsync(u.RequireUserId(), ct));
@@ -199,9 +208,9 @@ public static class ApiEndpoints
         me.MapPost("/me/sessions/{id:guid}/rating", async (Guid id, SessionRatingRequest r, ICurrentUser u, SessionService s, CancellationToken ct) =>
         { await s.RateAsync(u.RequireUserId(), id, r.Rating, r.InstructorRating, r.Feedback, ct); return Results.NoContent(); });
         me.MapGet("/me/recommendations", async (ICurrentUser u, RecommendationService s, CancellationToken ct) =>
-            (await s.ForUserAsync(u.RequireUserId(), 12, ct)).Select(r => new { r.CourseId, r.Title, r.Summary, r.Score, r.Reasons }));
+            (await s.ForUserAsync(u.RequireUserId(), 12, ct)).Select(r => new { r.CourseId, r.Title, r.Summary, r.Score, Reasons = r.Reasons.Select(Loc.Text).ToList() }));
         me.MapGet("/notifications", async (ICurrentUser u, NotificationService s, CancellationToken ct) =>
-            (await s.RecentAsync(u.RequireUserId(), 50, ct)).Select(n => new { n.Id, n.Title, n.Message, n.Link, n.IsRead, n.CreatedAt }));
+            (await s.RecentAsync(u.RequireUserId(), 50, ct)).Select(n => new { n.Id, Title = Loc.Text(n.Title), Message = Loc.Text(n.Message), n.Link, n.IsRead, n.CreatedAt }));
         me.MapPost("/notifications/read", async (ReadRequest r, ICurrentUser u, NotificationService s, CancellationToken ct) =>
         {
             await s.MarkReadAsync(u.RequireUserId(), r.Id, ct);
