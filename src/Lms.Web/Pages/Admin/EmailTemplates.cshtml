@@ -17,6 +17,11 @@
             <input class="form-control" name="values[@EmailKinds.LayoutGreeting]" value="@Model.Values[EmailKinds.LayoutGreeting]" maxlength="@EmailTemplatesModel.MaxLength" placeholder="Chào {{HoTen}}," /></div>
         <div class="col-md-6"><label class="form-label">Chân thư (chữ ký, đầu mối liên hệ)</label>
             <textarea class="form-control" rows="2" name="values[@EmailKinds.LayoutFooter]" maxlength="@EmailTemplatesModel.MaxLength" placeholder="Email tự động từ hệ thống đào tạo, vui lòng không trả lời.">@Model.Values[EmailKinds.LayoutFooter]</textarea></div>
+        <div class="col-md-6"><label class="form-label small text-muted">Lời chào (tiếng Anh)</label>
+            <input class="form-control" name="values[@EmailKinds.En(EmailKinds.LayoutGreeting)]" value="@Model.Values[EmailKinds.En(EmailKinds.LayoutGreeting)]" maxlength="@EmailTemplatesModel.MaxLength" placeholder="Hello {{HoTen}}," /></div>
+        <div class="col-md-6"><label class="form-label small text-muted">Chân thư (tiếng Anh)</label>
+            <textarea class="form-control" rows="2" name="values[@EmailKinds.En(EmailKinds.LayoutFooter)]" maxlength="@EmailTemplatesModel.MaxLength">@Model.Values[EmailKinds.En(EmailKinds.LayoutFooter)]</textarea></div>
+        <div class="col-12 form-text mt-0">Bản tiếng Anh gửi cho người đã chọn ngôn ngữ English. Để trống = dùng bản tiếng Việt (nội dung mặc định của hệ thống được dịch tự động, nội dung tự viết giữ nguyên).</div>
     </div></div>
     <div class="accordion mb-3" id="kinds">
     @foreach (var g in EmailKinds.All.GroupBy(k => k.Group))
@@ -37,12 +42,23 @@
                         <input class="form-control" name="values[@subjectKey]" value="@Model.Values[subjectKey]" maxlength="200" placeholder="(mặc định) {{TieuDe}}" /></div>
                     <div><label class="form-label small mb-1">Nội dung</label>
                         <textarea class="form-control" rows="5" name="values[@bodyKey]" maxlength="@EmailTemplatesModel.MaxLength" placeholder="(mặc định) {{NoiDung}}">@Model.Values[bodyKey]</textarea></div>
+                    <details @(string.IsNullOrWhiteSpace(Model.Values[EmailKinds.En(subjectKey)]) && string.IsNullOrWhiteSpace(Model.Values[EmailKinds.En(bodyKey)]) ? "" : "open")>
+                        <summary class="small text-primary">Bản tiếng Anh (cho người chọn English)</summary>
+                        <div class="vstack gap-2 mt-2">
+                            <div><label class="form-label small mb-1">Tiêu đề (tiếng Anh)</label>
+                                <input class="form-control" name="values[@EmailKinds.En(subjectKey)]" value="@Model.Values[EmailKinds.En(subjectKey)]" maxlength="200" placeholder="(để trống = dùng bản tiếng Việt)" /></div>
+                            <div><label class="form-label small mb-1">Nội dung (tiếng Anh)</label>
+                                <textarea class="form-control" rows="4" name="values[@EmailKinds.En(bodyKey)]" maxlength="@EmailTemplatesModel.MaxLength" placeholder="(để trống = dùng bản tiếng Việt)">@Model.Values[EmailKinds.En(bodyKey)]</textarea></div>
+                        </div>
+                    </details>
                     <div class="d-flex gap-2">
                         <button class="btn btn-sm btn-primary">Lưu</button>
                         @if (Model.EmailEnabled)
                         {
                             <button class="btn btn-sm btn-outline-secondary" formaction="?handler=Test&kind=@k.Code" formnovalidate title="Lưu mẫu rồi gửi thử">
                                 <i class="bi bi-send me-1"></i>Gửi thử tới email của tôi</button>
+                            <button class="btn btn-sm btn-outline-secondary" formaction="?handler=Test&kind=@k.Code&lang=en" formnovalidate title="Lưu mẫu rồi gửi thử bản tiếng Anh">
+                                <i class="bi bi-translate me-1"></i>Gửi thử bản tiếng Anh</button>
                         }
                     </div>
                 </div></div>

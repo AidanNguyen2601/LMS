@@ -16,7 +16,8 @@ public sealed class EmailTemplatesModel(ITenantSettings settings, EmailComposer 
 
     private static IEnumerable<string> EditableKeys =>
         new[] { EmailKinds.LayoutGreeting, EmailKinds.LayoutFooter }
-            .Concat(EmailKinds.All.SelectMany(k => new[] { EmailKinds.SubjectKey(k.Code), EmailKinds.BodyKey(k.Code) }));
+            .Concat(EmailKinds.All.SelectMany(k => new[] { EmailKinds.SubjectKey(k.Code), EmailKinds.BodyKey(k.Code) }))
+            .SelectMany(key => new[] { key, EmailKinds.En(key) });   // kèm bản tiếng Anh
 
     public async Task OnGetAsync()
     {
@@ -42,7 +43,7 @@ public sealed class EmailTemplatesModel(ITenantSettings settings, EmailComposer 
     }
 
     /// <summary>Lưu mẫu đang sửa rồi gửi thử tới email của người đang đăng nhập.</summary>
-    public async Task<IActionResult> OnPostTestAsync(string kind, Dictionary<string, string?> values)
+    public async Task<IActionResult> OnPostTestAsync(string kind, Dictionary<string, string?> values, string? lang)
     {
         await SaveAsync(values);
         var k = EmailKinds.Find(kind);
@@ -50,7 +51,7 @@ public sealed class EmailTemplatesModel(ITenantSettings settings, EmailComposer 
         try
         {
             var c = await composer.ComposeAsync(k.Code, CurrentUser.FullName ?? "", $"[Gửi thử] {k.Name}",
-                $"Đây là email gửi thử cho mẫu \"{k.Name}\". Nội dung mặc định của hệ thống sẽ hiện ở vị trí này.", "/", Samples, Ct);
+                $"Đây là email gửi thử cho mẫu \"{k.Name}\". Nội dung mặc định của hệ thống sẽ hiện ở vị trí này.", "/", Samples, Ct, lang == "en" ? "en" : null);
             await email.SendAsync(to, c.Subject, c.Html, Ct);
             Flash = $"Đã gửi thử \"{k.Name}\" tới {to}.";
         }

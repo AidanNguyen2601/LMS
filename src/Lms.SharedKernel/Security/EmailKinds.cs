@@ -29,6 +29,8 @@ public static class EmailKinds
     public const string LayoutFooter = "email.layout.footer";
     public static string SubjectKey(string code) => $"email.{code}.subject";
     public static string BodyKey(string code) => $"email.{code}.body";
+    /// <summary>Khoá bản tiếng Anh của một mẫu (gửi cho người chọn ngôn ngữ English); trống = dịch bản tiếng Việt mặc định theo từ điển.</summary>
+    public static string En(string key) => key + ".en";
 
     /// <summary>Biến dùng được ở mọi mẫu.</summary>
     public static readonly IReadOnlyList<(string Key, string Description)> Common =

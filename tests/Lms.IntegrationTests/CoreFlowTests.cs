@@ -3339,3 +3339,42 @@ public class AnonymizationTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class EmailTemplateLanguageTests(LmsFixture f)
+{
+    [Fact]
+    public async Task EnglishTemplate_IsUsedForEnglishRecipients_VietnameseOtherwise()
+    {
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var settings = sp.GetRequiredService<ITenantSettings>();
+        var kind = EmailKinds.TrainingDueSoon;
+        var keys = new[] { EmailKinds.SubjectKey(kind), EmailKinds.En(EmailKinds.SubjectKey(kind)), EmailKinds.En(EmailKinds.LayoutGreeting) };
+        var before = new Dictionary<string, string?>();
+        foreach (var k in keys) before[k] = await settings.GetAsync(k);
+        try
+        {
+            await settings.SetAsync(EmailKinds.SubjectKey(kind), "Sắp hạn: {{DotGiao}}");
+            await settings.SetAsync(EmailKinds.En(EmailKinds.SubjectKey(kind)), "Due soon: {{DotGiao}}");
+            await settings.SetAsync(EmailKinds.En(EmailKinds.LayoutGreeting), "Dear {{HoTen}},");
+            var values = new Dictionary<string, string?> { ["DotGiao"] = "An toàn", ["Han"] = "31/12/2026" };
+            await using (var c1 = f.Scope())
+            {
+                var en = await c1.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.EmailComposer>().ComposeAsync(kind, "An", "t", "m", null, values, default, "en");
+                Assert.EndsWith("Due soon: An toàn", en.Subject);
+                Assert.Contains("Dear An,", en.Html);
+            }
+            await using (var c2 = f.Scope())
+            {
+                var vi = await c2.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.EmailComposer>().ComposeAsync(kind, "An", "t", "m", null, values, default, null);
+                Assert.EndsWith("Sắp hạn: An toàn", vi.Subject);
+                Assert.DoesNotContain("Dear", vi.Html);
+            }
+        }
+        finally
+        {
+            foreach (var (k, v) in before) await settings.SetAsync(k, v);
+        }
+    }
+}

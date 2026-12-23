@@ -2252,4 +2252,12 @@
   <data name="Tự ẩn danh hoá nhân viên nghỉ việc sau (tháng)" xml:space="preserve"><value>Automatically anonymize departed employees after (months)</value></data>
   <data name="Để trống = tắt" xml:space="preserve"><value>Blank = off</value></data>
   <data name="Tính từ lúc tài khoản chuyển sang Ngưng hoạt động. Họ tên, email, điện thoại, mã nhân viên bị thay/xoá vĩnh viễn; kết quả học và chứng chỉ được giữ (Nghị định 13/2023)." xml:space="preserve"><value>Counted from when the account was deactivated. Name, email, phone and employee code are permanently replaced/removed; learning results and certificates are kept (Decree 13/2023).</value></data>
+  <data name="Lời chào (tiếng Anh)" xml:space="preserve"><value>Greeting (English)</value></data>
+  <data name="Chân thư (tiếng Anh)" xml:space="preserve"><value>Footer (English)</value></data>
+  <data name="Bản tiếng Anh gửi cho người đã chọn ngôn ngữ English. Để trống = dùng bản tiếng Việt (nội dung mặc định của hệ thống được dịch tự động, nội dung tự viết giữ nguyên)." xml:space="preserve"><value>The English version is sent to people who chose English. Blank = use the Vietnamese version (system default text is translated automatically, custom text is kept as is).</value></data>
+  <data name="Bản tiếng Anh (cho người chọn English)" xml:space="preserve"><value>English version (for people who chose English)</value></data>
+  <data name="Tiêu đề (tiếng Anh)" xml:space="preserve"><value>Subject (English)</value></data>
+  <data name="Nội dung (tiếng Anh)" xml:space="preserve"><value>Body (English)</value></data>
+  <data name="(để trống = dùng bản tiếng Việt)" xml:space="preserve"><value>(blank = use the Vietnamese version)</value></data>
+  <data name="Gửi thử bản tiếng Anh" xml:space="preserve"><value>Send English test</value></data>
 </root>

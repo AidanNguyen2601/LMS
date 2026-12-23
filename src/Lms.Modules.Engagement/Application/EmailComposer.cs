@@ -80,10 +80,13 @@ public sealed class EmailComposer(DbContext db, ITenantSettings settings, ITenan
         {
             ["HoTen"] = recipientName, ["DoanhNghiep"] = orgName, ["TieuDe"] = defaultTitle, ["NoiDung"] = defaultMessage, ["DuongDan"] = url,
         };
-        var subjectTpl = await NonEmptyAsync(EmailKinds.SubjectKey(kind), ct) ?? "{{TieuDe}}";
-        var bodyTpl = await NonEmptyAsync(EmailKinds.BodyKey(kind), ct) ?? "{{NoiDung}}";
-        var greeting = await NonEmptyAsync(EmailKinds.LayoutGreeting, ct) ?? EmailTemplates.DefaultGreeting;
-        var footer = await NonEmptyAsync(EmailKinds.LayoutFooter, ct) ?? EmailTemplates.DefaultFooter;
+        // Người nhận chọn English: dùng bản tiếng Anh doanh nghiệp tự viết (nếu có); không có thì dùng bản tiếng Việt (mặc định được dịch theo từ điển)
+        var en = language == "en";
+        async Task<string?> Pick(string key) => (en ? await NonEmptyAsync(EmailKinds.En(key), ct) : null) ?? await NonEmptyAsync(key, ct);
+        var subjectTpl = await Pick(EmailKinds.SubjectKey(kind)) ?? "{{TieuDe}}";
+        var bodyTpl = await Pick(EmailKinds.BodyKey(kind)) ?? "{{NoiDung}}";
+        var greeting = await Pick(EmailKinds.LayoutGreeting) ?? EmailTemplates.DefaultGreeting;
+        var footer = await Pick(EmailKinds.LayoutFooter) ?? EmailTemplates.DefaultFooter;
 
         var subject = EmailTemplates.CleanSubject($"[{orgName}] {translator.Text(EmailTemplates.Render(subjectTpl, all), language)}");
         var title = EmailTemplates.Render(subjectTpl, all);
