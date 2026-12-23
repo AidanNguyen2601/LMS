@@ -7,8 +7,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Lms.Web.Pages.Admin.Courses;
 
 [HasPermission(Permissions.CoursesManage)]
-public sealed class EditModel(CourseAdminService courses) : LmsPageModel
+public sealed class EditModel(CourseAdminService courses, SharedTemplateService shared) : LmsPageModel
 {
+    /// <summary>Đang ở doanh nghiệp nền tảng: hiện nút chia sẻ khoá mẫu cho mọi doanh nghiệp.</summary>
+    public bool IsPlatformTenant { get; private set; }
+
+    public Task<IActionResult> OnPostShareAsync(Guid id, bool on) =>
+        RunAndRedirectAsync(() => shared.SetSharedAsync(id, on, Ct), on ? "Đã chia sẻ khoá mẫu cho mọi doanh nghiệp." : "Đã thôi chia sẻ khoá mẫu.", () => RedirectToPage(new { id }));
     public Course? Course { get; private set; }
     public List<Category> Categories { get; private set; } = [];
     [BindProperty] public CourseInput Input { get; set; } = new();
@@ -92,5 +97,6 @@ public sealed class EditModel(CourseAdminService courses) : LmsPageModel
     {
         Categories = await courses.GetCategoriesAsync(Ct);
         if (id is { } cid) Course = await courses.GetAsync(cid, Ct);
+        IsPlatformTenant = await shared.IsPlatformTenantAsync(Ct);
     }
 }

@@ -204,6 +204,7 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
         if (isTemplate && await db.Set<Enrollment>().AnyAsync(e => e.CourseId == id, ct))
             throw new ValidationException("Khoá học đã có học viên ghi danh, không đặt làm khoá mẫu được. Hãy nhân bản khoá rồi đặt bản sao làm khoá mẫu.");
         c.IsTemplate = isTemplate;
+        if (!isTemplate) c.IsSharedTemplate = false;   // bỏ khoá mẫu thì thôi chia sẻ
         await db.SaveChangesAsync(ct);
     }
 

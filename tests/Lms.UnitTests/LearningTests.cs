@@ -339,3 +339,21 @@ public class IntakeRulesTests
     [Fact] public void ClosedWinsOverFull() => Assert.Equal(IntakeState.Closed, IntakeRules.State(Now, null, Now.AddDays(-1), 5, 5));
     [Fact] public void BelowCapacity_IsOpen() => Assert.Equal(IntakeState.Open, IntakeRules.State(Now, Now.AddDays(-1), Now.AddDays(1), 5, 4));
 }
+
+public class SharedTemplateRulesTests
+{
+    [Fact]
+    public void RewriteEditorImages_OnlySourceTenantImages()
+    {
+        var from = Guid.NewGuid(); var to = Guid.NewGuid(); var other = Guid.NewGuid();
+        var body = $"<img src=\"/files/editor/{from}/0123456789abcdef0123456789abcdef_img.png\"><img src=\"/files/editor/{other}/x9.png\"><img src=\"/files/editor/{from}/0123456789abcdef0123456789abcdef_img.png\">";
+        var (result, files) = Lms.Modules.Learning.Application.SharedTemplateRules.RewriteEditorImages(body, from, to);
+        Assert.Contains($"/files/editor/{to}/0123456789abcdef0123456789abcdef_img.png", result);
+        Assert.Contains($"/files/editor/{other}/x9.png", result);     // ảnh của doanh nghiệp khác: không đụng
+        Assert.DoesNotContain($"/files/editor/{from}/", result);
+        Assert.Equal(["0123456789abcdef0123456789abcdef_img.png"], files);
+        var empty = Lms.Modules.Learning.Application.SharedTemplateRules.RewriteEditorImages(null, from, to);
+        Assert.Null(empty.Body);
+        Assert.Empty(empty.Files);
+    }
+}

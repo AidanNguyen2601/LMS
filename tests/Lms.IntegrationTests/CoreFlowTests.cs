@@ -2753,3 +2753,69 @@ public class XapiCmi5Tests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class SharedTemplateTests(LmsFixture f)
+{
+    [Fact]
+    public async Task PlatformTemplate_IsSharedAndCopiedIntoTenant()
+    {
+        Guid platformId;
+        await using (var s0 = f.Scope(Guid.Empty))
+            platformId = await s0.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lms.Modules.Organization.Domain.Tenant>().Where(t => t.IsPlatform).Select(t => t.Id).FirstAsync();
+        var img = "0123456789abcdef0123456789abcdef_img.png";
+        Guid templateId; string? srcFileKey; Guid? copyId = null;
+        await using (var sp = f.Scope(platformId))
+        {
+            var courses = sp.ServiceProvider.GetRequiredService<CourseAdminService>();
+            var storage = sp.ServiceProvider.GetRequiredService<IFileStorage>();
+            var t = await courses.SaveAsync(null, new CourseInput { Code = "PW-SHARED-" + Guid.NewGuid().ToString("N")[..4].ToUpper(), Title = "PW Khoá mẫu nền tảng", EstimatedMinutes = 20 });
+            templateId = t.Id;
+            var section = (await courses.GetAsync(t.Id)).Sections[0];
+            var imgPath = storage.GetPhysicalPath($"{Lms.Modules.Learning.Application.EditorImageService.Folder(platformId)}/{img}");
+            Directory.CreateDirectory(Path.GetDirectoryName(imgPath)!); await File.WriteAllBytesAsync(imgPath, [1, 2, 3]);
+            await courses.SaveLessonAsync(t.Id, null, new LessonInput { SectionId = section.Id, Title = "Bài đọc", Type = LessonType.Text, Body = $"<p>Xem ảnh</p><img src=\"/files/editor/{platformId}/{img}\">" });
+            var doc = await courses.SaveLessonAsync(t.Id, null, new LessonInput { SectionId = section.Id, Title = "Tài liệu", Type = LessonType.Document });
+            await courses.AttachLessonFileAsync(t.Id, doc.Id, new MemoryStream("nội dung"u8.ToArray()), "tai-lieu.txt", 12);
+            await courses.SaveLessonAsync(t.Id, null, new LessonInput { SectionId = section.Id, Title = "Bài thi", Type = LessonType.Exam });
+            srcFileKey = (await courses.GetAsync(t.Id)).Lessons.First(l => l.Title == "Tài liệu").FileKey;
+            await courses.SetTemplateAsync(t.Id, true);
+            await sp.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.SharedTemplateService>().SetSharedAsync(t.Id, true);
+        }
+        try
+        {
+            await using var s = f.Scope();
+            var shared = s.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.SharedTemplateService>();
+            var storage = s.ServiceProvider.GetRequiredService<IFileStorage>();
+            await Assert.ThrowsAsync<ForbiddenException>(() => shared.SetSharedAsync(templateId, false));            // doanh nghiệp thường không chia sẻ được
+            var item = Assert.Single(await shared.ListAsync(), x => x.Id == templateId);
+            Assert.Equal(3, item.LessonCount);
+            var r = await shared.CreateFromSharedAsync(templateId, "PW-FROM-SHARED", "Khoá từ mẫu dùng chung");
+            copyId = r.Course.Id;
+            Assert.Equal(1, r.ExamLessonsToFix);
+            var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+            var lessons = await db.Set<Lesson>().AsNoTracking().Where(l => l.CourseId == copyId).ToListAsync();
+            Assert.Equal(3, lessons.Count);
+            Assert.All(lessons, l => Assert.Equal(f.DemoTenantId, l.TenantId));
+            var docCopy = lessons.Single(l => l.Title == "Tài liệu");
+            Assert.NotEqual(srcFileKey, docCopy.FileKey);
+            Assert.StartsWith(f.DemoTenantId.ToString(), docCopy.FileKey);
+            Assert.True(File.Exists(storage.GetPhysicalPath(docCopy.FileKey!)));
+            var body = lessons.Single(l => l.Title == "Bài đọc").Body!;
+            Assert.Contains($"/files/editor/{f.DemoTenantId}/{img}", body);
+            Assert.True(File.Exists(storage.GetPhysicalPath($"{Lms.Modules.Learning.Application.EditorImageService.Folder(f.DemoTenantId)}/{img}")));
+            await Assert.ThrowsAsync<ValidationException>(() => shared.CreateFromSharedAsync(templateId, "PW-FROM-SHARED", "Trùng mã"));
+        }
+        finally
+        {
+            await using var c = f.Scope(Guid.Empty);
+            var db = c.ServiceProvider.GetRequiredService<LmsDbContext>();
+            foreach (var id in new[] { templateId, copyId ?? Guid.Empty })
+            {
+                await db.Set<Lesson>().IgnoreQueryFilters().Where(l => l.CourseId == id).ExecuteDeleteAsync();
+                await db.Set<CourseSection>().IgnoreQueryFilters().Where(x => x.CourseId == id).ExecuteDeleteAsync();
+                await db.Set<Course>().IgnoreQueryFilters().Where(x => x.Id == id).ExecuteDeleteAsync();
+            }
+        }
+    }
+}

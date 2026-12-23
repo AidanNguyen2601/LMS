@@ -16,6 +16,7 @@ public static class LearningModule
         services.AddScoped<LearnerService>();
         services.AddScoped<ProgressService>();
         services.AddScoped<ChunkedUploadService>();
+        services.AddScoped<SharedTemplateService>();
         services.AddScoped<LearningPathService>();
         services.AddScoped<PackageService>();
         services.AddScoped<ScormRuntimeService>();

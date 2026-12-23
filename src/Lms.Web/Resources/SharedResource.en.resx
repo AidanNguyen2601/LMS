@@ -2155,4 +2155,17 @@
   <data name="moveOn không hợp lệ: {s0}." xml:space="preserve"><value>Invalid moveOn: {s0}.</value></data>
   <data name="Gói không phải cmi5." xml:space="preserve"><value>The package is not cmi5.</value></data>
   <data name="Hỗ trợ SCORM 1.2, SCORM 2004 (imsmanifest.xml), xAPI/Tin Can (tincan.xml) và cmi5 (cmi5.xml, lấy AU đầu tiên), tối đa 1 GB. Gói lớn được tải theo từng phần: mạng chập chờn sẽ tự nối tiếp. Sau khi tải lên, tạo bài giảng loại &quot;SCORM / xAPI&quot; và chọn gói." xml:space="preserve"><value>Supports SCORM 1.2, SCORM 2004 (imsmanifest.xml), xAPI/Tin Can (tincan.xml) and cmi5 (cmi5.xml, first AU), up to 1 GB. Large packages are uploaded in parts and resume automatically on an unstable connection. After uploading, create a lesson of type &quot;SCORM / xAPI&quot; and choose the package.</value></data>
+  <data name="Chỉ quản trị nền tảng chia sẻ được khoá mẫu cho các doanh nghiệp." xml:space="preserve"><value>Only the platform administrator can share templates with organizations.</value></data>
+  <data name="Hãy đặt khoá làm khoá mẫu trước khi chia sẻ." xml:space="preserve"><value>Make the course a template before sharing it.</value></data>
+  <data name="Gói nội dung của khoá mẫu không còn trên máy chủ." xml:space="preserve"><value>The template's content package is no longer on the server.</value></data>
+  <data name="Đã chia sẻ khoá mẫu cho mọi doanh nghiệp." xml:space="preserve"><value>Template shared with all organizations.</value></data>
+  <data name="Đã thôi chia sẻ khoá mẫu." xml:space="preserve"><value>Template no longer shared.</value></data>
+  <data name="Thôi chia sẻ cho các doanh nghiệp" xml:space="preserve"><value>Stop sharing with organizations</value></data>
+  <data name="Chia sẻ cho mọi doanh nghiệp" xml:space="preserve"><value>Share with all organizations</value></data>
+  <data name="Đã tạo khoá học từ khoá mẫu dùng chung (trạng thái Nháp). Có {0} bài thi cần chọn đề thi của doanh nghiệp." xml:space="preserve"><value>Course created from the shared template (Draft). {0} exam lesson(s) need an exam from your organization.</value></data>
+  <data name="Đã tạo khoá học từ khoá mẫu dùng chung (trạng thái Nháp)." xml:space="preserve"><value>Course created from the shared template (Draft).</value></data>
+  <data name="Khoá mẫu dùng chung (do nhà cung cấp hệ thống phát hành)" xml:space="preserve"><value>Shared templates (published by the system provider)</value></data>
+  <data name="Tạo khoá sẽ sao chép chương, bài giảng, file, gói SCORM/xAPI/cmi5 vào doanh nghiệp của bạn (bản riêng, sửa thoải mái). Đề thi không đi kèm — bài thi cần chọn đề thi của doanh nghiệp." xml:space="preserve"><value>Creating a course copies sections, lessons, files and SCORM/xAPI/cmi5 packages into your organization (your own copy, edit freely). Exams are not included — exam lessons need an exam from your organization.</value></data>
+  <data name="Khoá mẫu của doanh nghiệp" xml:space="preserve"><value>Organization templates</value></data>
+  <data name="Bạn đang ở doanh nghiệp nền tảng: khoá mẫu ở đây có thể chia sẻ cho mọi doanh nghiệp (mở khoá → menu → Chia sẻ cho mọi doanh nghiệp)." xml:space="preserve"><value>You are in the platform organization: templates here can be shared with all organizations (open the course → menu → Share with all organizations).</value></data>
 </root>

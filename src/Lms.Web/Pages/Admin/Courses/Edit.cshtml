@@ -22,6 +22,7 @@
             <div class="dropdown"><button class="btn btn-light" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <form method="post" asp-page-handler="Template" asp-route-id="@c.Id" asp-route-on="@(!c.IsTemplate)"><button class="dropdown-item"><i class="bi bi-collection me-2"></i>@(c.IsTemplate ? "Bỏ đặt làm khoá mẫu" : "Đặt làm khoá mẫu")</button></form>
+                    @if (Model.IsPlatformTenant && c.IsTemplate) { <form method="post" asp-page-handler="Share" asp-route-id="@c.Id" asp-route-on="@(!c.IsSharedTemplate)"><button class="dropdown-item"><i class="bi bi-globe me-2"></i>@(c.IsSharedTemplate ? "Thôi chia sẻ cho các doanh nghiệp" : "Chia sẻ cho mọi doanh nghiệp")</button></form> }
                     <form method="post" asp-page-handler="Duplicate" asp-route-id="@c.Id"><button class="dropdown-item"><i class="bi bi-copy me-2"></i>Nhân bản</button></form>
                     <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" data-confirm="Xoá khoá học này?"><button class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Xoá</button></form>
                 </div></div>

@@ -32,6 +32,8 @@ public sealed class Course : TenantEntity
     public CourseVisibility Visibility { get; set; } = CourseVisibility.Catalog;
     /// <summary>Khoá mẫu (thư viện nội dung): ẩn khỏi danh mục học viên, chỉ dùng để tạo khoá học mới bằng cách sao chép.</summary>
     public bool IsTemplate { get; set; }
+    /// <summary>Khoá mẫu của quản trị nền tảng chia sẻ cho mọi doanh nghiệp (chỉ áp dụng cho khoá thuộc doanh nghiệp nền tảng).</summary>
+    public bool IsSharedTemplate { get; set; }
     public bool SelfEnrollAllowed { get; set; } = true;
     /// <summary>Bắt buộc học tuần tự: phải xong bài bắt buộc trước mới mở bài sau.</summary>
     public bool SequentialLessons { get; set; }

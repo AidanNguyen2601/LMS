@@ -4,6 +4,26 @@
 <div class="lms-page-header"><h1>Thư viện khoá mẫu</h1><a class="btn btn-outline-secondary" asp-page="Index"><i class="bi bi-arrow-left me-1"></i>Danh sách khoá học</a></div>
 <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
 <p class="text-muted small">Khoá mẫu không hiện trong danh mục của học viên. Để đặt một khoá làm mẫu: mở khoá học → menu <i class="bi bi-three-dots"></i> → <em>Đặt làm khoá mẫu</em> (khoá chưa có học viên).</p>
+@if (Model.IsPlatformTenant) { <div class="alert alert-info small py-2">Bạn đang ở doanh nghiệp nền tảng: khoá mẫu ở đây có thể chia sẻ cho mọi doanh nghiệp (mở khoá → menu <i class="bi bi-three-dots"></i> → <em>Chia sẻ cho mọi doanh nghiệp</em>).</div> }
+@if (Model.Shared.Count > 0)
+{
+    <h2 class="h6 mt-3">Khoá mẫu dùng chung (do nhà cung cấp hệ thống phát hành)</h2>
+    <p class="small text-muted">Tạo khoá sẽ sao chép chương, bài giảng, file, gói SCORM/xAPI/cmi5 vào doanh nghiệp của bạn (bản riêng, sửa thoải mái). Đề thi không đi kèm — bài thi cần chọn đề thi của doanh nghiệp.</p>
+    <div class="row g-3 mb-4">
+    @foreach (var t in Model.Shared)
+    {
+        <div class="col-md-6 col-xl-4"><div class="card h-100 border-primary-subtle"><div class="card-body">
+            <div class="fw-semibold"><i class="bi bi-globe me-1"></i>@t.Title</div><div class="small text-muted">@t.SectionCount chương · @t.LessonCount bài · @t.EstimatedMinutes phút</div>
+            @if (!string.IsNullOrWhiteSpace(t.Summary)) { <p class="small mt-2">@t.Summary</p> }
+            <form method="post" asp-page-handler="CreateShared" asp-route-id="@t.Id" class="mt-2">
+                <input name="code" class="form-control form-control-sm mb-1" maxlength="50" required placeholder="Mã khoá học mới" />
+                <input name="title" class="form-control form-control-sm mb-2" maxlength="300" required placeholder="Tên khoá học mới" value="@t.Title" />
+                <button class="btn btn-sm btn-primary">Tạo khoá từ mẫu này</button></form>
+        </div></div></div>
+    }
+    </div>
+    <h2 class="h6">Khoá mẫu của doanh nghiệp</h2>
+}
 @if (Model.Items.Count == 0) { <div class="text-muted">Chưa có khoá mẫu nào.</div> }
 <div class="row g-3">
 @foreach (var t in Model.Items)
