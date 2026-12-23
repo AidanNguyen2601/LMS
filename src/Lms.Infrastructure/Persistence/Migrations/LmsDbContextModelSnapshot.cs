@@ -2926,6 +2926,21 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTime?>("RefreshedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RuleDepartmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("RuleHiredWithinDays")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RuleIncludeSubDepartments")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("RuleJobTitleId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Source")
                         .HasColumnType("integer");
 

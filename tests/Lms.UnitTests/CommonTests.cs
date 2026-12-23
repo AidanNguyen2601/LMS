@@ -674,3 +674,26 @@ public class ErrorMessageTranslationTests
         Assert.True(missing.Count == 0, "Thiếu bản dịch lỗi: " + string.Join(" | ", missing));
     }
 }
+
+public class DynamicGroupRulesTests
+{
+    private static readonly Guid Root = Guid.NewGuid(), Child = Guid.NewGuid(), Other = Guid.NewGuid(), Jt = Guid.NewGuid();
+    private static readonly Dictionary<Guid, Guid?> Parents = new() { [Root] = null, [Child] = Root, [Other] = null };
+    private static readonly DateOnly Today = new(2026, 12, 23);
+    private static DynamicCandidate U(Guid? dept = null, Guid? jt = null, DateOnly? hired = null, bool active = true) => new(Guid.NewGuid(), dept, jt, hired, active);
+
+    [Fact]
+    public void AllConditionsMustMatch()
+    {
+        var rule = new DynamicRule(Root, true, Jt, 90);
+        Assert.True(DynamicGroupRules.Matches(U(Child, Jt, Today.AddDays(-10)), rule, Today, Parents));        // phòng con, đúng chức danh, mới vào
+        Assert.False(DynamicGroupRules.Matches(U(Child, Jt, Today.AddDays(-91)), rule, Today, Parents));       // vào làm quá 90 ngày
+        Assert.False(DynamicGroupRules.Matches(U(Other, Jt, Today), rule, Today, Parents));                    // khác phòng ban
+        Assert.False(DynamicGroupRules.Matches(U(Child, null, Today), rule, Today, Parents));                  // khác chức danh
+        Assert.False(DynamicGroupRules.Matches(U(Child, Jt, Today, active: false), rule, Today, Parents));     // ngừng hoạt động
+        Assert.False(DynamicGroupRules.Matches(U(Child, Jt, Today.AddDays(5)), rule, Today, Parents));         // ngày vào làm tương lai
+        Assert.False(DynamicGroupRules.Matches(U(Child), new DynamicRule(Root, false, null, null), Today, Parents));   // không gồm phòng con
+        Assert.False(DynamicGroupRules.Matches(U(Root), new DynamicRule(null, true, null, null), Today, Parents));     // không có điều kiện nào
+        Assert.True(DynamicGroupRules.Matches(U(hired: Today.AddDays(-90)), new DynamicRule(null, true, null, 90), Today, Parents));
+    }
+}

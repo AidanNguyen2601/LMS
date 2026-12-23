@@ -2170,4 +2170,19 @@
   <data name="Bạn đang ở doanh nghiệp nền tảng: khoá mẫu ở đây có thể chia sẻ cho mọi doanh nghiệp (mở khoá → menu → Chia sẻ cho mọi doanh nghiệp)." xml:space="preserve"><value>You are in the platform organization: templates here can be shared with all organizations (open the course → menu → Share with all organizations).</value></data>
   <data name="Mọi nhóm" xml:space="preserve"><value>All groups</value></data>
   <data name="Nhóm: {s0}" xml:space="preserve"><value>Group: {s0}</value></data>
+  <data name="Thành viên nhóm động được tính tự động theo điều kiện, không thêm/bỏ tay được." xml:space="preserve"><value>Dynamic group members are computed from the conditions and cannot be added or removed manually.</value></data>
+  <data name="Nhóm động cần ít nhất một điều kiện (phòng ban, chức danh hoặc ngày vào làm)." xml:space="preserve"><value>A dynamic group needs at least one condition (department, job title or hire date).</value></data>
+  <data name="Số ngày vào làm từ 1 đến 3650." xml:space="preserve"><value>Days since hire must be 1–3650.</value></data>
+  <data name="Nhóm này không phải nhóm động." xml:space="preserve"><value>This group is not a dynamic group.</value></data>
+  <data name="Nhóm động mới" xml:space="preserve"><value>New dynamic group</value></data>
+  <data name="Thêm nhóm động" xml:space="preserve"><value>Add dynamic group</value></data>
+  <data name="Động" xml:space="preserve"><value>Dynamic</value></data>
+  <data name="Điều kiện (thoả tất cả điều kiện đã chọn)" xml:space="preserve"><value>Conditions (all selected conditions must match)</value></data>
+  <data name="(Không xét)" xml:space="preserve"><value>(Any)</value></data>
+  <data name="Gồm phòng ban con" xml:space="preserve"><value>Include sub-departments</value></data>
+  <data name="Vào làm trong (ngày gần đây)" xml:space="preserve"><value>Hired within (recent days)</value></data>
+  <data name="tự cập nhật · lần cuối {0}" xml:space="preserve"><value>auto-updated · last {0}</value></data>
+  <data name="Cập nhật ngay" xml:space="preserve"><value>Update now</value></data>
+  <data name="Đã cập nhật thành viên theo điều kiện." xml:space="preserve"><value>Members updated from the conditions.</value></data>
+  <data name="Nhóm động: thành viên tự cập nhật theo điều kiện (phòng ban, chức danh, vào làm trong N ngày) ở mỗi lượt job nền — VD &quot;Nhân viên mới 90 ngày&quot; dùng cho đợt giao hội nhập." xml:space="preserve"><value>Dynamic group: members update automatically from conditions (department, job title, hired within N days) on every background job run — e.g. &quot;New hires (90 days)&quot; for onboarding assignments.</value></data>
 </root>

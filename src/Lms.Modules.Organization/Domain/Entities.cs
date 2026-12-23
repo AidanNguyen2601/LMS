@@ -101,7 +101,7 @@ public sealed class Department : TenantEntity
     public int SortOrder { get; set; }
 }
 
-public enum UserGroupSource { Manual = 0, Scim = 1 }
+public enum UserGroupSource { Manual = 0, Scim = 1, Dynamic = 2 }
 
 /// <summary>Nhóm người dùng tự do (không phải phòng ban): một người thuộc được nhiều nhóm. Dùng làm đối tượng giao đào tạo; đồng bộ được từ SCIM Groups.</summary>
 public sealed class UserGroup : TenantEntity
@@ -111,6 +111,13 @@ public sealed class UserGroup : TenantEntity
     public UserGroupSource Source { get; set; }
     /// <summary>Ngưng dùng (VD IdP xoá nhóm): không còn là đối tượng giao đào tạo, giữ dữ liệu.</summary>
     public bool IsActive { get; set; } = true;
+    // Nhóm động: thành viên = người dùng đang hoạt động thoả MỌI điều kiện đã đặt (điều kiện để trống = không xét)
+    public Guid? RuleDepartmentId { get; set; }
+    public bool RuleIncludeSubDepartments { get; set; } = true;
+    public Guid? RuleJobTitleId { get; set; }
+    /// <summary>Vào làm trong N ngày gần đây (theo HireDate).</summary>
+    public int? RuleHiredWithinDays { get; set; }
+    public DateTime? RefreshedAt { get; set; }
 }
 
 public sealed class UserGroupMember : TenantEntity

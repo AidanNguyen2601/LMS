@@ -2857,3 +2857,57 @@ public class GroupReportTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class DynamicGroupTests(LmsFixture f)
+{
+    [Fact]
+    public async Task NewHire_JoinsDynamicGroup_AndGetsAssigned()
+    {
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var groups = sp.GetRequiredService<Lms.Modules.Organization.Application.UserGroupService>();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var course = await db.Set<Course>().AsNoTracking().FirstAsync(c => c.Code == "HN-01");
+        var g = await groups.SaveDynamicAsync(null, "PW Nhân viên mới " + Guid.NewGuid().ToString("N")[..6], null, new(null, true, null, 30), today);
+        Guid? assignmentId = null, newUser = null;
+        try
+        {
+            var before = (await groups.MembersAsync(g.Id)).Count;   // dữ liệu demo: HireDate 6 tháng trước → không ai
+            Assert.Equal(0, before);
+            await Assert.ThrowsAsync<ValidationException>(() => groups.SetMembersAsync(g.Id, [Guid.NewGuid()], false));   // không thêm tay
+            var a = await sp.GetRequiredService<AssignmentService>().SaveAsync(null, new AssignmentInput
+            {
+                Title = "PW hội nhập nhân viên mới", TargetType = AssignmentTargetType.Course, CourseId = course.Id, IsMandatory = false,
+                Audiences = [new AudienceRule(AudienceKind.Group, g.Id, false)],
+            });
+            assignmentId = a.Id;
+            var roles = await db.Set<Role>().AsNoTracking().Where(r => r.Name == DefaultRoles.Learner).Select(r => r.Id).ToListAsync();
+            newUser = (await sp.GetRequiredService<Lms.Modules.Organization.Application.UserService>().CreateAsync(new Lms.Modules.Organization.Application.UserInput
+            {
+                FullName = "PW Nhân viên mới", Email = $"pw.new.{Guid.NewGuid():N}"[..20] + "@demo.vn", HireDate = today.AddDays(-3), RoleIds = roles, Password = "Demo@2026xx",
+            })).User.Id;
+            Assert.Equal(1, await groups.RefreshDynamicAsync(today));
+            Assert.Equal([newUser.Value], (await groups.MembersAsync(g.Id)).Select(m => m.UserId));
+            Assert.Equal(0, await groups.RefreshDynamicAsync(today));                                   // không đổi → không ghi
+            Assert.Equal(1, (await sp.GetRequiredService<AssignmentService>().SyncAsync(a.Id)).Added);  // được giao ngay
+            Assert.Equal(1, await groups.RefreshDynamicAsync(today.AddDays(40)));                      // hết 30 ngày → ra khỏi nhóm
+            Assert.Empty(await groups.MembersAsync(g.Id));
+        }
+        finally
+        {
+            if (assignmentId is { } aid)
+            {
+                await db.Set<AssignmentTarget>().Where(t => t.AssignmentId == aid).ExecuteDeleteAsync();
+                await db.Set<TrainingAssignment>().Where(t => t.Id == aid).ExecuteDeleteAsync();
+            }
+            if (newUser is { } uid)
+            {
+                await db.Set<Enrollment>().Where(e => e.UserId == uid).ExecuteDeleteAsync();
+                await db.Set<User>().Where(u => u.Id == uid).ExecuteUpdateAsync(x => x.SetProperty(u => u.Status, UserStatus.Inactive));
+            }
+            await db.Set<Lms.Modules.Organization.Domain.UserGroup>().Where(x => x.Id == g.Id).ExecuteDeleteAsync();
+        }
+    }
+}

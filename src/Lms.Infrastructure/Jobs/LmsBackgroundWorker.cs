@@ -78,6 +78,10 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
                 // Dọn ảnh trình soạn thảo không còn nội dung nào dùng (quá 7 ngày)
                 await Lms.Modules.Learning.Application.EditorImageCleanup.RunAsync(scope.ServiceProvider.GetRequiredService<DbContext>(), scope.ServiceProvider.GetRequiredService<Lms.SharedKernel.Abstractions.IFileStorage>(), tenantId, DateTime.UtcNow, ct);
                 await scope.ServiceProvider.GetRequiredService<Lms.Modules.Engagement.Application.SurveyService>().CloseExpiredAsync(ct);
+                // Nhóm động (VD nhân viên mới 90 ngày) tính lại trước khi đồng bộ đợt giao → người mới vào nhóm được giao ngay lượt này
+                var tz = await Lms.Modules.Training.Application.TenantZones.FindAsync(scope.ServiceProvider.GetRequiredService<DbContext>(), tenantId, ct);
+                await scope.ServiceProvider.GetRequiredService<Lms.Modules.Organization.Application.UserGroupService>()
+                    .RefreshDynamicAsync(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz)), null, ct);
                 var summary = await scope.ServiceProvider.GetRequiredService<TrainingJobs>().RunAsync(ct);
                 if (submitted + summary.Synced + summary.Renewed + summary.Reminders + summary.SessionReminders > 0)
                     logger.LogInformation("Tenant {Tenant}: giao mới {Synced}, đào tạo lại {Renewed}, nhắc {Reminders}, nhắc lớp {Sessions}, tự nộp bài {Submitted}",

@@ -1,10 +1,13 @@
 @page
 @using Lms.Modules.Organization.Domain
 @model GroupsModel
-@{ ViewData["Title"] = "Nhóm người dùng"; var g = Model.Current; var scim = g?.Source == UserGroupSource.Scim; }
+@inject TenantTime Time
+@{ ViewData["Title"] = "Nhóm người dùng"; var g = Model.Current; var scim = g?.Source == UserGroupSource.Scim; var dyn = Model.Dynamic; var manualMembers = !scim && !dyn; }
 <div class="lms-page-header"><h1>Nhóm người dùng</h1>
-    @if (g is not null) { <a class="btn btn-primary" asp-page="Groups" asp-route-id=""><i class="bi bi-plus-lg me-1"></i>Nhóm mới</a> }</div>
+    <div class="d-flex gap-2"><a class="btn btn-outline-primary" asp-page="Groups" asp-route-id="" asp-route-dynamic="true"><i class="bi bi-funnel me-1"></i>Nhóm động mới</a>
+    @if (g is not null || dyn) { <a class="btn btn-primary" asp-page="Groups" asp-route-id=""><i class="bi bi-plus-lg me-1"></i>Nhóm mới</a> }</div></div>
 <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+<p class="text-muted small"><strong>Nhóm động</strong>: thành viên tự cập nhật theo điều kiện (phòng ban, chức danh, vào làm trong N ngày) ở mỗi lượt job nền — VD "Nhân viên mới 90 ngày" dùng cho đợt giao hội nhập.</p>
 <p class="text-muted small">Nhóm tự do (VD "Nhân viên mới Q1", "Đội bán hàng miền Nam"): một người thuộc được nhiều nhóm, khác với phòng ban. Chọn nhóm làm đối tượng ở <a asp-page="/Admin/Assignments/Index">Giao đào tạo</a>; thành viên mới được giao ở lần đồng bộ tiếp theo. Nhóm đồng bộ từ SCIM (Entra ID/Okta) chỉ sửa được ở IdP.</p>
 <div class="row g-4">
 <div class="col-lg-5">
@@ -15,14 +18,26 @@
         {
             <tr class="@(Model.Id == r.Id ? "table-active" : "")"><td><a asp-page="Groups" asp-route-id="@r.Id" class="fw-semibold">@r.Name</a>
                 @if (!r.IsActive) { <span class="badge text-bg-secondary ms-1">Ngưng dùng</span> }</td>
-                <td class="small">@(r.Source == UserGroupSource.Scim ? "SCIM" : "Tạo tay")</td><td class="text-end">@r.MemberCount</td></tr>
+                <td class="small">@(r.Source switch { UserGroupSource.Scim => "SCIM", UserGroupSource.Dynamic => "Động", _ => "Tạo tay" })</td><td class="text-end">@r.MemberCount</td></tr>
         }</tbody></table></div></div>
 </div>
 <div class="col-lg-7">
-    <div class="card mb-3"><div class="card-header">@(g is null ? "Thêm nhóm" : "Sửa nhóm")</div><div class="card-body">
+    <div class="card mb-3"><div class="card-header">@(g is null ? (dyn ? "Thêm nhóm động" : "Thêm nhóm") : "Sửa nhóm")</div><div class="card-body">
         <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id" class="row g-2">
+            <input type="hidden" name="Dynamic" value="@(dyn ? "true" : "false")" />
             <div class="col-12"><label class="form-label">Tên nhóm</label><input class="form-control" name="Name" value="@Model.Name" maxlength="200" required disabled="@scim" /></div>
             <div class="col-12"><label class="form-label">Mô tả</label><textarea class="form-control" name="Description" rows="2" maxlength="1000" disabled="@scim">@Model.Description</textarea></div>
+            @if (dyn)
+            {
+                <div class="col-12"><div class="small fw-semibold mt-1">Điều kiện (thoả tất cả điều kiện đã chọn)</div></div>
+                <div class="col-md-7"><label class="form-label small">Phòng ban</label><select class="form-select" name="RuleDepartmentId"><option value="">(Không xét)</option>
+                    @foreach (var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == Model.RuleDepartmentId)">@d.Name</option> }</select></div>
+                <div class="col-md-5 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="RuleIncludeSubDepartments" value="true" id="sub" checked="@Model.RuleIncludeSubDepartments" />
+                    <input type="hidden" name="RuleIncludeSubDepartments" value="false" /><label class="form-check-label small" for="sub">Gồm phòng ban con</label></div></div>
+                <div class="col-md-7"><label class="form-label small">Chức danh</label><select class="form-select" name="RuleJobTitleId"><option value="">(Không xét)</option>
+                    @foreach (var j in Model.JobTitles) { <option value="@j.Id" selected="@(j.Id == Model.RuleJobTitleId)">@j.Name</option> }</select></div>
+                <div class="col-md-5"><label class="form-label small">Vào làm trong (ngày gần đây)</label><input class="form-control" type="number" min="1" max="3650" name="RuleHiredWithinDays" value="@Model.RuleHiredWithinDays" placeholder="VD 90" /></div>
+            }
             @if (!scim) { <div class="col-12"><button class="btn btn-primary">Lưu</button></div> }
         </form>
         @if (g is not null)
@@ -36,8 +51,10 @@
     </div></div>
     @if (g is not null)
     {
-        <div class="card"><div class="card-header">Thành viên (@Model.Members.Count)</div>
-            @if (!scim)
+        <div class="card"><div class="card-header d-flex align-items-center">Thành viên (@Model.Members.Count)
+            @if (dyn) { <span class="small text-muted ms-2">tự cập nhật · lần cuối @Time.Format(g.RefreshedAt)</span>
+                <form method="post" asp-page-handler="Refresh" asp-route-id="@g.Id" class="ms-auto"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Cập nhật ngay</button></form> }</div>
+            @if (manualMembers)
             {
                 <div class="card-body border-bottom">
                     <form method="post" asp-page-handler="Add" asp-route-id="@g.Id" class="row g-2 align-items-end">
@@ -54,7 +71,7 @@
                 {
                     <tr><td>@m.FullName<div class="small text-muted">@m.Email</div></td><td class="small">@m.Department</td>
                         <td class="text-end">@if (!m.IsActive) { <span class="badge text-bg-secondary">Ngừng hoạt động</span> }
-                            @if (!scim) { <form method="post" asp-page-handler="Remove" asp-route-id="@g.Id" asp-route-userId="@m.UserId" class="d-inline"><button class="btn btn-sm btn-link text-danger p-0 ms-2">Bỏ</button></form> }</td></tr>
+                            @if (manualMembers) { <form method="post" asp-page-handler="Remove" asp-route-id="@g.Id" asp-route-userId="@m.UserId" class="d-inline"><button class="btn btn-sm btn-link text-danger p-0 ms-2">Bỏ</button></form> }</td></tr>
                 }</tbody></table></div>
         </div>
     }

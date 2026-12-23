@@ -75,6 +75,18 @@ public sealed class UserGroupService(DbContext db)
     /// <summary>Thêm thành viên (bỏ qua người đã có hoặc id không thuộc doanh nghiệp); replace = true thì người không có trong danh sách bị bỏ ra.</summary>
     public async Task SetMembersAsync(Guid groupId, IEnumerable<Guid> userIds, bool replace, CancellationToken ct = default)
     {
+        await EnsureNotDynamicAsync(groupId, ct);
+        await ApplyMembersAsync(groupId, userIds, replace, ct);
+    }
+
+    private async Task EnsureNotDynamicAsync(Guid groupId, CancellationToken ct)
+    {
+        if (await db.Set<UserGroup>().AnyAsync(g => g.Id == groupId && g.Source == UserGroupSource.Dynamic, ct))
+            throw new ValidationException("Thành viên nhóm động được tính tự động theo điều kiện, không thêm/bỏ tay được.");
+    }
+
+    private async Task ApplyMembersAsync(Guid groupId, IEnumerable<Guid> userIds, bool replace, CancellationToken ct)
+    {
         var ids = userIds.Distinct().ToList();
         var valid = await db.Set<User>().Where(u => ids.Contains(u.Id)).Select(u => u.Id).ToListAsync(ct);
         var current = await db.Set<UserGroupMember>().Where(m => m.GroupId == groupId).ToListAsync(ct);
@@ -83,10 +95,85 @@ public sealed class UserGroupService(DbContext db)
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Tạo/sửa nhóm động: lưu điều kiện rồi tính lại thành viên ngay.</summary>
+    public async Task<UserGroup> SaveDynamicAsync(Guid? id, string name, string? description, DynamicRule rule, DateOnly today, CancellationToken ct = default)
+    {
+        if (!DynamicGroupRules.HasAnyCondition(rule)) throw new ValidationException("Nhóm động cần ít nhất một điều kiện (phòng ban, chức danh hoặc ngày vào làm).");
+        if (rule.HiredWithinDays is { } d && d is < 1 or > DynamicGroupRules.MaxHiredWithinDays) throw new ValidationException("Số ngày vào làm từ 1 đến 3650.");
+        if (id is { } gid && await db.Set<UserGroup>().AnyAsync(g => g.Id == gid && g.Source != UserGroupSource.Dynamic, ct))
+            throw new ValidationException("Nhóm này không phải nhóm động.");
+        var group = await SaveAsync(id, name, description, ct, UserGroupSource.Dynamic);
+        var tracked = await db.Set<UserGroup>().FirstAsync(g => g.Id == group.Id, ct);
+        tracked.RuleDepartmentId = rule.DepartmentId; tracked.RuleIncludeSubDepartments = rule.IncludeSubDepartments;
+        tracked.RuleJobTitleId = rule.JobTitleId; tracked.RuleHiredWithinDays = rule.HiredWithinDays;
+        await db.SaveChangesAsync(ct);
+        await RefreshDynamicAsync(today, group.Id, ct);
+        return tracked;
+    }
+
+    /// <summary>Tính lại thành viên nhóm động đang dùng (job nền mỗi lượt, trước khi đồng bộ đợt giao). Chỉ ghi phần thay đổi. Trả số người thay đổi.</summary>
+    public async Task<int> RefreshDynamicAsync(DateOnly today, Guid? onlyGroupId = null, CancellationToken ct = default)
+    {
+        var groups = await db.Set<UserGroup>().Where(g => g.Source == UserGroupSource.Dynamic && g.IsActive && (onlyGroupId == null || g.Id == onlyGroupId)).ToListAsync(ct);
+        if (groups.Count == 0) return 0;
+        var users = await db.Set<User>().AsNoTracking()
+            .Select(u => new DynamicCandidate(u.Id, u.DepartmentId, u.JobTitleId, u.HireDate, u.Status == UserStatus.Active)).ToListAsync(ct);
+        var parents = await db.Set<Department>().AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.ParentId, ct);
+        var changed = 0;
+        foreach (var g in groups)
+        {
+            var rule = new DynamicRule(g.RuleDepartmentId, g.RuleIncludeSubDepartments, g.RuleJobTitleId, g.RuleHiredWithinDays);
+            var want = users.Where(u => DynamicGroupRules.Matches(u, rule, today, parents)).Select(u => u.Id).ToHashSet();
+            var current = await db.Set<UserGroupMember>().Where(m => m.GroupId == g.Id).ToListAsync(ct);
+            var add = want.Where(id => current.All(m => m.UserId != id)).ToList();
+            var remove = current.Where(m => !want.Contains(m.UserId)).ToList();
+            foreach (var id in add) db.Add(new UserGroupMember { GroupId = g.Id, UserId = id });
+            db.RemoveRange(remove);
+            g.RefreshedAt = DateTime.UtcNow;
+            changed += add.Count + remove.Count;
+        }
+        await db.SaveChangesAsync(ct);
+        return changed;
+    }
+
     public async Task RemoveMembersAsync(Guid groupId, IEnumerable<Guid> userIds, CancellationToken ct = default)
     {
+        await EnsureNotDynamicAsync(groupId, ct);
         var ids = userIds.Distinct().ToList();
         db.RemoveRange(await db.Set<UserGroupMember>().Where(m => m.GroupId == groupId && ids.Contains(m.UserId)).ToListAsync(ct));
         await db.SaveChangesAsync(ct);
+    }
+}
+
+public sealed record DynamicRule(Guid? DepartmentId, bool IncludeSubDepartments, Guid? JobTitleId, int? HiredWithinDays);
+public sealed record DynamicCandidate(Guid Id, Guid? DepartmentId, Guid? JobTitleId, DateOnly? HireDate, bool IsActive);
+
+/// <summary>Điều kiện nhóm động. Thuần C# — xem tests.</summary>
+public static class DynamicGroupRules
+{
+    public const int MaxHiredWithinDays = 3650;
+
+    public static bool HasAnyCondition(DynamicRule r) => r.DepartmentId is not null || r.JobTitleId is not null || r.HiredWithinDays is not null;
+
+    public static bool Matches(DynamicCandidate u, DynamicRule r, DateOnly today, IReadOnlyDictionary<Guid, Guid?> departmentParents)
+    {
+        if (!u.IsActive || !HasAnyCondition(r)) return false;
+        if (r.DepartmentId is { } dep && !(u.DepartmentId is { } d && InDepartment(d, dep, r.IncludeSubDepartments, departmentParents))) return false;
+        if (r.JobTitleId is { } jt && u.JobTitleId != jt) return false;
+        if (r.HiredWithinDays is { } days && !(u.HireDate is { } h && h >= today.AddDays(-days) && h <= today)) return false;
+        return true;
+    }
+
+    public static bool InDepartment(Guid departmentId, Guid target, bool includeChildren, IReadOnlyDictionary<Guid, Guid?> parents)
+    {
+        if (departmentId == target) return true;
+        if (!includeChildren) return false;
+        Guid? cur = parents.GetValueOrDefault(departmentId);
+        for (var i = 0; cur is not null && i < 50; i++)
+        {
+            if (cur == target) return true;
+            cur = parents.GetValueOrDefault(cur.Value);
+        }
+        return false;
     }
 }
