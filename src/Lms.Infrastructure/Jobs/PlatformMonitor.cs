@@ -64,7 +64,7 @@ public enum MonitorLevel { Ok = 0, Warning = 1, Error = 2 }
 /// <summary>Số liệu vận hành của một doanh nghiệp (sự cố trong 24 giờ gần nhất, hàng đợi hiện tại).</summary>
 public sealed record TenantHealth(Guid TenantId, string Code, string Name, bool IsActive,
     int PendingEvents, int DeadEvents, int StuckOutbox, int WebhookPending, int WebhookFailed24h, int DisabledWebhooks,
-    int EmailFailures24h, int JobFailures24h, int MediaQueued, int MediaFailed, string? LastIncident)
+    int EmailFailures24h, int JobFailures24h, int MediaQueued, int MediaFailed, string? LastIncident, int EmailPending = 0, int EmailStuck = 0)
 {
     public MonitorLevel Level => MonitorRules.Level(this);
 }
@@ -73,11 +73,13 @@ public sealed record TenantHealth(Guid TenantId, string Code, string Name, bool 
 public static class MonitorRules
 {
     public static readonly TimeSpan OutboxStuckAfter = TimeSpan.FromMinutes(10);
+    /// <summary>Email chờ quá lâu (worker gửi email ngừng chạy hoặc máy chủ email lỗi kéo dài).</summary>
+    public static readonly TimeSpan EmailStuckAfter = TimeSpan.FromMinutes(15);
 
     /// <summary>Lỗi: sự kiện hết lượt chạy lại, outbox kẹt (nghiệp vụ chưa được xử lý), job nền lỗi. Cần xem: có thứ đang chờ thử lại hoặc đã thất bại một phần.</summary>
     public static MonitorLevel Level(TenantHealth h) =>
         h.DeadEvents > 0 || h.StuckOutbox > 0 || h.JobFailures24h > 0 ? MonitorLevel.Error
-        : h.PendingEvents > 0 || h.WebhookFailed24h > 0 || h.DisabledWebhooks > 0 || h.EmailFailures24h > 0 || h.MediaFailed > 0 ? MonitorLevel.Warning
+        : h.PendingEvents > 0 || h.WebhookFailed24h > 0 || h.DisabledWebhooks > 0 || h.EmailFailures24h > 0 || h.EmailStuck > 0 || h.MediaFailed > 0 ? MonitorLevel.Warning
         : MonitorLevel.Ok;
 
     /// <summary>Job nền coi là đứng khi lần chạy xong gần nhất cũ hơn 3 chu kỳ (hoặc chưa từng chạy xong sau 3 chu kỳ kể từ khi khởi động).</summary>
@@ -113,6 +115,10 @@ public sealed class PlatformMonitorService(DbContext db)
         var mediaQueued = await Count(lessons.Where(l => l.HlsStatus == HlsStatus.Pending || l.HlsStatus == HlsStatus.Processing
                                                           || l.PreviewStatus == PreviewStatus.Pending || l.PreviewStatus == PreviewStatus.Processing), ct);
         var mediaFailed = await Count(lessons.Where(l => l.HlsStatus == HlsStatus.Failed || l.PreviewStatus == PreviewStatus.Failed), ct);
+        var emails = db.Set<Lms.Modules.Engagement.Domain.EmailMessage>().IgnoreQueryFilters().AsNoTracking().Where(m => m.Status == Lms.Modules.Engagement.Domain.EmailStatus.Pending);
+        var emailPending = await Count(emails, ct);
+        var emailBefore = now - MonitorRules.EmailStuckAfter;
+        var emailStuck = await Count(emails.Where(m => m.CreatedAt < emailBefore), ct);
 
         return tenants.Select(t =>
         {
@@ -123,7 +129,8 @@ public sealed class PlatformMonitorService(DbContext db)
                 hookPending.GetValueOrDefault(t.Id), hookFailed.GetValueOrDefault(t.Id), hookDisabled.GetValueOrDefault(t.Id),
                 inc.Where(i => i.Kind == IncidentKinds.EmailFailed).Sum(i => i.Count), inc.Where(i => i.Kind == IncidentKinds.JobFailed).Sum(i => i.Count),
                 mediaQueued.GetValueOrDefault(t.Id), mediaFailed.GetValueOrDefault(t.Id),
-                last is null ? null : $"{IncidentKinds.Label(last.Kind)}: {last.Message}");
+                last is null ? null : $"{IncidentKinds.Label(last.Kind)}: {last.Message}",
+                emailPending.GetValueOrDefault(t.Id), emailStuck.GetValueOrDefault(t.Id));
         }).OrderByDescending(h => h.Level).ThenBy(h => h.Name).ToList();
     }
 }

@@ -14,6 +14,7 @@ public static class EngagementModule
         services.AddScoped<GamificationService>();
         services.AddScoped<EmailComposer>();
         services.AddScoped<NotificationService>();
+        services.AddScoped<EmailQueueService>();
         services.AddScoped<DeviceService>();
         services.AddScoped<PushPreferenceService>();
         services.AddScoped<SurveyService>();

@@ -239,7 +239,7 @@ docker compose exec -e LMS_TEST_ADMIN_PASSWORD='mật-khẩu-ít-nhất-12-ký-t
 docker compose exec web dotnet Lms.Web.dll load-data remove   # xoá toàn bộ dữ liệu doanh nghiệp loadtest
 ```
 
-Kết quả đo (máy phát triển): đa số trang < 30 ms; tổng quan ~0,3–0,5 giây; báo cáo tuân thủ ~0,3 giây, Excel 0,4 giây, PDF ~0,9 giây. Doanh nghiệp trên 300 người: ô chọn người ở đợt giao và nhóm chuyển sang nhập danh sách email; trang chi tiết đợt giao, lượt làm bài thi, thành viên nhóm có tìm kiếm và chia trang 100 dòng. Job nền ghi log thời gian từng bước (cảnh báo khi > 5 giây). Khi máy chủ email không kết nối được, sau 3 lần lỗi hệ thống tạm ngừng gửi email 2 phút (thông báo chuông vẫn tạo) để job nền không bị treo; mỗi email chờ tối đa `Email__TimeoutSeconds` (mặc định 15 giây).
+Kết quả đo (máy phát triển): đa số trang < 30 ms; tổng quan ~0,3–0,5 giây; báo cáo tuân thủ ~0,3 giây, Excel 0,4 giây, PDF ~0,9 giây. Doanh nghiệp trên 300 người: ô chọn người ở đợt giao và nhóm chuyển sang nhập danh sách email; trang chi tiết đợt giao, lượt làm bài thi, thành viên nhóm có tìm kiếm và chia trang 100 dòng. Job nền ghi log thời gian từng bước (cảnh báo khi > 5 giây). Email thông báo đi qua **hàng đợi** (bảng `engagement.email_messages`): job nền và thao tác người dùng chỉ ghi email vào hàng đợi, worker gửi song song `SMTP_PARALLELISM` email (mặc định 4), lỗi thì tự gửi lại sau 1, 5, 15, 60, 180 phút; hết 6 lần thì hiện ở trang *Sự kiện lỗi* để gửi lại bằng tay (VD sau khi sửa cấu hình SMTP). Máy chủ email không kết nối được: sau 3 lần lỗi tạm ngừng gửi 2 phút; mỗi email chờ tối đa `Email__TimeoutSeconds` (mặc định 15 giây). Email quên mật khẩu và gửi thử mẫu vẫn gửi ngay.
 
 ### Log và giám sát
 

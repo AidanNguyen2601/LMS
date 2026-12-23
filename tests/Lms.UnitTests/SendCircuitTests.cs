@@ -39,3 +39,22 @@ public class SendCircuitTests
         Assert.False(SmtpEmailSender.IsConnectionFailure(new SmtpFailedRecipientException(SmtpStatusCode.MailboxUnavailable, "a@b.c")));
     }
 }
+
+public class EmailRetryPolicyTests
+{
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 5)]
+    [InlineData(3, 15)]
+    [InlineData(4, 60)]
+    [InlineData(5, 180)]
+    public void Retries_WithBackoff(int attempts, int minutes)
+    {
+        var now = new DateTime(2026, 12, 23, 10, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(now.AddMinutes(minutes), Lms.Modules.Engagement.Application.EmailRetryPolicy.NextAttempt(attempts, now));
+    }
+
+    [Fact]
+    public void GivesUp_AfterMaxAttempts() =>
+        Assert.Null(Lms.Modules.Engagement.Application.EmailRetryPolicy.NextAttempt(Lms.Modules.Engagement.Application.EmailRetryPolicy.MaxAttempts, DateTime.UtcNow));
+}

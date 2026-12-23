@@ -26,7 +26,7 @@
 
 <div class="card"><div class="card-header">Theo doanh nghiệp</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
     <thead><tr><th>Doanh nghiệp</th><th>Tình trạng</th><th class="text-end" title="Sự kiện chờ chạy lại / đã hết lượt">Sự kiện lỗi</th><th class="text-end" title="Outbox chưa phát sau 10 phút">Outbox kẹt</th>
-        <th class="text-end" title="Đang chờ gửi / thất bại 24h / địa chỉ tự tắt">Webhook</th><th class="text-end">Email lỗi</th><th class="text-end">Job lỗi</th>
+        <th class="text-end" title="Đang chờ gửi / thất bại 24h / địa chỉ tự tắt">Webhook</th><th class="text-end" title="Đang chờ gửi (quá 15 phút) / lỗi 24h">Email</th><th class="text-end">Job lỗi</th>
         <th class="text-end" title="Video/tài liệu đang chờ chuyển đổi / lỗi">Chuyển đổi file</th><th>Sự cố gần nhất</th></tr></thead><tbody>
     @foreach (var t in Model.Tenants)
     {
@@ -35,7 +35,7 @@
             <td class="text-end">@Html.Raw(N(t.PendingEvents, "text-warning")) / @Html.Raw(N(t.DeadEvents))</td>
             <td class="text-end">@Html.Raw(N(t.StuckOutbox))</td>
             <td class="text-end">@t.WebhookPending / @Html.Raw(N(t.WebhookFailed24h, "text-warning")) / @Html.Raw(N(t.DisabledWebhooks, "text-warning"))</td>
-            <td class="text-end">@Html.Raw(N(t.EmailFailures24h, "text-warning"))</td>
+            <td class="text-end">@(t.EmailPending)@(t.EmailStuck > 0 ? $" ({t.EmailStuck})" : "") / @Html.Raw(N(t.EmailFailures24h, "text-warning"))</td>
             <td class="text-end">@Html.Raw(N(t.JobFailures24h))</td>
             <td class="text-end">@t.MediaQueued / @Html.Raw(N(t.MediaFailed, "text-warning"))</td>
             <td class="small text-break" style="max-width:22rem">@t.LastIncident</td></tr>

@@ -73,7 +73,7 @@ public sealed class EmailComposer(DbContext db, ITenantSettings settings, ITenan
     public async Task<EmailContent> ComposeAsync(string kind, string recipientName, string defaultTitle, string defaultMessage, string? link,
         IReadOnlyDictionary<string, string?>? values, CancellationToken ct = default, string? language = null)
     {
-        var org = await db.Set<Tenant>().AsNoTracking().Where(t => t.Id == tenant.TenantId).Select(t => new { t.Id, t.Name, t.PrimaryColor, t.LogoKey }).FirstOrDefaultAsync(ct);
+        var org = await OrgAsync(ct);
         var orgName = org?.Name ?? "LMS";
         var url = link is null ? null : link.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? link : urls.Absolute(link);
         var all = new Dictionary<string, string?>(values ?? new Dictionary<string, string?>())
@@ -94,6 +94,25 @@ public sealed class EmailComposer(DbContext db, ITenantSettings settings, ITenan
         return new EmailContent(subject, translator.Html(html, language));
     }
 
-    private async Task<string?> NonEmptyAsync(string key, CancellationToken ct) =>
-        await settings.GetAsync(key, ct) is { } v && !string.IsNullOrWhiteSpace(v) ? v : null;
+    // Lưu tạm trong phạm vi (scope) — job nhắc hạn soạn hàng nghìn email liền nhau, không đọc lại doanh nghiệp/mẫu cho từng email.
+    // Khoá theo doanh nghiệp vì job nền có thể đổi doanh nghiệp trong cùng scope.
+    private sealed record OrgInfo(Guid Id, string Name, string? PrimaryColor, string? LogoKey);
+    private readonly Dictionary<Guid, OrgInfo?> _orgs = [];
+    private readonly Dictionary<(Guid?, string), string?> _settings = [];
+
+    private async Task<OrgInfo?> OrgAsync(CancellationToken ct)
+    {
+        var tid = tenant.TenantId ?? Guid.Empty;
+        if (!_orgs.TryGetValue(tid, out var org))
+            _orgs[tid] = org = await db.Set<Tenant>().AsNoTracking().Where(t => t.Id == tenant.TenantId)
+                .Select(t => new OrgInfo(t.Id, t.Name, t.PrimaryColor, t.LogoKey)).FirstOrDefaultAsync(ct);
+        return org;
+    }
+
+    private async Task<string?> NonEmptyAsync(string key, CancellationToken ct)
+    {
+        if (!_settings.TryGetValue((tenant.TenantId, key), out var v))
+            _settings[(tenant.TenantId, key)] = v = await settings.GetAsync(key, ct) is { } s && !string.IsNullOrWhiteSpace(s) ? s : null;
+        return v;
+    }
 }

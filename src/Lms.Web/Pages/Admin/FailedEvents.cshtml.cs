@@ -11,8 +11,12 @@ namespace Lms.Web.Pages.Admin;
 
 /// <summary>Sự kiện xử lý lỗi: xem lỗi, chạy lại ngay hoặc xoá (kể cả sự kiện đã hết số lần thử).</summary>
 [HasPermission(Permissions.SettingsManage)]
-public sealed class FailedEventsModel(LmsDbContext db, EventRetryService retry, Lms.Modules.Organization.Application.IncidentService incidents) : LmsPageModel
+public sealed class FailedEventsModel(LmsDbContext db, EventRetryService retry, Lms.Modules.Organization.Application.IncidentService incidents,
+    Lms.Modules.Engagement.Application.EmailQueueService emails) : LmsPageModel
 {
+    public List<Lms.Modules.Engagement.Domain.EmailMessage> FailedEmails { get; private set; } = [];
+    public Lms.Modules.Engagement.Application.EmailQueueStats EmailStats { get; private set; } = new(0, 0, null);
+
     public List<FailedEvent> Rows { get; private set; } = [];
     public List<SystemIncident> Incidents { get; private set; } = [];
 
@@ -20,7 +24,15 @@ public sealed class FailedEventsModel(LmsDbContext db, EventRetryService retry, 
     {
         Rows = await db.Set<FailedEvent>().AsNoTracking().OrderByDescending(f => f.CreatedAt).Take(200).ToListAsync(Ct);
         Incidents = await incidents.RecentAsync(50, Ct);
+        FailedEmails = await emails.RecentFailedAsync(50, Ct);
+        EmailStats = await emails.StatsAsync(Ct);
     }
+
+    public Task<IActionResult> OnPostRetryEmailAsync(Guid id) =>
+        RunAndRedirectAsync(() => emails.RetryAsync(id, Ct), "Đã đưa email vào hàng đợi gửi lại.", () => RedirectToPage());
+
+    public Task<IActionResult> OnPostRetryAllEmailsAsync() =>
+        RunAndRedirectAsync(() => emails.RetryAsync(null, Ct), "Đã đưa mọi email lỗi vào hàng đợi gửi lại.", () => RedirectToPage());
 
     public Task<IActionResult> OnPostRetryAsync(Guid id) => RunAndRedirectAsync(async () =>
     {

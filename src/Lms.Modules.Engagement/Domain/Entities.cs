@@ -137,3 +137,27 @@ public sealed class SurveyAnswer : TenantEntity
     public string? Text { get; set; }
     public string? Choice { get; set; }
 }
+
+public enum EmailStatus { Pending = 0, Sent = 1, Failed = 2 }
+
+/// <summary>
+/// Email chờ gửi (hàng đợi): thông báo ghi email vào đây cùng giao dịch, worker nền gửi song song và gửi lại khi lỗi.
+/// Nội dung đã soạn sẵn theo mẫu và ngôn ngữ người nhận. Bản ghi đã gửi/lỗi tự xoá sau 30 ngày.
+/// </summary>
+[NotAudited]
+public sealed class EmailMessage : TenantEntity
+{
+    public Guid? NotificationId { get; set; }
+    public Guid? UserId { get; set; }
+    public string To { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public string HtmlBody { get; set; } = "";
+    public string? AttachmentName { get; set; }
+    public string? AttachmentType { get; set; }
+    public byte[]? AttachmentContent { get; set; }
+    public EmailStatus Status { get; set; }
+    public int Attempts { get; set; }
+    public DateTime NextAttemptAt { get; set; }
+    public DateTime? SentAt { get; set; }
+    public string? LastError { get; set; }
+}

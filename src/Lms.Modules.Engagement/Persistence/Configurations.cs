@@ -128,3 +128,18 @@ internal sealed class SurveyAnswerConfig : IEntityTypeConfiguration<SurveyAnswer
         b.Property(x => x.Choice).HasMaxLength(300);
     }
 }
+
+internal sealed class EmailMessageConfig : IEntityTypeConfiguration<EmailMessage>
+{
+    public void Configure(EntityTypeBuilder<EmailMessage> b)
+    {
+        b.ToTable("email_messages", Schema.Name);
+        b.Property(x => x.To).HasMaxLength(320);
+        b.Property(x => x.Subject).HasMaxLength(500);
+        b.Property(x => x.AttachmentName).HasMaxLength(300);
+        b.Property(x => x.AttachmentType).HasMaxLength(100);
+        b.Property(x => x.LastError).HasMaxLength(1000);
+        b.HasIndex(x => new { x.Status, x.NextAttemptAt });
+        b.HasIndex(x => new { x.TenantId, x.Status, x.CreatedAt });
+    }
+}

@@ -3138,3 +3138,72 @@ public class TenantExportTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class EmailQueueTests(LmsFixture f)
+{
+    private sealed class FakeSender(string failFor) : Lms.SharedKernel.Abstractions.IEmailSender
+    {
+        public System.Collections.Concurrent.ConcurrentBag<string> Sent { get; } = [];
+        public bool IsConfigured => true;
+        public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default, Lms.SharedKernel.Abstractions.EmailAttachment? attachment = null)
+        {
+            await Task.Delay(20, ct);
+            if (to == failFor) throw new System.Net.Mail.SmtpException("Máy chủ từ chối");
+            Sent.Add(to);
+        }
+    }
+
+    [Fact]
+    public async Task Notify_Enqueues_ThenWorkerSendsInParallel_RetriesAndGivesUp()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var fake = new FakeSender("loi@demo.vn");
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var marker = "Hàng đợi " + Guid.NewGuid().ToString("N")[..8];
+        try
+        {
+            // Thông báo có email → chỉ xếp hàng (không gửi ngay), cùng giao dịch với chuông
+            var notifier = ActivatorUtilities.CreateInstance<Lms.Modules.Engagement.Application.NotificationService>(sp, (Lms.SharedKernel.Abstractions.IEmailSender)fake);
+            await notifier.NotifyAsync(an.Id, marker, "Nội dung", null, sendEmail: true);
+            Assert.Empty(fake.Sent);
+            var queued = await db.Set<Lms.Modules.Engagement.Domain.EmailMessage>().AsNoTracking().SingleAsync(m => m.Subject.Contains(marker));
+            Assert.Equal("an@demo.vn", queued.To);
+            Assert.NotNull(queued.NotificationId);
+
+            var queue = ActivatorUtilities.CreateInstance<Lms.Modules.Engagement.Application.EmailQueueService>(sp, (Lms.SharedKernel.Abstractions.IEmailSender)fake);
+            for (var i = 0; i < 5; i++) queue.Enqueue($"nv{i}@demo.vn", marker + " lô", "<p>x</p>");
+            var bad = queue.Enqueue("loi@demo.vn", marker + " lỗi", "<p>x</p>");
+            await db.SaveChangesAsync();
+            Assert.Contains(f.DemoTenantId, await Lms.Modules.Engagement.Application.EmailQueueService.TenantsWithDueAsync(db, DateTime.UtcNow, default));
+
+            var r = await queue.SendDueAsync(100, 4);
+            Assert.Equal(6, r.Sent);
+            Assert.Equal(1, r.Retrying);
+            Assert.Contains("an@demo.vn", fake.Sent);
+            Assert.True(await db.Set<Lms.Modules.Engagement.Domain.Notification>().AsNoTracking().AnyAsync(n => n.Id == queued.NotificationId && n.EmailSent));
+            var b = await db.Set<Lms.Modules.Engagement.Domain.EmailMessage>().AsNoTracking().SingleAsync(m => m.Id == bad.Id);
+            Assert.Equal(Lms.Modules.Engagement.Domain.EmailStatus.Pending, b.Status);
+            Assert.Equal(1, b.Attempts);
+            Assert.True(b.NextAttemptAt > DateTime.UtcNow);                       // chờ 1 phút mới thử lại
+            Assert.Equal(0, (await queue.SendDueAsync(100, 4)).Retrying);         // chưa đến hạn
+
+            // Lần thử cuối vẫn lỗi → hết lượt, hiện ở danh sách email lỗi, gửi lại được
+            await db.Set<Lms.Modules.Engagement.Domain.EmailMessage>().Where(m => m.Id == bad.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(m => m.Attempts, Lms.Modules.Engagement.Application.EmailRetryPolicy.MaxAttempts - 1).SetProperty(m => m.NextAttemptAt, DateTime.UtcNow.AddMinutes(-1)));
+            db.ChangeTracker.Clear();
+            Assert.Equal(1, (await queue.SendDueAsync(100, 4)).Failed);
+            Assert.Contains(await queue.RecentFailedAsync(), m => m.Id == bad.Id);
+            Assert.Equal(1, await queue.RetryAsync(bad.Id));
+            Assert.Equal(Lms.Modules.Engagement.Domain.EmailStatus.Pending, (await db.Set<Lms.Modules.Engagement.Domain.EmailMessage>().AsNoTracking().SingleAsync(m => m.Id == bad.Id)).Status);
+        }
+        finally
+        {
+            await db.Set<Lms.Modules.Engagement.Domain.EmailMessage>().Where(m => m.Subject.Contains(marker)).ExecuteDeleteAsync();
+            await db.Set<Lms.Modules.Engagement.Domain.Notification>().Where(n => n.Title == marker).ExecuteDeleteAsync();
+            await db.Set<SystemIncident>().Where(i => i.Message.Contains("Máy chủ từ chối")).ExecuteDeleteAsync();
+        }
+    }
+}

@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddDataProtection();
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddHostedService<Lms.Infrastructure.Email.EmailQueueWorker>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IAppUrls, AppUrls>();
         services.AddSingleton<PdfFonts>();

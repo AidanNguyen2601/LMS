@@ -2209,4 +2209,15 @@
   <data name="Kèm file đã tải lên (video, tài liệu, gói SCORM, ảnh) — file zip có thể rất lớn" xml:space="preserve"><value>Include uploaded files (videos, documents, SCORM packages, images) — the zip file may be very large</value></data>
   <data name="Tải file zip" xml:space="preserve"><value>Download zip file</value></data>
   <data name="Tải toàn bộ dữ liệu (CSV, không kèm file) của doanh nghiệp này?" xml:space="preserve"><value>Download all data (CSV, without files) of this company?</value></data>
+  <data name="Gửi lại mọi email lỗi?" xml:space="preserve"><value>Resend all failed emails?</value></data>
+  <data name="Không tìm thấy email lỗi." xml:space="preserve"><value>Failed email not found.</value></data>
+  <data name="Email gửi lỗi" xml:space="preserve"><value>Failed emails</value></data>
+  <data name="Đang chờ gửi: {0}" xml:space="preserve"><value>Waiting to send: {0}</value></data>
+  <data name="Cũ nhất: {0}" xml:space="preserve"><value>Oldest: {0}</value></data>
+  <data name="Gửi lại tất cả" xml:space="preserve"><value>Resend all</value></data>
+  <data name="Gửi lại" xml:space="preserve"><value>Resend</value></data>
+  <data name="Không có email lỗi. Email lỗi được tự gửi lại sau 1, 5, 15, 60, 180 phút; hết 6 lần mới nằm ở đây." xml:space="preserve"><value>No failed emails. Failed emails are retried automatically after 1, 5, 15, 60 and 180 minutes; they appear here only after 6 attempts.</value></data>
+  <data name="Đã đưa email vào hàng đợi gửi lại." xml:space="preserve"><value>The email has been queued for resending.</value></data>
+  <data name="Đã đưa mọi email lỗi vào hàng đợi gửi lại." xml:space="preserve"><value>All failed emails have been queued for resending.</value></data>
+  <data name="Đang chờ gửi (quá 15 phút) / lỗi 24h" xml:space="preserve"><value>Waiting to send (over 15 minutes) / failed in 24h</value></data>
 </root>
