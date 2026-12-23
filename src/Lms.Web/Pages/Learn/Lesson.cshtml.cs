@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Lms.Web.Pages.Learn;
 
 public sealed class LessonModel(DiscussionService discussion, ProgressService progress, ScormRuntimeService scorm, ExamAdminService exams, SessionService sessions, IAppUrls urls,
-    Cmi5LaunchService cmi5, Microsoft.Extensions.Caching.Memory.IMemoryCache cache) : LmsPageModel
+    Cmi5LaunchService cmi5, Cmi5TokenService cmi5Tokens) : LmsPageModel
 {
     /// <summary>cmi5: URL khởi chạy AU kèm endpoint, fetch (token dùng một lần), actor, registration, activityId.</summary>
     public string? Cmi5LaunchUrl { get; private set; }
@@ -46,7 +46,7 @@ public sealed class LessonModel(DiscussionService discussion, ProgressService pr
             var actor = System.Text.Json.JsonSerializer.Serialize(new { objectType = "Agent", name = UserName, account = new { homePage = urls.BaseUrl, name = UserId.ToString() } });
             var returnUrl = urls.Absolute($"/Learn/Lesson?courseId={courseId}&lessonId={lessonId}");
             if (Player.TrackProgress) await cmi5.PrepareAsync(UserId, lessonId, pkg, actor, returnUrl, Ct);   // xem thử (chưa ghi danh): không ghi launched/LaunchData
-            var token = Cmi5Fetch.Issue(cache, UserId);
+            var token = await cmi5Tokens.IssueAsync(UserId, Ct);
             var launch = $"/content/{pkg.Id}/{pkg.LaunchPath}";
             // endpoint/fetch theo đúng địa chỉ trình duyệt đang dùng (cùng origin với AU; sau proxy đã có ForwardedHeaders)
             var origin = $"{Request.Scheme}://{Request.Host}";

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using Lms.Modules.Learning.Domain;
 using Lms.SharedKernel.Errors;
+using Microsoft.EntityFrameworkCore;
 
 namespace Lms.Modules.Learning.Packages;
 
@@ -256,5 +257,34 @@ public sealed class Cmi5LaunchService(XapiDocumentService documents, XapiService
         using (var d = JsonDocument.Parse(launched.ToJsonString(ser))) await statements.StoreAsync(userId, d.RootElement, null, ct);
         if (pkg.MoveOn == "NotApplicable") await statements.MarkSatisfiedAsync(userId, lessonId, pkg, ct);
         return sessionId;
+    }
+}
+
+/// <summary>Mã fetch cmi5 lưu database (băm SHA-256, dùng một lần, hết hạn sau 2 giờ) — chạy được khi có nhiều máy chủ.</summary>
+public sealed class Cmi5TokenService(DbContext db, Lms.SharedKernel.Abstractions.IClock clock)
+{
+    public static readonly TimeSpan Lifetime = TimeSpan.FromHours(2);
+
+    public static string Hash(string token) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+
+    public async Task<string> IssueAsync(Guid userId, CancellationToken ct = default)
+    {
+        var token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+        var now = clock.UtcNow;
+        await db.Set<Cmi5FetchToken>().Where(t => t.ExpiresAt < now.AddDays(-1)).ExecuteDeleteAsync(ct);   // dọn mã cũ của doanh nghiệp
+        db.Add(new Cmi5FetchToken { TokenHash = Hash(token), UserId = userId, ExpiresAt = now + Lifetime });
+        await db.SaveChangesAsync(ct);
+        return token;
+    }
+
+    /// <summary>Đúng người, chưa dùng, còn hạn → auth-token (Base64); ngược lại null. Đánh dấu đã dùng một cách nguyên tử (hai yêu cầu cùng lúc chỉ một thắng).</summary>
+    public async Task<string?> RedeemAsync(string? token, Guid userId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(token)) return null;
+        var hash = Hash(token);
+        var now = clock.UtcNow;
+        var updated = await db.Set<Cmi5FetchToken>().Where(t => t.TokenHash == hash && t.UserId == userId && t.UsedAt == null && t.ExpiresAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAt, now), ct);
+        return updated == 1 ? Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)) : null;
     }
 }

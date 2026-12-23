@@ -23,6 +23,7 @@ public static class LearningModule
         services.AddScoped<Packages.XapiDocumentService>();
         services.AddScoped<XapiService>();
         services.AddScoped<Packages.Cmi5LaunchService>();
+        services.AddScoped<Packages.Cmi5TokenService>();
         services.AddScoped<IEventHandler<ExamPassed>, ExamPassedHandler>();
         services.AddScoped<IEventHandler<SessionAttended>, SessionAttendedHandler>();
         services.AddScoped<CourseIntakeService>();

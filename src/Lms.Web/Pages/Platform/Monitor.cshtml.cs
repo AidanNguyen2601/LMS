@@ -5,7 +5,7 @@ namespace Lms.Web.Pages.Platform;
 
 /// <summary>Theo dõi vận hành toàn nền tảng: job nền, hàng đợi, sự cố theo từng doanh nghiệp (chỉ quản trị nền tảng).</summary>
 [PlatformAdmin]
-public sealed class MonitorModel(PlatformMonitorService monitor, JobHeartbeat heartbeat, LmsBackgroundWorker worker) : LmsPageModel
+public sealed class MonitorModel(PlatformMonitorService monitor, JobHeartbeat heartbeat, LmsBackgroundWorker worker, Microsoft.EntityFrameworkCore.DbContext db) : LmsPageModel
 {
     public List<TenantHealth> Tenants { get; private set; } = [];
     public IReadOnlyList<JobBeat> Jobs { get; private set; } = [];
@@ -18,7 +18,9 @@ public sealed class MonitorModel(PlatformMonitorService monitor, JobHeartbeat he
     {
         var now = DateTime.UtcNow;
         Tenants = await monitor.TenantsAsync(now, Ct);
-        Jobs = heartbeat.Snapshot();
-        MainJobStale = JobsEnabled && MonitorRules.IsStale(Jobs.FirstOrDefault(j => j.Name == JobHeartbeat.MainJob), Interval, now, heartbeat.StartedAt);
+        Jobs = await JobHeartbeat.AllAsync(db, now, Ct);   // mọi máy chủ
+        // Đứng = không máy chủ nào chạy xong job chính trong 3 chu kỳ
+        var latest = Jobs.Where(j => j.Name == JobHeartbeat.MainJob).OrderByDescending(j => j.LastFinishedAt).FirstOrDefault();
+        MainJobStale = JobsEnabled && MonitorRules.IsStale(latest, Interval, now, heartbeat.StartedAt);
     }
 }

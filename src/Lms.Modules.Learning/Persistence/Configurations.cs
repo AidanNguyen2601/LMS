@@ -159,6 +159,17 @@ internal sealed class PackageConfig : IEntityTypeConfiguration<ContentPackage>
     }
 }
 
+internal sealed class Cmi5FetchTokenConfig : IEntityTypeConfiguration<Cmi5FetchToken>
+{
+    public void Configure(EntityTypeBuilder<Cmi5FetchToken> b)
+    {
+        b.ToTable("cmi5_fetch_tokens", Schema.Name);
+        b.Property(x => x.TokenHash).HasMaxLength(64);
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasIndex(x => x.ExpiresAt);
+    }
+}
+
 internal sealed class ScormRuntimeConfig : IEntityTypeConfiguration<ScormRuntime>
 {
     public void Configure(EntityTypeBuilder<ScormRuntime> b)

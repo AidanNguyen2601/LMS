@@ -41,7 +41,11 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
         if (jobLock is null) return;
         heartbeat.Started(JobHeartbeat.MainJob, DateTime.UtcNow);
         try { await RunTenantsAsync(ct); }
-        finally { heartbeat.Finished(JobHeartbeat.MainJob, DateTime.UtcNow); }
+        finally
+        {
+            heartbeat.Finished(JobHeartbeat.MainJob, DateTime.UtcNow);
+            await heartbeat.PersistAsync(JobHeartbeat.MainJob, CancellationToken.None);
+        }
     }
 
     private async Task RunTenantsAsync(CancellationToken ct)

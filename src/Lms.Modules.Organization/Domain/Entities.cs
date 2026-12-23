@@ -126,6 +126,20 @@ public sealed class UserGroupMember : TenantEntity
     public Guid UserId { get; set; }
 }
 
+/// <summary>Nhịp chạy job nền của từng máy chủ (không thuộc doanh nghiệp nào) — trang Theo dõi hệ thống đọc để thấy mọi máy chủ.</summary>
+[NotAudited]
+public sealed class JobHeartbeatRecord : Entity
+{
+    public string Name { get; set; } = "";
+    public string Machine { get; set; } = "";
+    public DateTime? LastStartedAt { get; set; }
+    public DateTime? LastFinishedAt { get; set; }
+    public long? LastDurationMs { get; set; }
+    public int Runs { get; set; }
+    public string? LastError { get; set; }
+    public DateTime? LastErrorAt { get; set; }
+}
+
 public sealed class JobTitle : TenantEntity
 {
     public string Code { get; set; } = "";

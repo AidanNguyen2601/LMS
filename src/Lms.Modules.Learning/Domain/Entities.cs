@@ -240,6 +240,16 @@ public sealed class XapiStatement : TenantEntity
     public bool Voided { get; set; }
 }
 
+/// <summary>Mã fetch của cmi5 (dùng một lần, có hạn): chỉ lưu băm SHA-256 — máy chủ nào cũng đổi được (không cần sticky session).</summary>
+[NotAudited]
+public sealed class Cmi5FetchToken : TenantEntity
+{
+    public string TokenHash { get; set; } = "";
+    public Guid UserId { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
+}
+
 public enum XapiDocumentKind { State = 1, ActivityProfile = 2, AgentProfile = 3 }
 
 /// <summary>

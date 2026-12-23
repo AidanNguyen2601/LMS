@@ -2931,3 +2931,44 @@ public class DynamicGroupTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class MultiServerStateTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Cmi5Token_IsOneTime_PerUser_AndWorksAcrossScopes()
+    {
+        var an = await f.DemoUserAsync("an@demo.vn");
+        var binh = await f.DemoUserAsync("binh@demo.vn");
+        string token;
+        await using (var s1 = f.Scope()) token = await s1.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Packages.Cmi5TokenService>().IssueAsync(an.Id);
+        await using (var s2 = f.Scope())   // "máy chủ khác": scope mới, chỉ dựa vào database
+        {
+            var tokens = s2.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Packages.Cmi5TokenService>();
+            Assert.Null(await tokens.RedeemAsync(token, binh.Id));       // người khác không dùng được
+            Assert.NotNull(await tokens.RedeemAsync(token, an.Id));
+            Assert.Null(await tokens.RedeemAsync(token, an.Id));         // chỉ một lần
+            Assert.Null(await tokens.RedeemAsync("sai", an.Id));
+            Assert.False(await s2.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Cmi5FetchToken>().AnyAsync(t => t.TokenHash == token));   // không lưu mã gốc
+        }
+    }
+
+    [Fact]
+    public async Task JobHeartbeat_PersistsPerMachine()
+    {
+        await using var s = f.Scope(Guid.Empty);
+        var hb = new Lms.Infrastructure.Jobs.JobHeartbeat(s.ServiceProvider.GetRequiredService<IServiceScopeFactory>());
+        var name = "PW job " + Guid.NewGuid().ToString("N")[..6];
+        var now = DateTime.UtcNow;
+        hb.Started(name, now.AddSeconds(-2)); hb.Finished(name, now);
+        await hb.PersistAsync(name);
+        hb.Started(name, now.AddSeconds(1)); hb.Failed(name, "lỗi thử", now.AddSeconds(2)); hb.Finished(name, now.AddSeconds(3));
+        await hb.PersistAsync(name);
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var beat = Assert.Single(await Lms.Infrastructure.Jobs.JobHeartbeat.AllAsync(db, DateTime.UtcNow), b => b.Name == name);
+        Assert.Equal(2, beat.Runs);
+        Assert.Equal("lỗi thử", beat.LastError);
+        Assert.Equal(Lms.Infrastructure.Jobs.JobHeartbeat.MachineName, beat.Machine);
+        await db.Set<JobHeartbeatRecord>().Where(r => r.Name == name).ExecuteDeleteAsync();
+    }
+}

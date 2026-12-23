@@ -14,14 +14,14 @@
     @if (!Model.JobsEnabled) { <div class="alert alert-secondary py-2 small mb-2">Job nền đang tắt trên máy chủ này (Jobs:Enabled = false).</div> }
     else if (Model.MainJobStale) { <div class="alert alert-danger py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>Job nền chính không chạy xong quá 3 chu kỳ — nhắc hạn, đồng bộ đợt giao, báo cáo định kỳ có thể đang ngừng. Xem log máy chủ.</div> }
     <div class="table-responsive"><table class="table table-sm align-middle mb-0">
-        <thead><tr><th>Job</th><th>Chạy xong gần nhất</th><th>Thời gian chạy</th><th class="text-end">Số lượt</th><th>Lỗi gần nhất</th></tr></thead><tbody>
-        @if (Model.Jobs.Count == 0) { <tr><td colspan="5" class="text-muted small">Chưa có lượt chạy nào kể từ khi máy chủ khởi động (chu kỳ @Model.Interval.TotalMinutes.ToString("0.#") phút).</td></tr> }
+        <thead><tr><th>Job</th><th>Máy chủ</th><th>Chạy xong gần nhất</th><th>Thời gian chạy</th><th class="text-end">Số lượt</th><th>Lỗi gần nhất</th></tr></thead><tbody>
+        @if (Model.Jobs.Count == 0) { <tr><td colspan="6" class="text-muted small">Chưa có lượt chạy nào kể từ khi máy chủ khởi động (chu kỳ @Model.Interval.TotalMinutes.ToString("0.#") phút).</td></tr> }
         @foreach (var j in Model.Jobs)
         {
-            <tr><td>@j.Name</td><td>@(j.LastFinishedAt is { } f ? Time.Format(f) : "—")</td><td>@(j.LastDuration is { } d ? d.TotalSeconds.ToString("0.#") + " giây" : "—")</td>
+            <tr><td>@j.Name</td><td class="small">@j.Machine</td><td>@(j.LastFinishedAt is { } f ? Time.Format(f) : "—")</td><td>@(j.LastDuration is { } d ? d.TotalSeconds.ToString("0.#") + " giây" : "—")</td>
                 <td class="text-end">@j.Runs</td><td class="small text-break">@(j.LastError is null ? "—" : $"{Time.Format(j.LastErrorAt)}: {j.LastError}")</td></tr>
         }</tbody></table></div>
-    <div class="form-text">Dữ liệu job lưu trong bộ nhớ của máy chủ đang xem (khởi động lại thì đếm lại). Báo khi cả ứng dụng ngừng chạy cần công cụ bên ngoài gọi <code>/health</code>.</div>
+    <div class="form-text">Mỗi máy chủ một dòng (số lượt đếm từ khi máy chủ đó khởi động; nhiều máy chủ thì mỗi lượt chỉ một máy chạy job). Báo khi cả ứng dụng ngừng chạy cần công cụ bên ngoài gọi <code>/health</code>.</div>
 </div></div>
 
 <div class="card"><div class="card-header">Theo doanh nghiệp</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">

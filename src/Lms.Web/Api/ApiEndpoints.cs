@@ -360,8 +360,8 @@ public static class ApiEndpoints
         x.MapGet("/about", () => Results.Ok(new { version = new[] { "1.0.3" } })).AllowAnonymous();
         x.MapDocuments(); // State, Activity Profile, Agent Profile
         // cmi5: AU gọi fetch (POST) một lần để lấy token xác thực LRS. LRS vẫn xác thực bằng cookie phiên học (AU chạy cùng origin); token chỉ dùng một lần
-        x.MapPost("/cmi5/fetch", (string? token, ICurrentUser u, Microsoft.Extensions.Caching.Memory.IMemoryCache cache) =>
-            Cmi5Fetch.Redeem(cache, token, u.RequireUserId()) is { } auth
+        x.MapPost("/cmi5/fetch", async (string? token, ICurrentUser u, Cmi5TokenService tokens, CancellationToken ct) =>
+            await tokens.RedeemAsync(token, u.RequireUserId(), ct) is { } auth
                 ? Results.Json(new Dictionary<string, string> { ["auth-token"] = auth })
                 : Results.Json(new Dictionary<string, string> { ["error-code"] = "1", ["error-text"] = "fetch URL đã được dùng hoặc hết hạn." }));
         x.MapPost("/statements", async (HttpContext http, ICurrentUser u, XapiService s, CancellationToken ct) =>

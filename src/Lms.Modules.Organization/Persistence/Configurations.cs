@@ -117,6 +117,18 @@ internal sealed class UserGroupMemberConfig : IEntityTypeConfiguration<UserGroup
     }
 }
 
+internal sealed class JobHeartbeatConfig : IEntityTypeConfiguration<JobHeartbeatRecord>
+{
+    public void Configure(EntityTypeBuilder<JobHeartbeatRecord> b)
+    {
+        b.ToTable("job_heartbeats", Schema.Name);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.Machine).HasMaxLength(200);
+        b.Property(x => x.LastError).HasMaxLength(1000);
+        b.HasIndex(x => new { x.Name, x.Machine }).IsUnique();
+    }
+}
+
 internal sealed class JobTitleConfig : IEntityTypeConfiguration<JobTitle>
 {
     public void Configure(EntityTypeBuilder<JobTitle> b)

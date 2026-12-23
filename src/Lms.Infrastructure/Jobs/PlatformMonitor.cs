@@ -3,14 +3,20 @@ using Lms.Modules.Learning.Domain;
 using Lms.Modules.Organization.Application;
 using Lms.Modules.Organization.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lms.Infrastructure.Jobs;
 
-public sealed record JobBeat(string Name, DateTime? LastStartedAt, DateTime? LastFinishedAt, TimeSpan? LastDuration, int Runs, string? LastError, DateTime? LastErrorAt);
+public sealed record JobBeat(string Name, DateTime? LastStartedAt, DateTime? LastFinishedAt, TimeSpan? LastDuration, int Runs, string? LastError, DateTime? LastErrorAt,
+    string Machine = "");
 
-/// <summary>Nhịp chạy của job nền trên máy chủ này (lưu trong bộ nhớ: khởi động lại thì mất, nhiều máy chủ thì mỗi máy một bản).</summary>
-public sealed class JobHeartbeat
+/// <summary>
+/// Nhịp chạy job nền: giữ trong bộ nhớ và ghi xuống bảng org.job_heartbeats (mỗi máy chủ một dòng) để trang Theo dõi hệ thống thấy mọi máy chủ.
+/// Lỗi ghi database không làm hỏng job.
+/// </summary>
+public sealed class JobHeartbeat(IServiceScopeFactory? scopes = null)
 {
+    public static string MachineName => Environment.MachineName;
     public const string MainJob = "Job nền chính (nhắc hạn, đồng bộ đợt giao, báo cáo định kỳ...)";
     private readonly ConcurrentDictionary<string, JobBeat> _beats = new();
 
@@ -28,6 +34,29 @@ public sealed class JobHeartbeat
         _beats.AddOrUpdate(name, _ => new JobBeat(name, null, null, null, 0, error, now), (_, b) => b with { LastError = error, LastErrorAt = now });
 
     public IReadOnlyList<JobBeat> Snapshot() => _beats.Values.OrderBy(b => b.Name).ToList();
+
+    /// <summary>Ghi nhịp hiện tại của job xuống database (dòng của máy chủ này).</summary>
+    public async Task PersistAsync(string name, CancellationToken ct = default)
+    {
+        if (scopes is null || !_beats.TryGetValue(name, out var b)) return;
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DbContext>();
+            var row = await db.Set<JobHeartbeatRecord>().FirstOrDefaultAsync(r => r.Name == name && r.Machine == MachineName, ct);
+            if (row is null) { row = new JobHeartbeatRecord { Name = name, Machine = MachineName }; db.Add(row); }
+            row.LastStartedAt = b.LastStartedAt; row.LastFinishedAt = b.LastFinishedAt; row.LastDurationMs = (long?)b.LastDuration?.TotalMilliseconds;
+            row.Runs = b.Runs; row.LastError = b.LastError is { Length: > 1000 } e ? e[..1000] : b.LastError; row.LastErrorAt = b.LastErrorAt;
+            await db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { /* không làm hỏng job vì không ghi được nhịp */ }
+    }
+
+    /// <summary>Nhịp của mọi máy chủ (đọc database). Máy chủ không chạy job quá 7 ngày bị ẩn.</summary>
+    public static async Task<List<JobBeat>> AllAsync(DbContext db, DateTime now, CancellationToken ct = default) =>
+        (await db.Set<JobHeartbeatRecord>().AsNoTracking().Where(r => (r.LastFinishedAt ?? r.LastStartedAt) > now.AddDays(-7)).OrderBy(r => r.Name).ThenBy(r => r.Machine).ToListAsync(ct))
+        .Select(r => new JobBeat(r.Name, r.LastStartedAt, r.LastFinishedAt, r.LastDurationMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null, r.Runs, r.LastError, r.LastErrorAt, r.Machine))
+        .ToList();
 }
 
 public enum MonitorLevel { Ok = 0, Warning = 1, Error = 2 }
