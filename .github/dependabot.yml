@@ -14,6 +14,10 @@ updates:
   - package-ecosystem: docker
     directory: "/"
     schedule: { interval: weekly }
+    # Giữ .NET LTS (10): không tự nâng phiên bản lớn của image dotnet/sdk, dotnet/aspnet (VD 10 → 11), chỉ nhận bản vá
+    ignore:
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule: { interval: weekly }

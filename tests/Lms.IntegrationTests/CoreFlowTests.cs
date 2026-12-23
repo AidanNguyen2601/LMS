@@ -3521,3 +3521,51 @@ public class SessionTests(LmsFixture f)
         }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class AuditRetentionTests(LmsFixture f)
+{
+    [Fact]
+    public async Task OldAuditRows_AreArchivedToGzip_ThenDeleted()
+    {
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var settings = sp.GetRequiredService<ITenantSettings>();
+        var marker = "e2e-retention-" + Guid.NewGuid().ToString("N")[..8];
+        var old = DateTime.UtcNow.AddYears(-3);
+        db.AddRange(
+            new AuditLog { TenantId = f.DemoTenantId, Action = "Modified", EntityType = "Test", EntityId = marker, At = old, Changes = """{"Ghi chú":"dòng cũ, có dấu phẩy"}""" },
+            new AuditLog { TenantId = f.DemoTenantId, Action = "Modified", EntityType = "Test", EntityId = marker, At = old.AddDays(1) },
+            new AuditLog { TenantId = f.DemoTenantId, Action = "Modified", EntityType = "Test", EntityId = marker, At = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        var retention = sp.GetRequiredService<AuditRetentionService>();
+        string? archive = null;
+        try
+        {
+            Assert.Equal(0, await retention.ArchiveAsync(DateTime.UtcNow));    // mặc định 5 năm: chưa đến hạn
+            await settings.SetAsync(AuditRetentionRules.YearsKey, "2");
+            Assert.True(await retention.ArchiveAsync(DateTime.UtcNow) >= 2);
+            Assert.Equal(1, await db.Set<AuditLog>().CountAsync(a => a.EntityId == marker));   // dòng mới còn lại
+
+            archive = retention.Files().Select(x => retention.FilePath(x.Name)).First(p => p is not null && Read(p).Contains(marker));
+            var text = Read(archive!);
+            Assert.StartsWith("Id,At,UserId,Action,EntityType,EntityId,Changes", text.TrimStart('\uFEFF'));
+            Assert.Contains("dòng cũ, có dấu phẩy", text);
+            Assert.Null(retention.FilePath("../../etc/passwd"));                // chặn đường dẫn ra ngoài
+        }
+        finally
+        {
+            await settings.SetAsync(AuditRetentionRules.YearsKey, null);
+            await db.Set<AuditLog>().Where(a => a.EntityId == marker).ExecuteDeleteAsync();
+            if (archive is not null) File.Delete(archive);
+        }
+
+        static string Read(string path)
+        {
+            using var gz = new System.IO.Compression.GZipStream(File.OpenRead(path), System.IO.Compression.CompressionMode.Decompress);
+            using var r = new StreamReader(gz);
+            return r.ReadToEnd();
+        }
+    }
+}

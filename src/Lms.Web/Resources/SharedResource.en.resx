@@ -2294,4 +2294,11 @@
   <data name="Tự đăng xuất khi không hoạt động (phút)" xml:space="preserve"><value>Sign out after inactivity (minutes)</value></data>
   <data name="Áp dụng cho đăng nhập web, từ 5 đến 1440 phút. Xem video, làm bài thi, học gói SCORM vẫn tính là đang hoạt động. Để trống: phiên hết hạn sau 10 giờ không dùng." xml:space="preserve"><value>Applies to web sign-ins, 5 to 1440 minutes. Watching videos, taking exams and SCORM lessons count as activity. Blank: sessions expire after 10 hours of no use.</value></data>
   <data name="Thiết bị không xác định" xml:space="preserve"><value>Unknown device</value></data>
+  <data name="Lưu nhật ký thao tác (năm)" xml:space="preserve"><value>Keep audit log (years)</value></data>
+  <data name="Để trống = 5 năm" xml:space="preserve"><value>Blank = 5 years</value></data>
+  <data name="Dòng cũ hơn được nén thành file lưu kho (tải ở trang Nhật ký thao tác) rồi xoá khỏi hệ thống, mỗi ngày một lần. 0 = giữ vĩnh viễn." xml:space="preserve"><value>Older entries are compressed into archive files (download on the Audit log page) and removed from the system, once a day. 0 = keep forever.</value></data>
+  <data name="Nhật ký đã lưu kho" xml:space="preserve"><value>Archived audit log</value></data>
+  <data name="Tạo lúc" xml:space="preserve"><value>Created at</value></data>
+  <data name="Tải về" xml:space="preserve"><value>Download</value></data>
+  <data name="Dòng nhật ký cũ hơn thời hạn lưu (Cấu hình → Lưu nhật ký thao tác) được nén thành CSV (.csv.gz, mở bằng 7-Zip rồi Excel) rồi xoá khỏi hệ thống." xml:space="preserve"><value>Audit entries older than the retention period (Settings → Keep audit log) are compressed into CSV (.csv.gz, open with 7-Zip then Excel) and removed from the system.</value></data>
 </root>

@@ -21,4 +21,16 @@
     }
     </tbody>
 </table></div></div>
+@if (Model.Archives.Count > 0)
+{
+    <div class="card mt-4"><div class="card-header">Nhật ký đã lưu kho</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>File</th><th class="text-end">Dung lượng</th><th>Tạo lúc</th><th></th></tr></thead><tbody>
+        @foreach (var a in Model.Archives)
+        {
+            <tr><td class="small">@a.Name</td><td class="text-end small">@((a.SizeBytes / 1024.0).ToString("0.#")) KB</td><td class="small">@Time.Format(a.CreatedAt)</td>
+                <td><a class="btn btn-sm btn-light" asp-page-handler="Archive" asp-route-name="@a.Name" title="Tải về"><i class="bi bi-download"></i></a></td></tr>
+        }</tbody></table></div>
+        <div class="card-body pt-2"><div class="form-text">Dòng nhật ký cũ hơn thời hạn lưu (Cấu hình → Lưu nhật ký thao tác) được nén thành CSV (.csv.gz, mở bằng 7-Zip rồi Excel) rồi xoá khỏi hệ thống.</div></div>
+    </div>
+}
 @functions { static string TextTruncate(string? s) => Lms.SharedKernel.Text.TextUtil.Truncate(s, 300); }
