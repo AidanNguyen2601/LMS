@@ -206,6 +206,9 @@ public sealed class ContentPackage : TenantEntity
     public decimal? MasteryScore { get; set; }
     public long SizeBytes { get; set; }
     public string OriginalFileName { get; set; } = "";
+    /// <summary>cmi5 nhiều AU: tên AU (gói tên "Tên gói — tên AU") và thứ tự AU trong cmi5.xml. Các AU cùng gói dùng chung StorageFolder.</summary>
+    public string? UnitTitle { get; set; }
+    public int SortOrder { get; set; }
 }
 
 [NotAudited]

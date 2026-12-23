@@ -2760,6 +2760,62 @@ public class XapiCmi5Tests(LmsFixture f)
             await using (var clean = f.Scope()) await clean.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Packages.PackageService>().DeleteAsync(pkg.Id);
         }
     }
+
+    [Fact]
+    public async Task Cmi5_MultiAu_ImportsOnePackagePerAu_AndBuildsSection()
+    {
+        byte[] zipBytes;
+        using (var ms = new MemoryStream())
+        {
+            using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+            {
+                using (var w = new StreamWriter(zip.CreateEntry("goi/cmi5.xml").Open()))
+                    w.Write("""<courseStructure><course id="https://multi/c"><title><langstring>Gói nhiều AU</langstring></title></course><au id="https://multi/au/1"><title><langstring>Mở đầu</langstring></title><url>a/index.html</url></au><block id="https://multi/b"><title><langstring>Phần 2</langstring></title><au id="https://multi/au/2" moveOn="Completed"><title><langstring>Thực hành</langstring></title><url>b/index.html</url></au></block></courseStructure>""");
+                foreach (var p in new[] { "goi/a/index.html", "goi/b/index.html" })
+                    using (var w = new StreamWriter(zip.CreateEntry(p).Open())) w.Write("<html></html>");
+            }
+            zipBytes = ms.ToArray();
+        }
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var courses = sp.GetRequiredService<CourseAdminService>();
+        var packages = sp.GetRequiredService<Lms.Modules.Learning.Packages.PackageService>();
+        var storage = sp.GetRequiredService<Lms.SharedKernel.Abstractions.IFileStorage>();
+        var course = await db.Set<Course>().AsNoTracking().FirstAsync(c => c.Code == "KN-01");
+
+        var pkgs = await packages.ImportAllAsync(new MemoryStream(zipBytes), "multi.zip", null);
+        Guid? sectionId = null;
+        try
+        {
+            Assert.Equal(2, pkgs.Count);
+            Assert.Equal(["Gói nhiều AU — Mở đầu", "Gói nhiều AU — Phần 2 — Thực hành"], pkgs.Select(p => p.Title));
+            Assert.Equal(["goi/a/index.html", "goi/b/index.html"], pkgs.Select(p => p.LaunchPath));
+            Assert.Single(pkgs.Select(p => p.StorageFolder).Distinct());       // dùng chung thư mục đã giải nén
+            Assert.Equal("Completed", pkgs[1].MoveOn);
+
+            var section = await courses.AddPackageSectionAsync(course.Id, pkgs[1].Id, null);
+            sectionId = section.Id;
+            Assert.Equal("Gói nhiều AU", section.Title);
+            var lessons = await db.Set<Lesson>().AsNoTracking().Where(l => l.SectionId == section.Id).OrderBy(l => l.SortOrder).ToListAsync();
+            Assert.Equal(["Mở đầu", "Phần 2 — Thực hành"], lessons.Select(l => l.Title));
+            Assert.All(lessons, l => Assert.Equal(LessonType.Package, l.Type));
+            Assert.Equal(pkgs.Select(p => (Guid?)p.Id), lessons.Select(l => l.PackageId));
+        }
+        finally
+        {
+            if (sectionId is { } sid)
+            {
+                await db.Set<Lesson>().Where(l => l.SectionId == sid).ExecuteDeleteAsync();
+                await db.Set<CourseSection>().Where(x => x.Id == sid).ExecuteDeleteAsync();
+            }
+            var folder = storage.GetPhysicalPath(pkgs[0].StorageFolder);
+            await using (var c1 = f.Scope()) await c1.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Packages.PackageService>().DeleteAsync(pkgs[0].Id);
+            Assert.True(Directory.Exists(folder));                              // còn AU khác dùng thư mục
+            await using (var c2 = f.Scope()) await c2.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Packages.PackageService>().DeleteAsync(pkgs[1].Id);
+            Assert.False(Directory.Exists(folder));
+        }
+    }
 }
 
 [Collection(DbCollection.Name)]

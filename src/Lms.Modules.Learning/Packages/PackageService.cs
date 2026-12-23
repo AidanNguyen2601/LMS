@@ -17,44 +17,60 @@ public sealed class PackageService(DbContext db, IFileStorage storage, ITenantCo
     public Task<ContentPackage?> GetAsync(Guid id, CancellationToken ct = default) =>
         db.Set<ContentPackage>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
 
-    public async Task<ContentPackage> ImportAsync(Stream zipStream, string fileName, string? title, CancellationToken ct = default)
+    /// <summary>Nhập gói, trả gói đầu tiên (gói cmi5 nhiều AU vẫn tạo đủ mỗi AU một gói — xem <see cref="ImportAllAsync"/>).</summary>
+    public async Task<ContentPackage> ImportAsync(Stream zipStream, string fileName, string? title, CancellationToken ct = default) =>
+        (await ImportAllAsync(zipStream, fileName, title, ct))[0];
+
+    /// <summary>
+    /// Nhập gói zip. SCORM/xAPI: một gói. cmi5 nhiều AU: mỗi AU một gói (dùng chung thư mục đã giải nén, cùng StorageFolder),
+    /// tên "Tên gói — tên AU"; tạo nhanh một chương với mỗi AU là một bài bằng <see cref="CourseAdminService.AddPackageSectionAsync"/>.
+    /// </summary>
+    public async Task<List<ContentPackage>> ImportAllAsync(Stream zipStream, string fileName, string? title, CancellationToken ct = default)
     {
         if (!fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) throw new ValidationException("Gói nội dung phải là file .zip.");
-        var package = new ContentPackage { OriginalFileName = Path.GetFileName(fileName) };
-        package.StorageFolder = $"{tenant.TenantId}/packages/{package.Id:N}";
-        var target = storage.GetPhysicalPath(package.StorageFolder);
+        var folderId = Guid.CreateVersion7();
+        var folder = $"{tenant.TenantId}/packages/{folderId:N}";
+        var target = storage.GetPhysicalPath(folder);
+        var result = new List<ContentPackage>();
         // ZipArchive cần stream seek được: chép ra file tạm
         var temp = Path.GetTempFileName();
         try
         {
             await using (var fs = File.Create(temp)) await zipStream.CopyToAsync(fs, ct);
             using var zip = ZipFile.OpenRead(temp);
-            var (manifest, _) = PackageManifestParser.ReadFromZip(zip);
+            var (units, packageTitle, _) = PackageManifestParser.ReadUnitsFromZip(zip);
             Directory.CreateDirectory(target);
-            package.SizeBytes = SafeZip.ExtractTo(zip, target);
-            var launchFile = Path.Combine(target, manifest.LaunchPath.Split('?')[0]);
-            if (!File.Exists(launchFile)) throw new ValidationException($"Không thấy file khởi chạy {manifest.LaunchPath} trong gói.");
-            package.Standard = manifest.Standard;
-            package.LaunchPath = manifest.LaunchPath;
-            package.ActivityId = manifest.ActivityId;
-            package.MoveOn = manifest.MoveOn;
-            package.MasteryScore = manifest.MasteryScore;
-            package.Title = string.IsNullOrWhiteSpace(title) ? manifest.Title ?? Path.GetFileNameWithoutExtension(fileName) : title.Trim();
+            var size = SafeZip.ExtractTo(zip, target);
+            var baseTitle = !string.IsNullOrWhiteSpace(title) ? title.Trim()
+                : (units.Count == 1 ? units[0].Title : packageTitle) is { Length: > 0 } mt ? mt : Path.GetFileNameWithoutExtension(fileName);
+            for (var i = 0; i < units.Count; i++)
+            {
+                var m = units[i];
+                if (!File.Exists(Path.Combine(target, m.LaunchPath.Split('?')[0]))) throw new ValidationException($"Không thấy file khởi chạy {m.LaunchPath} trong gói.");
+                result.Add(new ContentPackage
+                {
+                    Id = i == 0 ? folderId : Guid.CreateVersion7(),
+                    OriginalFileName = Path.GetFileName(fileName), StorageFolder = folder, SizeBytes = size,
+                    Standard = m.Standard, LaunchPath = m.LaunchPath, ActivityId = m.ActivityId, MoveOn = m.MoveOn, MasteryScore = m.MasteryScore,
+                    Title = PackageManifestParser.UnitTitle(baseTitle, m.Title, i, units.Count),
+                    UnitTitle = units.Count > 1 ? m.Title : null, SortOrder = i,
+                });
+            }
         }
         catch (InvalidDataException)
         {
-            await storage.DeleteFolderAsync(package.StorageFolder, ct);
+            await storage.DeleteFolderAsync(folder, ct);
             throw new ValidationException("File zip bị lỗi hoặc không đọc được.");
         }
         catch
         {
-            await storage.DeleteFolderAsync(package.StorageFolder, ct);
+            await storage.DeleteFolderAsync(folder, ct);
             throw;
         }
         finally { File.Delete(temp); }
-        db.Add(package);
+        db.AddRange(result);
         await db.SaveChangesAsync(ct);
-        return package;
+        return result;
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
@@ -63,7 +79,9 @@ public sealed class PackageService(DbContext db, IFileStorage storage, ITenantCo
         var p = await db.Set<ContentPackage>().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("gói nội dung");
         db.Remove(p);
         await db.SaveChangesAsync(ct);
-        await storage.DeleteFolderAsync(p.StorageFolder, ct);
+        // Gói cmi5 nhiều AU dùng chung thư mục: chỉ xoá file khi không còn AU nào của gói
+        if (!await db.Set<ContentPackage>().AnyAsync(x => x.StorageFolder == p.StorageFolder, ct))
+            await storage.DeleteFolderAsync(p.StorageFolder, ct);
     }
 
     /// <summary>Đường dẫn vật lý của một file trong gói (đã chống truy cập ra ngoài thư mục gói).</summary>

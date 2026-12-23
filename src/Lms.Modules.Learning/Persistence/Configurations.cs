@@ -154,6 +154,8 @@ internal sealed class PackageConfig : IEntityTypeConfiguration<ContentPackage>
         b.Property(x => x.LaunchPath).HasMaxLength(1000);
         b.Property(x => x.ActivityId).HasMaxLength(1000);
         b.Property(x => x.OriginalFileName).HasMaxLength(300);
+        b.Property(x => x.UnitTitle).HasMaxLength(300);
+        b.HasIndex(x => x.StorageFolder);
         b.Property(x => x.MoveOn).HasMaxLength(30);
         b.Property(x => x.MasteryScore).HasPrecision(5, 4);
     }

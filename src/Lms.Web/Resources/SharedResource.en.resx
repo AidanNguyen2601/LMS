@@ -2191,4 +2191,11 @@
   <data name="Không tìm thấy người dùng có email: {s0}" xml:space="preserve"><value>No user found with email: {s0}</value></data>
   <data name="Nhập email, mỗi dòng một người." xml:space="preserve"><value>Enter emails, one person per line.</value></data>
   <data name="Thêm người dùng (nhập email, mỗi dòng một người)" xml:space="preserve"><value>Add users (enter emails, one per line)</value></data>
+  <data name="Hỗ trợ SCORM 1.2, SCORM 2004 (imsmanifest.xml), xAPI/Tin Can (tincan.xml) và cmi5 (cmi5.xml; gói nhiều AU tạo mỗi AU một gói), tối đa 1 GB. Gói lớn được tải theo từng phần: mạng chập chờn sẽ tự nối tiếp. Sau khi tải lên, tạo bài giảng loại &quot;SCORM / xAPI&quot; và chọn gói, hoặc bấm &quot;Thêm vào khoá học&quot; để tạo một chương với mỗi AU là một bài." xml:space="preserve"><value>Supports SCORM 1.2, SCORM 2004 (imsmanifest.xml), xAPI/Tin Can (tincan.xml) and cmi5 (cmi5.xml; a package with several AUs creates one package per AU), up to 1 GB. Large packages are uploaded in parts and resume automatically on an unstable connection. After uploading, create a lesson of type &quot;SCORM / xAPI&quot; and choose the package, or click &quot;Add to course&quot; to create a section with one lesson per AU.</value></data>
+  <data name="Thêm vào khoá học thành một chương" xml:space="preserve"><value>Add to a course as a section</value></data>
+  <data name="Thêm vào khoá học thành một chương ({0} bài, mỗi AU một bài)" xml:space="preserve"><value>Add to a course as a section ({0} lessons, one per AU)</value></data>
+  <data name="— Chọn khoá học —" xml:space="preserve"><value>— Choose a course —</value></data>
+  <data name="Tên chương (để trống = tên gói)" xml:space="preserve"><value>Section name (blank = package name)</value></data>
+  <data name="Đã thêm chương vào khoá học." xml:space="preserve"><value>Section added to the course.</value></data>
+  <data name="cmi5.xml có hai AU trùng id: {s0}." xml:space="preserve"><value>cmi5.xml has two AUs with the same id: {s0}.</value></data>
 </root>

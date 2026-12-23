@@ -158,7 +158,7 @@ public static class XapiFormat
 }
 
 /// <summary>Một AU (assignable unit) của gói cmi5 đọc từ cmi5.xml.</summary>
-public sealed record Cmi5Au(string Id, string Url, string? Title, string MoveOn, decimal? MasteryScore, string LaunchMethod, string? LaunchParameters);
+public sealed record Cmi5Au(string Id, string Url, string? Title, string MoveOn, decimal? MasteryScore, string LaunchMethod, string? LaunchParameters, string? Block = null);
 
 /// <summary>cmi5 (xAPI profile cho LMS): đọc cmi5.xml, quy tắc moveOn, động từ chuẩn. Thuần C# — xem tests.</summary>
 public static class Cmi5Rules
@@ -178,26 +178,43 @@ public static class Cmi5Rules
 
     public static readonly string[] MoveOnValues = ["Passed", "Completed", "CompletedAndPassed", "CompletedOrPassed", "NotApplicable"];
 
+    /// <summary>Đọc cmi5.xml, lấy AU đầu tiên. Gói nhiều AU dùng <see cref="ParseAll"/>.</summary>
+    public static Cmi5Au Parse(string xml) => ParseAll(xml)[0];
+
+    private static string? LangTitle(XElement? parent) =>
+        parent?.Elements().FirstOrDefault(e => e.Name.LocalName == "title")?.Descendants().FirstOrDefault(e => e.Name.LocalName == "langstring")?.Value.Trim();
+
+    /// <summary>Tên khoá học trong cmi5.xml (course/title).</summary>
+    public static string? CourseTitle(string xml) => LangTitle(XDocument.Parse(xml).Descendants().FirstOrDefault(e => e.Name.LocalName == "course"));
+
     /// <summary>
-    /// Đọc cmi5.xml: lấy AU đầu tiên (gói một AU — phổ biến nhất). url tương đối với vị trí cmi5.xml; url tuyệt đối (AU chạy ở máy chủ khác) chưa hỗ trợ.
-    /// moveOn mặc định NotApplicable theo chuẩn.
+    /// Đọc mọi AU trong cmi5.xml theo thứ tự xuất hiện (kể cả AU trong block, block lồng nhau); Block = tên block chứa AU gần nhất.
+    /// url tương đối với vị trí cmi5.xml; url tuyệt đối (AU chạy ở máy chủ khác) chưa hỗ trợ. moveOn mặc định NotApplicable theo chuẩn.
     /// </summary>
-    public static Cmi5Au Parse(string xml)
+    public static List<Cmi5Au> ParseAll(string xml)
     {
         var doc = XDocument.Parse(xml);
-        var au = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "au") ?? throw new ValidationException("cmi5.xml không có AU nào.");
+        var list = doc.Descendants().Where(e => e.Name.LocalName == "au").Select(ParseAu).ToList();
+        if (list.Count == 0) throw new ValidationException("cmi5.xml không có AU nào.");
+        if (list.GroupBy(a => a.Id).FirstOrDefault(g => g.Count() > 1) is { } dup) throw new ValidationException($"cmi5.xml có hai AU trùng id: {dup.Key}.");
+        return list;
+    }
+
+    private static Cmi5Au ParseAu(XElement au)
+    {
         var id = au.Attribute("id")?.Value.Trim();
         if (string.IsNullOrEmpty(id)) throw new ValidationException("AU trong cmi5.xml thiếu id.");
         var url = au.Elements().FirstOrDefault(e => e.Name.LocalName == "url")?.Value.Trim();
         if (string.IsNullOrEmpty(url)) throw new ValidationException("AU trong cmi5.xml thiếu url.");
         if (Uri.TryCreate(url, UriKind.Absolute, out var abs) && abs.Scheme is "http" or "https")
             throw new ValidationException("AU chạy ở máy chủ ngoài (url tuyệt đối) chưa được hỗ trợ — cần gói có nội dung bên trong file zip.");
-        var title = au.Elements().FirstOrDefault(e => e.Name.LocalName == "title")?.Descendants().FirstOrDefault(e => e.Name.LocalName == "langstring")?.Value.Trim();
+        var title = LangTitle(au);
         var moveOn = au.Attribute("moveOn")?.Value.Trim() is { Length: > 0 } m ? m : "NotApplicable";
         if (!MoveOnValues.Contains(moveOn)) throw new ValidationException($"moveOn không hợp lệ: {moveOn}.");
         decimal? mastery = decimal.TryParse(au.Attribute("masteryScore")?.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms) && ms is >= 0 and <= 1 ? ms : null;
         var launchParams = au.Elements().FirstOrDefault(e => e.Name.LocalName == "launchParameters")?.Value.Trim();
-        return new Cmi5Au(id, url, title, moveOn, mastery, au.Attribute("launchMethod")?.Value ?? "AnyWindow", string.IsNullOrEmpty(launchParams) ? null : launchParams);
+        var block = LangTitle(au.Ancestors().FirstOrDefault(e => e.Name.LocalName == "block"));
+        return new Cmi5Au(id, url, title, moveOn, mastery, au.Attribute("launchMethod")?.Value ?? "AnyWindow", string.IsNullOrEmpty(launchParams) ? null : launchParams, block);
     }
 
     /// <summary>AU coi là đã thoả điều kiện (học viên hoàn thành bài) khi đáp ứng moveOn.</summary>

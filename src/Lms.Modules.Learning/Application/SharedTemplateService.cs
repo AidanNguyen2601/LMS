@@ -93,17 +93,23 @@ public sealed class SharedTemplateService(DbContext db, IFileStorage storage, IT
         // Gói nội dung: sao chép thư mục đã giải nén sang doanh nghiệp đích
         var packageMap = new Dictionary<Guid, Guid>();
         var copiedFolders = new List<string>();
+        var folderMap = new Dictionary<string, string>();
         foreach (var pkg in await db.Set<ContentPackage>().IgnoreQueryFilters().AsNoTracking()
                      .Where(p => p.TenantId == pid && lessons.Select(l => l.PackageId).Contains(p.Id)).ToListAsync(ct))
         {
             var np = new ContentPackage
             {
                 Title = pkg.Title, Standard = pkg.Standard, LaunchPath = pkg.LaunchPath, ActivityId = pkg.ActivityId, MoveOn = pkg.MoveOn, MasteryScore = pkg.MasteryScore,
-                SizeBytes = pkg.SizeBytes, OriginalFileName = pkg.OriginalFileName,
+                SizeBytes = pkg.SizeBytes, OriginalFileName = pkg.OriginalFileName, UnitTitle = pkg.UnitTitle, SortOrder = pkg.SortOrder,
             };
-            np.StorageFolder = $"{target}/packages/{np.Id:N}";
-            CopyDirectory(storage.GetPhysicalPath(pkg.StorageFolder), storage.GetPhysicalPath(np.StorageFolder));
-            copiedFolders.Add(np.StorageFolder);
+            // Gói cmi5 nhiều AU dùng chung thư mục: chỉ chép thư mục một lần cho mọi AU của gói
+            if (folderMap.TryGetValue(pkg.StorageFolder, out var copied)) np.StorageFolder = copied;
+            else
+            {
+                np.StorageFolder = folderMap[pkg.StorageFolder] = $"{target}/packages/{np.Id:N}";
+                CopyDirectory(storage.GetPhysicalPath(pkg.StorageFolder), storage.GetPhysicalPath(np.StorageFolder));
+                copiedFolders.Add(np.StorageFolder);
+            }
             db.Add(np);
             packageMap[pkg.Id] = np.Id;
         }

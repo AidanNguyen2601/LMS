@@ -49,8 +49,18 @@ public static class PackageManifestParser
         return new PackageManifest(PackageStandard.Xapi, NormalizePath(launch), title, activity.Attribute("id")?.Value);
     }
 
-    /// <summary>Đọc manifest trong file zip (gốc hoặc một thư mục con duy nhất).</summary>
+    /// <summary>Đọc manifest trong file zip (gốc hoặc một thư mục con duy nhất). Gói cmi5 nhiều AU: trả AU đầu tiên — dùng <see cref="ReadUnitsFromZip"/> để lấy đủ.</summary>
     public static (PackageManifest Manifest, string RootPrefix) ReadFromZip(ZipArchive zip)
+    {
+        var (units, _, prefix) = ReadUnitsFromZip(zip);
+        return (units[0], prefix);
+    }
+
+    /// <summary>
+    /// Đọc manifest trong file zip: SCORM/xAPI cho một đơn vị; cmi5 cho mỗi AU một đơn vị (theo thứ tự trong cmi5.xml).
+    /// PackageTitle = tên khoá học (cmi5) hoặc tên trong manifest. LaunchPath đã gồm thư mục chứa manifest.
+    /// </summary>
+    public static (List<PackageManifest> Units, string? PackageTitle, string RootPrefix) ReadUnitsFromZip(ZipArchive zip)
     {
         // Ưu tiên: cmi5.xml (cmi5) → imsmanifest.xml (SCORM) → tincan.xml (xAPI); manifest ở thư mục nông nhất
         static int Rank(string name) => name.Equals("cmi5.xml", StringComparison.OrdinalIgnoreCase) ? 0 : name.StartsWith("ims", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
@@ -61,19 +71,28 @@ public static class PackageManifestParser
         using var reader = new StreamReader(entry.Open());
         var xml = reader.ReadToEnd();
         var prefix = entry.FullName[..^entry.Name.Length];
-        var manifest = Rank(entry.Name) switch
-        {
-            0 => ParseCmi5(xml),
-            1 => ParseScorm(xml),
-            _ => ParseTinCan(xml),
-        };
-        return (manifest with { LaunchPath = prefix + manifest.LaunchPath }, prefix);
+        if (Rank(entry.Name) == 0)
+            return (ParseCmi5All(xml).Select(m => m with { LaunchPath = prefix + m.LaunchPath }).ToList(), Cmi5Rules.CourseTitle(xml), prefix);
+        var manifest = Rank(entry.Name) == 1 ? ParseScorm(xml) : ParseTinCan(xml);
+        return ([manifest with { LaunchPath = prefix + manifest.LaunchPath }], manifest.Title, prefix);
     }
 
     public static PackageManifest ParseCmi5(string xml)
     {
         var au = Cmi5Rules.Parse(xml);
         return new PackageManifest(PackageStandard.Cmi5, NormalizePath(au.Url), au.Title, au.Id, au.MoveOn, au.MasteryScore);
+    }
+
+    /// <summary>Mỗi AU của cmi5.xml thành một đơn vị (Title = tên AU, kèm tên block nếu có).</summary>
+    public static List<PackageManifest> ParseCmi5All(string xml) =>
+        Cmi5Rules.ParseAll(xml).Select(au => new PackageManifest(PackageStandard.Cmi5, NormalizePath(au.Url),
+            au.Block is { Length: > 0 } b && au.Title is { Length: > 0 } t ? $"{b} — {t}" : au.Title ?? au.Block, au.Id, au.MoveOn, au.MasteryScore)).ToList();
+
+    /// <summary>Tên gói cho từng đơn vị: một đơn vị → tên gói; nhiều AU → "Tên gói — tên AU" (AU không tên → "AU n").</summary>
+    public static string UnitTitle(string baseTitle, string? unitTitle, int index, int count)
+    {
+        var t = count <= 1 ? baseTitle : $"{baseTitle} — {(string.IsNullOrWhiteSpace(unitTitle) ? $"AU {index + 1}" : unitTitle.Trim())}";
+        return t.Length <= 300 ? t : t[..300];
     }
 
     public static string NormalizePath(string path) => path.Replace('\\', '/').TrimStart('/');

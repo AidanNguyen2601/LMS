@@ -249,6 +249,35 @@ public sealed class CourseAdminService(DbContext db, IFileStorage storage, ICloc
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Thêm một chương từ gói nội dung: mỗi AU của gói cmi5 (hoặc gói SCORM/xAPI duy nhất) thành một bài bắt buộc, theo thứ tự trong cmi5.xml.
+    /// Tên chương để trống = tên gói.
+    /// </summary>
+    public async Task<CourseSection> AddPackageSectionAsync(Guid courseId, Guid packageId, string? sectionTitle, CancellationToken ct = default)
+    {
+        var pkg = await db.Set<ContentPackage>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == packageId, ct) ?? throw new NotFoundException("gói nội dung");
+        var units = await db.Set<ContentPackage>().AsNoTracking().Where(p => p.StorageFolder == pkg.StorageFolder)
+            .OrderBy(p => p.SortOrder).ThenBy(p => p.CreatedAt).ToListAsync(ct);
+        var course = await GetAsync(courseId, ct);
+        var title = string.IsNullOrWhiteSpace(sectionTitle) ? PackageGroupTitle(pkg) : sectionTitle.Trim();
+        new Guard().MaxLength(title, 300, nameof(sectionTitle), "Tên chương").ThrowIfInvalid();
+        var section = new CourseSection { CourseId = courseId, Title = title, SortOrder = course.Sections.Select(s => s.SortOrder).DefaultIfEmpty(0).Max() + 1 };
+        course.Sections.Add(section);
+        var order = course.Lessons.Select(l => l.SortOrder).DefaultIfEmpty(0).Max();
+        foreach (var u in units)
+            course.Lessons.Add(new Lesson
+            {
+                CourseId = courseId, SectionId = section.Id, Title = u.UnitTitle is { Length: > 0 } ut ? ut : u.Title, Type = LessonType.Package,
+                PackageId = u.Id, IsRequired = true, SortOrder = ++order,
+            });
+        await db.SaveChangesAsync(ct);
+        return section;
+    }
+
+    /// <summary>Tên chung của gói (bỏ phần " — tên AU" ở gói cmi5 nhiều AU).</summary>
+    public static string PackageGroupTitle(ContentPackage p) =>
+        p.UnitTitle is { Length: > 0 } ut && p.Title.EndsWith(" — " + ut, StringComparison.Ordinal) ? p.Title[..^(ut.Length + 3)] : p.Title;
+
     // ---------- Bài giảng ----------
     public async Task<Lesson> SaveLessonAsync(Guid courseId, Guid? lessonId, LessonInput input, CancellationToken ct = default)
     {

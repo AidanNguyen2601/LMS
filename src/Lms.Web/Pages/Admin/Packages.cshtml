@@ -13,18 +13,40 @@
             <div class="d-flex justify-content-between mt-1"><span class="small upload-label"></span><button type="button" class="btn btn-sm btn-link p-0 text-danger upload-cancel">Huỷ</button></div>
         </div>
     </form>
-    <div class="form-text">Hỗ trợ SCORM 1.2, SCORM 2004 (imsmanifest.xml), xAPI/Tin Can (tincan.xml) và cmi5 (cmi5.xml, lấy AU đầu tiên), tối đa 1 GB. Gói lớn được tải theo từng phần: mạng chập chờn sẽ tự nối tiếp. Sau khi tải lên, tạo bài giảng loại "SCORM / xAPI" và chọn gói.</div>
+    <div class="form-text">Hỗ trợ SCORM 1.2, SCORM 2004 (imsmanifest.xml), xAPI/Tin Can (tincan.xml) và cmi5 (cmi5.xml; gói nhiều AU tạo mỗi AU một gói), tối đa 1 GB. Gói lớn được tải theo từng phần: mạng chập chờn sẽ tự nối tiếp. Sau khi tải lên, tạo bài giảng loại "SCORM / xAPI" và chọn gói, hoặc bấm "Thêm vào khoá học" để tạo một chương với mỗi AU là một bài.</div>
 </div></div>
 <div class="card"><table class="table align-middle mb-0">
     <thead><tr><th>Tên</th><th>Chuẩn</th><th>File khởi chạy</th><th>Dung lượng</th><th>Tải lên</th><th></th></tr></thead>
     <tbody>
-    @if (Model.Items.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">Chưa có gói nào.</td></tr> }
-    @foreach (var p in Model.Items)
+    @if (Model.Groups.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">Chưa có gói nào.</td></tr> }
+    @foreach (var g in Model.Groups)
     {
-        <tr><td class="fw-medium">@p.Title<div class="small text-muted">@p.OriginalFileName</div></td><td>@Labels.Of(p.Standard)</td>
-            <td class="small text-break"><a href="/content/@p.Id/@p.LaunchPath" target="_blank">@p.LaunchPath</a></td>
-            <td class="small">@((p.SizeBytes / 1024.0 / 1024).ToString("0.#")) MB</td><td class="small">@Time.Date(p.CreatedAt)</td>
-            <td><form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" data-confirm="Xoá gói?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+        var first = g[0];
+        foreach (var p in g)
+        {
+            <tr class="@(p != first ? "border-top-0" : "")">
+                <td class="fw-medium @(p != first ? "ps-4" : "")">@(p != first ? (p.UnitTitle ?? p.Title) : p.Title)
+                    @if (p == first) { <div class="small text-muted">@p.OriginalFileName@(g.Count > 1 ? $" · {g.Count} AU" : "")</div> }
+                </td>
+                <td>@Labels.Of(p.Standard)</td>
+                <td class="small text-break"><a href="/content/@p.Id/@p.LaunchPath" target="_blank">@p.LaunchPath</a></td>
+                <td class="small">@if (p == first) { @((p.SizeBytes / 1024.0 / 1024).ToString("0.#"))<text> MB</text> }</td>
+                <td class="small">@if (p == first) { @Time.Date(p.CreatedAt) }</td>
+                <td><form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" data-confirm="Xoá gói?"><button class="btn btn-sm btn-light text-danger" title="Xoá"><i class="bi bi-trash"></i></button></form></td>
+            </tr>
+        }
+        <tr><td colspan="6" class="pt-0 border-top-0">
+            <details><summary class="small text-primary">Thêm vào khoá học thành một chương@(g.Count > 1 ? $" ({g.Count} bài, mỗi AU một bài)" : "")</summary>
+                <form method="post" asp-page-handler="AddSection" asp-route-id="@first.Id" class="row g-2 align-items-end mt-1">
+                    <div class="col-md-5"><label class="form-label small">Khoá học</label>
+                        <select class="form-select form-select-sm" name="courseId" required><option value="">— Chọn khoá học —</option>
+                            @foreach (var c in Model.Courses) { <option value="@c.Id">@c.Name</option> }
+                        </select></div>
+                    <div class="col-md-5"><label class="form-label small">Tên chương (để trống = tên gói)</label><input class="form-control form-control-sm" name="sectionTitle" maxlength="300" placeholder="@Lms.Modules.Learning.Application.CourseAdminService.PackageGroupTitle(first)" /></div>
+                    <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-plus-lg me-1"></i>Thêm chương</button></div>
+                </form>
+            </details>
+        </td></tr>
     }
     </tbody>
 </table></div>

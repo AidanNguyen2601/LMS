@@ -114,4 +114,51 @@ public class Cmi5RulesTests
     [InlineData("NotApplicable", false, false, true)]
     public void IsSatisfied_FollowsMoveOn(string moveOn, bool completed, bool passed, bool expected) =>
         Assert.Equal(expected, Cmi5Rules.IsSatisfied(moveOn, completed, passed));
+
+    private const string MultiXml = """
+        <courseStructure xmlns="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd">
+          <course id="https://c/2"><title><langstring>An toàn lao động</langstring></title></course>
+          <au id="https://c/2/au/intro"><title><langstring>Giới thiệu</langstring></title><url>intro/index.html</url></au>
+          <block id="https://c/2/b/1"><title><langstring>Phần 1</langstring></title>
+            <au id="https://c/2/au/1" moveOn="Passed" masteryScore="0.7"><title><langstring>Bài kiểm tra</langstring></title><url>p1/quiz.html</url></au>
+            <block id="https://c/2/b/1a"><title><langstring>Phần 1A</langstring></title>
+              <au id="https://c/2/au/2"><url>p1a/index.html</url></au>
+            </block>
+          </block>
+        </courseStructure>
+        """;
+
+    [Fact]
+    public void ParseAll_ReadsEveryAu_InOrder_WithBlockTitle()
+    {
+        var all = Cmi5Rules.ParseAll(MultiXml);
+        Assert.Equal(["https://c/2/au/intro", "https://c/2/au/1", "https://c/2/au/2"], all.Select(a => a.Id));
+        Assert.Null(all[0].Block);
+        Assert.Equal("Phần 1", all[1].Block);
+        Assert.Equal("Phần 1A", all[2].Block);                    // block gần nhất
+        Assert.Equal("An toàn lao động", Cmi5Rules.CourseTitle(MultiXml));
+        var units = PackageManifestParser.ParseCmi5All(MultiXml);
+        Assert.Equal(["Giới thiệu", "Phần 1 — Bài kiểm tra", "Phần 1A"], units.Select(u => u.Title));
+        Assert.Equal("Passed", units[1].MoveOn);
+        Assert.Equal("p1/quiz.html", units[1].LaunchPath);
+    }
+
+    [Fact]
+    public void ParseAll_RejectsDuplicateAuId() =>
+        Assert.Throws<Lms.SharedKernel.Errors.ValidationException>(() =>
+            Cmi5Rules.ParseAll("<courseStructure><au id='a'><url>a.html</url></au><au id='a'><url>b.html</url></au></courseStructure>"));
+
+    [Theory]
+    [InlineData("Gói", "AU", 0, 1, "Gói")]
+    [InlineData("Gói", "Bài 1", 0, 2, "Gói — Bài 1")]
+    [InlineData("Gói", null, 1, 2, "Gói — AU 2")]
+    public void UnitTitle_NamesEachAu(string baseTitle, string? unit, int index, int count, string expected) =>
+        Assert.Equal(expected, PackageManifestParser.UnitTitle(baseTitle, unit, index, count));
+
+    [Fact]
+    public void PackageGroupTitle_StripsAuSuffix()
+    {
+        Assert.Equal("Gói", Lms.Modules.Learning.Application.CourseAdminService.PackageGroupTitle(new() { Title = "Gói — Phần 1 — Bài", UnitTitle = "Phần 1 — Bài" }));
+        Assert.Equal("Gói lẻ", Lms.Modules.Learning.Application.CourseAdminService.PackageGroupTitle(new() { Title = "Gói lẻ" }));
+    }
 }
