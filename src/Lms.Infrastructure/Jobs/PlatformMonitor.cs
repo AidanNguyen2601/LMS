@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lms.Infrastructure.Jobs;
 
 public sealed record JobBeat(string Name, DateTime? LastStartedAt, DateTime? LastFinishedAt, TimeSpan? LastDuration, int Runs, string? LastError, DateTime? LastErrorAt,
-    string Machine = "");
+    string Machine = "", DateTime? FirstSeen = null);
 
 /// <summary>
 /// Nhịp chạy job nền: giữ trong bộ nhớ và ghi xuống bảng org.job_heartbeats (mỗi máy chủ một dòng) để trang Theo dõi hệ thống thấy mọi máy chủ.
@@ -48,15 +48,39 @@ public sealed class JobHeartbeat(IServiceScopeFactory? scopes = null)
             row.LastStartedAt = b.LastStartedAt; row.LastFinishedAt = b.LastFinishedAt; row.LastDurationMs = (long?)b.LastDuration?.TotalMilliseconds;
             row.Runs = b.Runs; row.LastError = b.LastError is { Length: > 1000 } e ? e[..1000] : b.LastError; row.LastErrorAt = b.LastErrorAt;
             await db.SaveChangesAsync(ct);
+            // Dọn dòng của máy chủ đã gỡ từ lâu
+            var old = DateTime.UtcNow - DeleteAfter;
+            await db.Set<JobHeartbeatRecord>().Where(r => (r.LastFinishedAt ?? r.LastStartedAt ?? r.CreatedAt) < old).ExecuteDeleteAsync(ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException) { /* không làm hỏng job vì không ghi được nhịp */ }
     }
 
-    /// <summary>Nhịp của mọi máy chủ (đọc database). Máy chủ không chạy job quá 7 ngày bị ẩn.</summary>
+    /// <summary>Nhịp của mọi máy chủ đang chạy (đọc database), đã ẩn máy chủ cũ — xem <see cref="Visible"/>.</summary>
     public static async Task<List<JobBeat>> AllAsync(DbContext db, DateTime now, CancellationToken ct = default) =>
-        (await db.Set<JobHeartbeatRecord>().AsNoTracking().Where(r => (r.LastFinishedAt ?? r.LastStartedAt) > now.AddDays(-7)).OrderBy(r => r.Name).ThenBy(r => r.Machine).ToListAsync(ct))
-        .Select(r => new JobBeat(r.Name, r.LastStartedAt, r.LastFinishedAt, r.LastDurationMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null, r.Runs, r.LastError, r.LastErrorAt, r.Machine))
-        .ToList();
+        Visible((await db.Set<JobHeartbeatRecord>().AsNoTracking().Where(r => (r.LastFinishedAt ?? r.LastStartedAt) > now - HideAfter).ToListAsync(ct))
+            .Select(r => new JobBeat(r.Name, r.LastStartedAt, r.LastFinishedAt, r.LastDurationMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null, r.Runs, r.LastError, r.LastErrorAt, r.Machine, r.CreatedAt)), now);
+
+    /// <summary>Không hiện máy chủ im lặng quá 7 ngày; dòng quá 30 ngày bị xoá khi ghi nhịp.</summary>
+    public static readonly TimeSpan HideAfter = TimeSpan.FromDays(7);
+    public static readonly TimeSpan DeleteAfter = TimeSpan.FromDays(30);
+    /// <summary>Máy không phải mới nhất mà im lặng quá 1 ngày thì ẩn (máy đã gỡ).</summary>
+    public static readonly TimeSpan SilentAfter = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// Lọc nhịp cần hiện (thuần C#, có unit test): mỗi job luôn hiện máy chạy gần nhất (để thấy job bị đứng). Máy khác bị ẩn khi
+    /// đã bị thay — có máy bắt đầu chạy job sau lần chạy cuối của nó (build lại container, tên máy mới) — hoặc im lặng quá 1 ngày.
+    /// Nhiều máy chủ chạy cùng lúc thì đều hiện.
+    /// </summary>
+    public static List<JobBeat> Visible(IEnumerable<JobBeat> beats, DateTime now)
+    {
+        static DateTime Seen(JobBeat b) => b.LastFinishedAt ?? b.LastStartedAt ?? DateTime.MinValue;
+        return beats.GroupBy(b => b.Name).SelectMany(g =>
+        {
+            var newest = g.Max(Seen);
+            return g.Where(b => Seen(b) == newest
+                || Seen(b) > now - SilentAfter && !g.Any(o => o.Machine != b.Machine && o.FirstSeen is { } first && first > Seen(b)));
+        }).OrderBy(b => b.Name).ThenBy(b => b.Machine).ToList();
+    }
 }
 
 public enum MonitorLevel { Ok = 0, Warning = 1, Error = 2 }
