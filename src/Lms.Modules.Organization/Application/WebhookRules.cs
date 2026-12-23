@@ -58,6 +58,22 @@ public static class WebhookRules
         return null;
     }
 
+    /// <summary>
+    /// Địa chỉ mạng nội bộ / đặc biệt (loopback, 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10, 0/8, multicast, ::1, fc00::/7, fe80::/10).
+    /// Webhook mặc định không gửi tới các địa chỉ này (chống SSRF giữa các doanh nghiệp); bật Webhooks:AllowPrivateNetwork khi ERP nằm trong mạng nội bộ.
+    /// </summary>
+    public static bool IsPrivateAddress(IPAddress ip)
+    {
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        if (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any)) return true;
+        var b = ip.GetAddressBytes();
+        if (b.Length == 4)
+            return b[0] == 10 || b[0] == 0 || b[0] >= 224
+                   || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254)
+                   || (b[0] == 100 && b[1] >= 64 && b[1] <= 127);
+        return ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.IsIPv6Multicast || (b[0] & 0xFE) == 0xFC;
+    }
+
     public static bool IsBlockedHost(string host)
     {
         if (host.Equals("metadata", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".internal", StringComparison.OrdinalIgnoreCase)) return true;

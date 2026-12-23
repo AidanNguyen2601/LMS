@@ -518,6 +518,14 @@ public class ProctoringTests(LmsFixture f)
             await db.SaveChangesAsync();
             examId = exam.Id;
             var attempts = s.ServiceProvider.GetRequiredService<AttemptService>();
+            // Khoá AT-01 học theo thứ tự: chưa học các bài trước thì chưa được thi (chặn gọi thẳng bằng id đề)
+            var examLesson = await db.Set<Lesson>().AsNoTracking().FirstAsync(l => l.ExamId == examId);
+            var info = await attempts.GetInfoAsync(user.Id, examId);
+            Assert.Equal("Bài này chưa mở. Hãy hoàn thành các bài bắt buộc phía trước.", info.Reason);
+            await Assert.ThrowsAsync<ValidationException>(() => attempts.StartAsync(user.Id, examId, proctorConsent: true));
+            var progress = s.ServiceProvider.GetRequiredService<ProgressService>();
+            foreach (var l in await db.Set<Lesson>().AsNoTracking().Where(l => l.CourseId == examLesson.CourseId && l.Type != LessonType.Exam).ToListAsync())
+                await progress.CompleteByIdAsync(user.Id, l.Id);
             await Assert.ThrowsAsync<ValidationException>(() => attempts.StartAsync(user.Id, examId, proctorConsent: false)); // chưa đồng ý
             attemptId = (await attempts.StartAsync(user.Id, examId, proctorConsent: true)).Id;
             Assert.NotNull((await db.Set<ExamAttempt>().AsNoTracking().SingleAsync(a => a.Id == attemptId)).ProctorConsentAt);
@@ -2970,5 +2978,54 @@ public class MultiServerStateTests(LmsFixture f)
         Assert.Equal("lỗi thử", beat.LastError);
         Assert.Equal(Lms.Infrastructure.Jobs.JobHeartbeat.MachineName, beat.Machine);
         await db.Set<JobHeartbeatRecord>().Where(r => r.Name == name).ExecuteDeleteAsync();
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class ExamAccessTests(LmsFixture f)
+{
+    [Fact]
+    public async Task Exam_RequiresEnrollment()
+    {
+        var admin = await f.DemoUserAsync("admin@demo.vn");   // không ghi danh AT-01? kiểm tra theo người chưa có ghi danh nào với khoá chứa đề
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var exam = await db.Set<Exam>().AsNoTracking().FirstAsync(e => e.Title == "Kiểm tra An toàn thông tin");
+        var lesson = await db.Set<Lesson>().AsNoTracking().FirstAsync(l => l.ExamId == exam.Id);
+        var outsider = await db.Set<User>().AsNoTracking()
+            .Where(u => !db.Set<Enrollment>().Any(e => e.UserId == u.Id && e.CourseId == lesson.CourseId)).Select(u => u.Id).FirstOrDefaultAsync();
+        if (outsider == Guid.Empty)   // dữ liệu demo giao AT-01 cho mọi người: tạm bỏ ghi danh của admin
+        {
+            outsider = admin.Id;
+            await db.Set<Enrollment>().Where(e => e.UserId == outsider && e.CourseId == lesson.CourseId).ExecuteUpdateAsync(x => x.SetProperty(e => e.UserId, Guid.Empty));
+        }
+        try
+        {
+            var attempts = s.ServiceProvider.GetRequiredService<AttemptService>();
+            Assert.Equal("Bạn cần ghi danh khoá học trước khi học.", (await attempts.GetInfoAsync(outsider, exam.Id)).Reason);
+            await Assert.ThrowsAsync<ValidationException>(() => attempts.StartAsync(outsider, exam.Id));
+        }
+        finally
+        {
+            await db.Set<Enrollment>().Where(e => e.UserId == Guid.Empty && e.CourseId == lesson.CourseId).ExecuteUpdateAsync(x => x.SetProperty(e => e.UserId, outsider));
+        }
+    }
+}
+
+[Collection(DbCollection.Name)]
+public class LessonLockTests(LmsFixture f)
+{
+    [Fact]
+    public async Task LearnerCannotSkipSequence_ViaApi()
+    {
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        await using var s = f.Scope();
+        var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
+        var course = await db.Set<Course>().AsNoTracking().FirstAsync(c => c.Code == "AT-01");   // học theo thứ tự
+        var video = await db.Set<Lesson>().AsNoTracking().FirstAsync(l => l.CourseId == course.Id && l.Type == LessonType.Video);
+        var progress = s.ServiceProvider.GetRequiredService<ProgressService>();
+        if (await progress.LessonBlockReasonAsync(cuong.Id, video.Id) is null) return;   // đã học bài trước ở test khác
+        await Assert.ThrowsAsync<ForbiddenException>(() => progress.RecordVideoAsync(cuong.Id, video.Id, 300, 300, 120));
+        Assert.False(await db.Set<LessonProgress>().AnyAsync(p => p.UserId == cuong.Id && p.LessonId == video.Id && p.Status == EnrollmentStatus.Completed));
     }
 }

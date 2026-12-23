@@ -66,7 +66,10 @@ public static class DependencyInjection
         services.AddHttpClient("zoom", c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient("graph", c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient("fcm", c => c.Timeout = TimeSpan.FromSeconds(15));
-        services.AddHttpClient("webhook", c => c.Timeout = TimeSpan.FromSeconds(10)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        // Webhook: không theo chuyển hướng; chặn địa chỉ nội bộ ngay lúc kết nối (sau khi phân giải DNS — chống cả tên miền trỏ về IP nội bộ)
+        var allowPrivate = string.Equals(config["Webhooks:AllowPrivateNetwork"], "true", StringComparison.OrdinalIgnoreCase);
+        services.AddHttpClient("webhook", c => c.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => Lms.Infrastructure.Webhooks.SafeWebhookHandler.Create(allowPrivate));
         services.AddScoped<Lms.Modules.Organization.Application.IWebhookTransport, Lms.Infrastructure.Webhooks.HttpWebhookTransport>();
         services.AddHostedService<Lms.Infrastructure.Webhooks.WebhookWorker>();
         services.AddSingleton<IPushSender, Lms.Infrastructure.Push.FcmPushSender>();

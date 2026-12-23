@@ -71,6 +71,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_ENDPOINT:-}
       # Email đội vận hành nhận thêm cảnh báo hệ thống của mọi doanh nghiệp (để trống = chỉ báo quản trị từng doanh nghiệp)
       Alerts__Email: ${ALERT_EMAIL:-}
+      Webhooks__AllowPrivateNetwork: ${WEBHOOK_ALLOW_PRIVATE_NETWORK:-false}   # true: cho webhook gửi tới địa chỉ mạng nội bộ (ERP trong mạng LAN)
       # SSO (để trống = tắt)
       Sso__Microsoft__ClientId: ${SSO_MICROSOFT_CLIENT_ID:-}
       Sso__Microsoft__ClientSecret: ${SSO_MICROSOFT_CLIENT_SECRET:-}

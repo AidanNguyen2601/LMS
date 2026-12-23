@@ -21,7 +21,7 @@ public sealed record ResultView(ExamAttempt Attempt, Exam Exam, bool ShowScore, 
 public sealed record PendingReviewItem(Guid AttemptQuestionId, Guid AttemptId, string ExamTitle, Guid UserId, string QuestionText, string? Answer, decimal Points, DateTime SubmittedAt);
 
 /// <summary>Làm bài thi: bắt đầu lượt, lưu đáp án (tự lưu), nộp bài, chấm tự động/chấm tay, xem kết quả.</summary>
-public sealed class AttemptService(DbContext db, IClock clock, IEventBus events, INotificationService notifications)
+public sealed class AttemptService(DbContext db, IClock clock, IEventBus events, INotificationService notifications, Lms.Modules.Learning.Application.ProgressService progress)
 {
     /// <summary>Thời gian ân hạn khi nộp bài trễ do mạng chậm.</summary>
     private static readonly TimeSpan Grace = TimeSpan.FromSeconds(30);
@@ -41,9 +41,26 @@ public sealed class AttemptService(DbContext db, IClock clock, IEventBus events,
         else if (exam.AvailableTo < now) reason = "Đề thi đã đóng.";
         else if (passed) reason = "Bạn đã đạt bài thi này.";
         else if (inProgress is null && exam.MaxAttempts > 0 && done.Count >= exam.MaxAttempts) reason = $"Bạn đã dùng hết {exam.MaxAttempts} lượt thi.";
+        // Chỉ thi qua bài thi của khoá đã ghi danh và đã mở (thứ tự bài, lộ trình) — chặn gọi thẳng API bằng id đề
+        if (reason is null && inProgress is null) reason = await AccessReasonAsync(userId, examId, ct);
         return new ExamInfo(exam, exam.Questions.Count + exam.RandomRules.Sum(r => r.Count), done.Count,
             done.Count > 0 ? done.Max(a => a.ScorePercent) : null, passed, reason is null || inProgress is not null && !passed && exam.Status == ExamStatus.Published,
             reason, inProgress?.Id, attempts);
+    }
+
+    /// <summary>Null nếu có ít nhất một bài thi dùng đề này đang mở với người học; ngược lại lý do (lấy của bài đầu tiên).</summary>
+    private async Task<string?> AccessReasonAsync(Guid userId, Guid examId, CancellationToken ct)
+    {
+        var lessonIds = await db.Set<Lms.Modules.Learning.Domain.Lesson>().AsNoTracking().Where(l => l.ExamId == examId).Select(l => l.Id).ToListAsync(ct);
+        if (lessonIds.Count == 0) return "Đề thi chưa gắn vào bài học nào.";
+        string? first = null;
+        foreach (var id in lessonIds)
+        {
+            var r = await progress.LessonBlockReasonAsync(userId, id, ct);
+            if (r is null) return null;
+            first ??= r;
+        }
+        return first;
     }
 
     /// <summary>proctorConsent: học viên đã đồng ý điều khoản giám sát — bắt buộc khi đề thi bật giám sát (làm bài qua trình duyệt web).</summary>

@@ -188,8 +188,8 @@ internal static class DemoSeeder
 
         // ---- Lượt thi mẫu: An đạt, Bình trượt (để báo cáo kết quả thi có dữ liệu) ----
         var attempts = sp.GetRequiredService<AttemptService>();
-        await TakeExamAsync(db, attempts, learners[0], exam.Id, correct: true, ct);
-        await TakeExamAsync(db, attempts, learners[1], exam.Id, correct: false, ct);
+        await TakeExamAsync(db, attempts, progress, learners[0], exam.Id, correct: true, ct);
+        await TakeExamAsync(db, attempts, progress, learners[1], exam.Id, correct: false, ct);
 
         await sp.GetRequiredService<SessionService>().SaveAsync(null, new SessionInput
         {
@@ -216,16 +216,21 @@ internal static class DemoSeeder
         if (exam is not null && users.Count == 2 && !await db.Set<ExamAttempt>().AnyAsync(ct))
         {
             var attempts = sp.GetRequiredService<AttemptService>();
-            await TakeExamAsync(db, attempts, users["an@demo.vn"], exam.Id, correct: true, ct);
-            await TakeExamAsync(db, attempts, users["binh@demo.vn"], exam.Id, correct: false, ct);
+            var progress = sp.GetRequiredService<ProgressService>();
+            await TakeExamAsync(db, attempts, progress, users["an@demo.vn"], exam.Id, correct: true, ct);
+            await TakeExamAsync(db, attempts, progress, users["binh@demo.vn"], exam.Id, correct: false, ct);
             added.Add("lượt thi mẫu");
         }
         return added;
     }
 
     /// <summary>Làm bài thi qua đúng service như học viên: chọn toàn đáp án đúng hoặc toàn đáp án sai rồi nộp.</summary>
-    private static async Task TakeExamAsync(LmsDbContext db, AttemptService attempts, Guid userId, Guid examId, bool correct, CancellationToken ct)
+    private static async Task TakeExamAsync(LmsDbContext db, AttemptService attempts, ProgressService progress, Guid userId, Guid examId, bool correct, CancellationToken ct)
     {
+        // Khoá học theo thứ tự: học xong các bài trước bài thi (như học viên thật) rồi mới thi được
+        var examLesson = await db.Set<Lesson>().AsNoTracking().FirstAsync(l => l.ExamId == examId, ct);
+        foreach (var l in await db.Set<Lesson>().AsNoTracking().Where(l => l.CourseId == examLesson.CourseId && l.Type != LessonType.Exam).ToListAsync(ct))
+            await progress.CompleteByIdAsync(userId, l.Id, ct);
         var attempt = await attempts.StartAsync(userId, examId, false, ct);
         var view = await attempts.GetTakeViewAsync(userId, attempt.Id, ct);
         var questionIds = attempt.Questions.ToDictionary(q => q.Id, q => q.QuestionId);

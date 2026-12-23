@@ -64,3 +64,21 @@ public sealed class WebhookWorker(IServiceScopeFactory scopes, Lms.SharedKernel.
         return total;
     }
 }
+
+/// <summary>HTTP handler cho webhook: chặn kết nối tới địa chỉ mạng nội bộ (kiểm tra IP thật sau khi phân giải DNS), không theo chuyển hướng.</summary>
+public static class SafeWebhookHandler
+{
+    public static SocketsHttpHandler Create(bool allowPrivateNetwork) => new()
+    {
+        AllowAutoRedirect = false,
+        ConnectCallback = async (ctx, ct) =>
+        {
+            var addresses = await System.Net.Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host, ct);
+            var target = addresses.FirstOrDefault(a => allowPrivateNetwork || !WebhookRules.IsPrivateAddress(a))
+                         ?? throw new HttpRequestException("Địa chỉ nhận thuộc mạng nội bộ — bị chặn (bật Webhooks:AllowPrivateNetwork nếu ERP nằm trong mạng nội bộ).");
+            var socket = new System.Net.Sockets.Socket(target.AddressFamily, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
+            try { await socket.ConnectAsync(target, ctx.DnsEndPoint.Port, ct); return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true); }
+            catch { socket.Dispose(); throw; }
+        },
+    };
+}

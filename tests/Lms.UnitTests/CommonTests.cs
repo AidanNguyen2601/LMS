@@ -697,3 +697,24 @@ public class DynamicGroupRulesTests
         Assert.True(DynamicGroupRules.Matches(U(hired: Today.AddDays(-90)), new DynamicRule(null, true, null, 90), Today, Parents));
     }
 }
+
+public class WebhookSsrfTests
+{
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("10.1.2.3", true)]
+    [InlineData("172.20.0.5", true)]       // mạng Docker
+    [InlineData("192.168.1.10", true)]
+    [InlineData("169.254.169.254", true)]  // metadata đám mây
+    [InlineData("100.64.0.1", true)]
+    [InlineData("0.0.0.0", true)]
+    [InlineData("::1", true)]
+    [InlineData("fd00::1", true)]
+    [InlineData("fe80::1", true)]
+    [InlineData("::ffff:10.0.0.1", true)]
+    [InlineData("8.8.8.8", false)]
+    [InlineData("172.32.0.1", false)]
+    [InlineData("2606:4700::1111", false)]
+    public void IsPrivateAddress(string ip, bool expected) =>
+        Assert.Equal(expected, Lms.Modules.Organization.Application.WebhookRules.IsPrivateAddress(System.Net.IPAddress.Parse(ip)));
+}

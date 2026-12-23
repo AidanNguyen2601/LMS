@@ -9,6 +9,24 @@ namespace Lms.Modules.Learning.Application;
 /// <summary>Theo dõi tiến độ học: mở bài, xem video, đánh dấu hoàn thành, tự hoàn thành khoá khi đủ bài bắt buộc.</summary>
 public sealed class ProgressService(DbContext db, IClock clock, IEventBus events, LearnerService learner)
 {
+    /// <summary>
+    /// Bài có mở với người học không (đã ghi danh khoá, đã qua các bài bắt buộc phía trước, không bị khoá theo lộ trình)? Chỉ đọc, không ghi tiến độ.
+    /// Trả null nếu học được, ngược lại là lý do (tiếng Việt).
+    /// </summary>
+    public async Task<string?> LessonBlockReasonAsync(Guid userId, Guid lessonId, CancellationToken ct = default)
+    {
+        var lesson = await db.Set<Lesson>().AsNoTracking().FirstOrDefaultAsync(l => l.Id == lessonId, ct);
+        if (lesson is null) return "Không tìm thấy bài giảng.";
+        var course = await db.Set<Course>().AsNoTracking().Include(c => c.Sections).Include(c => c.Lessons).Include(c => c.Category).FirstAsync(c => c.Id == lesson.CourseId, ct);
+        var enrollment = await db.Set<Enrollment>().AsNoTracking().FirstOrDefaultAsync(e => e.CourseId == course.Id && e.UserId == userId, ct);
+        if (enrollment is null) return "Bạn cần ghi danh khoá học trước khi học.";
+        var progressList = await db.Set<LessonProgress>().AsNoTracking().Where(p => p.EnrollmentId == enrollment.Id).ToListAsync(ct);
+        var pathLock = await learner.PathLockAsync(userId, course.Id, ct);
+        var detail = LearnerService.BuildDetail(course, enrollment, progressList, false, pathLock);
+        var current = detail.Sections.SelectMany(s => s.Lessons).First(l => l.Id == lessonId);
+        return current.Unlocked ? null : pathLock ?? "Bài này chưa mở. Hãy hoàn thành các bài bắt buộc phía trước.";
+    }
+
     public async Task<PlayerModel> OpenLessonAsync(Guid userId, Guid courseId, Guid lessonId, bool canManage, CancellationToken ct = default)
     {
         var course = await db.Set<Course>().Include(c => c.Sections).Include(c => c.Lessons).Include(c => c.Category)
@@ -49,6 +67,7 @@ public sealed class ProgressService(DbContext db, IClock clock, IEventBus events
     /// <summary>Video gửi tiến độ định kỳ (mỗi ~15 giây). Hoàn thành khi xem đủ MinWatchPercent.</summary>
     public async Task<int> RecordVideoAsync(Guid userId, Guid lessonId, int positionSeconds, int durationSeconds, int secondsWatched, CancellationToken ct = default)
     {
+        await EnsureUnlockedAsync(userId, lessonId, ct);
         var (enrollment, lesson, progress) = await LoadAsync(userId, lessonId, ct);
         if (lesson.Type != LessonType.Video) throw new ValidationException("Bài không phải video.");
         var now = clock.UtcNow;
@@ -69,6 +88,7 @@ public sealed class ProgressService(DbContext db, IClock clock, IEventBus events
     /// <summary>Học viên tự đánh dấu hoàn thành: chỉ áp dụng bài đọc, tài liệu, liên kết.</summary>
     public async Task MarkCompleteAsync(Guid userId, Guid lessonId, CancellationToken ct = default)
     {
+        await EnsureUnlockedAsync(userId, lessonId, ct);
         var (enrollment, lesson, progress) = await LoadAsync(userId, lessonId, ct);
         if (lesson.Type is not (LessonType.Text or LessonType.Document or LessonType.ExternalLink)
             && !(lesson.Type == LessonType.Video && lesson.MinWatchPercent == 0))
@@ -89,6 +109,12 @@ public sealed class ProgressService(DbContext db, IClock clock, IEventBus events
     {
         var (enrollment, lesson, progress) = await LoadAsync(userId, lessonId, ct);
         await CompleteAsync(enrollment, lesson, progress, ct);
+    }
+
+    /// <summary>Học viên tự gửi tiến độ/hoàn thành: bài phải đang mở (đã qua các bài bắt buộc trước, lộ trình) — chặn gọi thẳng API để vượt thứ tự học.</summary>
+    private async Task EnsureUnlockedAsync(Guid userId, Guid lessonId, CancellationToken ct)
+    {
+        if (await LessonBlockReasonAsync(userId, lessonId, ct) is { } reason) throw new ForbiddenException(reason);
     }
 
     private async Task<(Enrollment, Lesson, LessonProgress)> LoadAsync(Guid userId, Guid lessonId, CancellationToken ct)
