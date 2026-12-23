@@ -5,7 +5,7 @@ using Lms.SharedKernel.Errors;
 
 namespace Lms.Modules.Learning.Packages;
 
-public sealed record PackageManifest(PackageStandard Standard, string LaunchPath, string? Title, string? ActivityId);
+public sealed record PackageManifest(PackageStandard Standard, string LaunchPath, string? Title, string? ActivityId, string? MoveOn = null, decimal? MasteryScore = null);
 
 /// <summary>Đọc imsmanifest.xml (SCORM 1.2/2004) hoặc tincan.xml (xAPI) để biết chuẩn và file khởi chạy.</summary>
 public static class PackageManifestParser
@@ -52,14 +52,28 @@ public static class PackageManifestParser
     /// <summary>Đọc manifest trong file zip (gốc hoặc một thư mục con duy nhất).</summary>
     public static (PackageManifest Manifest, string RootPrefix) ReadFromZip(ZipArchive zip)
     {
-        var entry = zip.Entries.Where(e => e.Name.Equals("imsmanifest.xml", StringComparison.OrdinalIgnoreCase) || e.Name.Equals("tincan.xml", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(e => e.FullName.Count(c => c == '/')).ThenBy(e => e.Name.StartsWith("ims", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .FirstOrDefault() ?? throw new ValidationException("File zip không phải gói SCORM/xAPI (thiếu imsmanifest.xml hoặc tincan.xml).");
+        // Ưu tiên: cmi5.xml (cmi5) → imsmanifest.xml (SCORM) → tincan.xml (xAPI); manifest ở thư mục nông nhất
+        static int Rank(string name) => name.Equals("cmi5.xml", StringComparison.OrdinalIgnoreCase) ? 0 : name.StartsWith("ims", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+        var entry = zip.Entries.Where(e => e.Name.Equals("imsmanifest.xml", StringComparison.OrdinalIgnoreCase) || e.Name.Equals("tincan.xml", StringComparison.OrdinalIgnoreCase)
+                                           || e.Name.Equals("cmi5.xml", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(e => e.FullName.Count(c => c == '/')).ThenBy(e => Rank(e.Name))
+            .FirstOrDefault() ?? throw new ValidationException("File zip không phải gói SCORM/xAPI/cmi5 (thiếu imsmanifest.xml, tincan.xml hoặc cmi5.xml).");
         using var reader = new StreamReader(entry.Open());
         var xml = reader.ReadToEnd();
         var prefix = entry.FullName[..^entry.Name.Length];
-        var manifest = entry.Name.StartsWith("ims", StringComparison.OrdinalIgnoreCase) ? ParseScorm(xml) : ParseTinCan(xml);
+        var manifest = Rank(entry.Name) switch
+        {
+            0 => ParseCmi5(xml),
+            1 => ParseScorm(xml),
+            _ => ParseTinCan(xml),
+        };
         return (manifest with { LaunchPath = prefix + manifest.LaunchPath }, prefix);
+    }
+
+    public static PackageManifest ParseCmi5(string xml)
+    {
+        var au = Cmi5Rules.Parse(xml);
+        return new PackageManifest(PackageStandard.Cmi5, NormalizePath(au.Url), au.Title, au.Id, au.MoveOn, au.MasteryScore);
     }
 
     public static string NormalizePath(string path) => path.Replace('\\', '/').TrimStart('/');

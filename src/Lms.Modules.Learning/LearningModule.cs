@@ -21,6 +21,7 @@ public static class LearningModule
         services.AddScoped<ScormRuntimeService>();
         services.AddScoped<Packages.XapiDocumentService>();
         services.AddScoped<XapiService>();
+        services.AddScoped<Packages.Cmi5LaunchService>();
         services.AddScoped<IEventHandler<ExamPassed>, ExamPassedHandler>();
         services.AddScoped<IEventHandler<SessionAttended>, SessionAttendedHandler>();
         services.AddScoped<CourseIntakeService>();

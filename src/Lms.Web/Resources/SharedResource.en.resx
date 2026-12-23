@@ -2147,4 +2147,12 @@
   <data name="Đang chờ gửi / thất bại 24h / địa chỉ tự tắt" xml:space="preserve"><value>Pending / failed in 24h / auto-disabled endpoints</value></data>
   <data name="Video/tài liệu đang chờ chuyển đổi / lỗi" xml:space="preserve"><value>Videos/documents waiting for conversion / failed</value></data>
   <data name="Job nền chính (nhắc hạn, đồng bộ đợt giao, báo cáo định kỳ...)" xml:space="preserve"><value>Main background job (reminders, assignment sync, scheduled reports...)</value></data>
+  <data name="File zip không phải gói SCORM/xAPI/cmi5 (thiếu imsmanifest.xml, tincan.xml hoặc cmi5.xml)." xml:space="preserve"><value>The zip file is not a SCORM/xAPI/cmi5 package (imsmanifest.xml, tincan.xml or cmi5.xml is missing).</value></data>
+  <data name="cmi5.xml không có AU nào." xml:space="preserve"><value>cmi5.xml has no AU.</value></data>
+  <data name="AU trong cmi5.xml thiếu id." xml:space="preserve"><value>The AU in cmi5.xml has no id.</value></data>
+  <data name="AU trong cmi5.xml thiếu url." xml:space="preserve"><value>The AU in cmi5.xml has no url.</value></data>
+  <data name="AU chạy ở máy chủ ngoài (url tuyệt đối) chưa được hỗ trợ — cần gói có nội dung bên trong file zip." xml:space="preserve"><value>AUs hosted on another server (absolute url) are not supported yet — the package must contain its content inside the zip.</value></data>
+  <data name="moveOn không hợp lệ: {s0}." xml:space="preserve"><value>Invalid moveOn: {s0}.</value></data>
+  <data name="Gói không phải cmi5." xml:space="preserve"><value>The package is not cmi5.</value></data>
+  <data name="Hỗ trợ SCORM 1.2, SCORM 2004 (imsmanifest.xml), xAPI/Tin Can (tincan.xml) và cmi5 (cmi5.xml, lấy AU đầu tiên), tối đa 1 GB. Gói lớn được tải theo từng phần: mạng chập chờn sẽ tự nối tiếp. Sau khi tải lên, tạo bài giảng loại &quot;SCORM / xAPI&quot; và chọn gói." xml:space="preserve"><value>Supports SCORM 1.2, SCORM 2004 (imsmanifest.xml), xAPI/Tin Can (tincan.xml) and cmi5 (cmi5.xml, first AU), up to 1 GB. Large packages are uploaded in parts and resume automatically on an unstable connection. After uploading, create a lesson of type &quot;SCORM / xAPI&quot; and choose the package.</value></data>
 </root>

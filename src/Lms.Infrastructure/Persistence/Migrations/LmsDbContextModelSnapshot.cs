@@ -1306,6 +1306,14 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<decimal?>("MasteryScore")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)");
+
+                    b.Property<string>("MoveOn")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<string>("OriginalFileName")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -2292,6 +2300,10 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("ActorKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2304,6 +2316,14 @@ namespace Lms.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("Registration")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("RelatedActivities")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RelatedAgents")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<Guid>("StatementId")
                         .HasColumnType("uuid");
@@ -2337,6 +2357,8 @@ namespace Lms.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ActorKey");
 
                     b.HasIndex("TenantId", "UserId", "ActivityId");
 

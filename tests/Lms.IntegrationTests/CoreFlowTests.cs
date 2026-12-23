@@ -2669,3 +2669,87 @@ public class PlatformMonitorTests(LmsFixture f)
         finally { await db.Set<FailedEvent>().IgnoreQueryFilters().Where(e => e.Id == dead.Id).ExecuteDeleteAsync(); }
     }
 }
+
+[Collection(DbCollection.Name)]
+public class XapiCmi5Tests(LmsFixture f)
+{
+    private static System.Text.Json.JsonElement J(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement.Clone();
+
+    private static byte[] Cmi5Zip(string moveOn)
+    {
+        using var ms = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+        {
+            using (var w = new StreamWriter(zip.CreateEntry("cmi5.xml").Open()))
+                w.Write($"""<courseStructure xmlns="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd"><course id="https://pw/course"><title><langstring>PW</langstring></title></course><au id="https://pw/au/1" moveOn="{moveOn}" masteryScore="0.7"><title><langstring>AU PW</langstring></title><url>au/index.html</url></au></courseStructure>""");
+            using (var w = new StreamWriter(zip.CreateEntry("au/index.html").Open())) w.Write("<html></html>");
+        }
+        return ms.ToArray();
+    }
+
+    [Fact]
+    public async Task Cmi5_Launch_MoveOnCompletedAndPassed_AndStatementFilters()
+    {
+        var cuong = await f.DemoUserAsync("cuong@demo.vn");
+        await using var s = f.Scope();
+        var sp = s.ServiceProvider;
+        var db = sp.GetRequiredService<LmsDbContext>();
+        var courses = sp.GetRequiredService<CourseAdminService>();
+        var packages = sp.GetRequiredService<Lms.Modules.Learning.Packages.PackageService>();
+        var xapi = sp.GetRequiredService<Lms.Modules.Learning.Packages.XapiService>();
+        var course = await db.Set<Course>().AsNoTracking().FirstAsync(c => c.Code == "KN-01");
+        var section = await db.Set<CourseSection>().AsNoTracking().FirstAsync(x => x.CourseId == course.Id);
+        var pkg = await packages.ImportAsync(new MemoryStream(Cmi5Zip("CompletedAndPassed")), "pw-cmi5.zip", null);
+        Guid? lessonId = null;
+        try
+        {
+            Assert.Equal(PackageStandard.Cmi5, pkg.Standard);
+            Assert.Equal("https://pw/au/1", pkg.ActivityId);
+            Assert.Equal("au/index.html", pkg.LaunchPath);
+            Assert.Equal(0.7m, pkg.MasteryScore);
+            var lesson = await courses.SaveLessonAsync(course.Id, null, new LessonInput { SectionId = section.Id, Title = "PW cmi5", Type = LessonType.Package, PackageId = pkg.Id });
+            lessonId = lesson.Id;
+            if (!await db.Set<Enrollment>().AnyAsync(e => e.UserId == cuong.Id && e.CourseId == course.Id))
+                await sp.GetRequiredService<EnrollmentService>().EnrollSelfAsync(cuong.Id, course.Id);
+
+            var actor = """{"objectType":"Agent","name":"Cường","account":{"homePage":"http://lms.test","name":"CUONG"}}""".Replace("CUONG", cuong.Id.ToString());
+            await sp.GetRequiredService<Lms.Modules.Learning.Packages.Cmi5LaunchService>().PrepareAsync(cuong.Id, lesson.Id, pkg, actor, "http://lms.test/back");
+            var launchData = await sp.GetRequiredService<Lms.Modules.Learning.Packages.XapiDocumentService>()
+                .GetAsync(new(XapiDocumentKind.State, cuong.Id, "https://pw/au/1", lesson.Id), "LMS.LaunchData");
+            Assert.Contains("CompletedAndPassed", System.Text.Encoding.UTF8.GetString(launchData!.Content));
+
+            async Task<bool> Done() => await db.Set<LessonProgress>().AsNoTracking().AnyAsync(p => p.LessonId == lesson.Id && p.UserId == cuong.Id && p.Status == EnrollmentStatus.Completed);
+            string St(string verb) => new System.Text.Json.Nodes.JsonObject
+            {
+                ["actor"] = System.Text.Json.Nodes.JsonNode.Parse(actor), ["verb"] = new System.Text.Json.Nodes.JsonObject { ["id"] = verb },
+                ["object"] = new System.Text.Json.Nodes.JsonObject { ["id"] = "https://pw/au/1" },
+                ["context"] = System.Text.Json.Nodes.JsonNode.Parse("{\"registration\":\"" + lesson.Id + "\",\"contextActivities\":{\"grouping\":[{\"id\":\"https://pw/course\"}]},\"instructor\":{\"mbox\":\"mailto:gv@demo.vn\"}}"),
+            }.ToJsonString();
+            await xapi.StoreAsync(cuong.Id, J(St(Lms.Modules.Learning.Packages.Cmi5Rules.Completed)), null);
+            Assert.False(await Done());                                                     // CompletedAndPassed: mới completed
+            await xapi.StoreAsync(cuong.Id, J(St(Lms.Modules.Learning.Packages.Cmi5Rules.Passed)), null);
+            Assert.True(await Done());
+            Assert.True(await db.Set<XapiStatement>().AnyAsync(x => x.Registration == lesson.Id && x.Verb == Lms.Modules.Learning.Packages.Cmi5Rules.Satisfied));
+
+            // Lọc: agent (actor), related_activities (grouping), related_agents (instructor)
+            var me = "account:http://lms.test|" + cuong.Id;
+            Assert.Equal(4, (await xapi.QueryAsync(cuong.Id, new(Registration: lesson.Id, AgentKey: me))).Items.Count);          // launched, completed, passed, satisfied
+            Assert.Empty((await xapi.QueryAsync(cuong.Id, new(Registration: lesson.Id, AgentKey: "mbox:mailto:khac@demo.vn"))).Items);
+            Assert.Empty((await xapi.QueryAsync(cuong.Id, new(Activity: "https://pw/course", Registration: lesson.Id))).Items);
+            Assert.Equal(2, (await xapi.QueryAsync(cuong.Id, new(Activity: "https://pw/course", Registration: lesson.Id, RelatedActivities: true))).Items.Count);
+            Assert.Equal(2, (await xapi.QueryAsync(cuong.Id, new(Registration: lesson.Id, AgentKey: "mbox:mailto:gv@demo.vn", RelatedAgents: true))).Items.Count);
+        }
+        finally
+        {
+            if (lessonId is { } lid)
+            {
+                await db.Set<XapiStatement>().Where(x => x.Registration == lid).ExecuteDeleteAsync();
+                await db.Set<XapiDocument>().Where(x => x.Registration == lid).ExecuteDeleteAsync();
+                await db.Set<LessonProgress>().Where(p => p.LessonId == lid).ExecuteDeleteAsync();
+                await db.Set<Lesson>().Where(l => l.Id == lid).ExecuteDeleteAsync();
+            }
+            await db.Set<Enrollment>().Where(e => e.UserId == cuong.Id && e.CourseId == course.Id).ExecuteDeleteAsync();
+            await using (var clean = f.Scope()) await clean.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Packages.PackageService>().DeleteAsync(pkg.Id);
+        }
+    }
+}

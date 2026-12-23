@@ -188,7 +188,7 @@ public sealed class PathEnrollment : TenantEntity
     public DateTime? DueAt { get; set; }
 }
 
-public enum PackageStandard { Scorm12 = 1, Scorm2004 = 2, Xapi = 3 }
+public enum PackageStandard { Scorm12 = 1, Scorm2004 = 2, Xapi = 3, Cmi5 = 4 }
 
 public sealed class ContentPackage : TenantEntity
 {
@@ -196,8 +196,12 @@ public sealed class ContentPackage : TenantEntity
     public PackageStandard Standard { get; set; }
     public string StorageFolder { get; set; } = "";
     public string LaunchPath { get; set; } = "";
-    /// <summary>xAPI: activity id gốc trong tincan.xml.</summary>
+    /// <summary>xAPI: activity id gốc trong tincan.xml. cmi5: id của AU.</summary>
     public string? ActivityId { get; set; }
+    /// <summary>cmi5: điều kiện hoàn thành của AU (Passed, Completed, CompletedAndPassed, CompletedOrPassed, NotApplicable).</summary>
+    public string? MoveOn { get; set; }
+    /// <summary>cmi5: điểm đạt (0–1) truyền cho AU qua LMS.LaunchData.</summary>
+    public decimal? MasteryScore { get; set; }
     public long SizeBytes { get; set; }
     public string OriginalFileName { get; set; } = "";
 }
@@ -224,6 +228,12 @@ public sealed class XapiStatement : TenantEntity
     public Guid? Registration { get; set; }
     public string Raw { get; set; } = "{}";
     public DateTime Timestamp { get; set; }
+    /// <summary>Định danh người thực hiện (actor) dạng chuẩn hoá — lọc agent=.</summary>
+    public string? ActorKey { get; set; }
+    /// <summary>Mọi activity liên quan (object, contextActivities, sub-statement), mỗi id một dòng, có dòng trống bao hai đầu — lọc related_activities.</summary>
+    public string RelatedActivities { get; set; } = "";
+    /// <summary>Mọi agent liên quan (actor, object, authority, instructor, team...) — lọc related_agents.</summary>
+    public string RelatedAgents { get; set; } = "";
     /// <summary>Đã bị vô hiệu bởi statement "voided" (xAPI §4.3): không trả trong truy vấn thường, chỉ lấy được qua voidedStatementId.</summary>
     public bool Voided { get; set; }
 }

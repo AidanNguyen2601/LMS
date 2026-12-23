@@ -55,7 +55,7 @@
                 </div></div>
                 break;
             case LessonType.Package when m.Package is { } pkg:
-                var launch = $"/content/{pkg.Id}/{pkg.LaunchPath}";
+                var launch = Model.Cmi5LaunchUrl ?? $"/content/{pkg.Id}/{pkg.LaunchPath}";
                 if (pkg.Standard == PackageStandard.Xapi)
                 {
                     var actor = System.Text.Json.JsonSerializer.Serialize(new { objectType = "Agent", name = Model.UserName, mbox = "mailto:" + Model.UserEmail });
@@ -134,7 +134,7 @@
 </div>
 @section Scripts {
     @if (l.Type == LessonType.Video && l.FileKey is not null && l.HlsStatus == HlsStatus.Ready) { <script src="~/lib/hls/hls.min.js"></script> }
-    @if (l.Type == LessonType.Package && m.Package is { Standard: not PackageStandard.Xapi } p)
+    @if (l.Type == LessonType.Package && m.Package is { Standard: not (PackageStandard.Xapi or PackageStandard.Cmi5) } p)
     {
         <script>window.LMS_SCORM = { lessonId: "@l.Id", version: "@(p.Standard == PackageStandard.Scorm12 ? "1.2" : "2004")", data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ScormData)), learnerId: "@Model.UserIdText", learnerName: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.UserName)), track: @(m.TrackProgress ? "true" : "false") };</script>
         <script src="~/js/scorm-api.js" asp-append-version="true"></script>

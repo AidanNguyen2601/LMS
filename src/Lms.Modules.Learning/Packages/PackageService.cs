@@ -37,6 +37,8 @@ public sealed class PackageService(DbContext db, IFileStorage storage, ITenantCo
             package.Standard = manifest.Standard;
             package.LaunchPath = manifest.LaunchPath;
             package.ActivityId = manifest.ActivityId;
+            package.MoveOn = manifest.MoveOn;
+            package.MasteryScore = manifest.MasteryScore;
             package.Title = string.IsNullOrWhiteSpace(title) ? manifest.Title ?? Path.GetFileNameWithoutExtension(fileName) : title.Trim();
         }
         catch (InvalidDataException)
@@ -148,16 +150,80 @@ public sealed class XapiService(DbContext db, IClock clock, ProgressService prog
             Guid? registration = s.TryGetProperty("context", out var c) && c.TryGetProperty("registration", out var r) && Guid.TryParse(r.GetString(), out var rg) ? rg : null;
             var timestamp = s.TryGetProperty("timestamp", out var ts) && DateTime.TryParse(ts.GetString(), null, System.Globalization.DateTimeStyles.AdjustToUniversal, out var t)
                 ? DateTime.SpecifyKind(t, DateTimeKind.Utc) : clock.UtcNow;
-            db.Add(new XapiStatement { StatementId = id, UserId = userId, Verb = verb, ActivityId = obj, Registration = registration, Raw = s.GetRawText(), Timestamp = timestamp });
+            var (actorKey, relActivities, relAgents) = XapiIndex.Related(s);
+            db.Add(new XapiStatement
+            {
+                StatementId = id, UserId = userId, Verb = verb, ActivityId = obj, Registration = registration, Raw = s.GetRawText(), Timestamp = timestamp,
+                ActorKey = actorKey, RelatedActivities = XapiIndex.Pack(relActivities), RelatedAgents = XapiIndex.Pack(relAgents),
+            });
             ids.Add(id);
-            // registration = Id bài học (do trình phát truyền khi khởi chạy gói xAPI)
+            // registration = Id bài học (do trình phát truyền khi khởi chạy gói xAPI/cmi5)
             if (userId is { } u && registration is { } lessonId && CompletionVerbs.Contains(verb)) completions.Add((u, lessonId));
         }
         await db.SaveChangesAsync(ct);
-        foreach (var (u, lessonId) in completions)
-            if (await db.Set<Lesson>().AnyAsync(l => l.Id == lessonId && l.Type == LessonType.Package, ct))
-                await progress.CompleteByIdAsync(u, lessonId, ct);
+        foreach (var (u, lessonId) in completions) await EvaluateCompletionAsync(u, lessonId, ct);
         return ids;
+    }
+
+    /// <summary>
+    /// Gói xAPI: completed/passed/satisfied → hoàn thành bài. Gói cmi5: theo moveOn của AU (VD CompletedAndPassed cần cả hai) — khi thoả,
+    /// LMS ghi statement "satisfied" (chuẩn cmi5) rồi hoàn thành bài.
+    /// </summary>
+    private async Task EvaluateCompletionAsync(Guid userId, Guid lessonId, CancellationToken ct)
+    {
+        var lesson = await db.Set<Lesson>().AsNoTracking().FirstOrDefaultAsync(l => l.Id == lessonId && l.Type == LessonType.Package, ct);
+        if (lesson?.PackageId is not { } pid) return;
+        var pkg = await db.Set<ContentPackage>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == pid, ct);
+        if (pkg?.Standard != PackageStandard.Cmi5) { await CompleteLessonAsync(userId, lessonId, ct); return; }
+        var verbs = await db.Set<XapiStatement>().Where(x => x.UserId == userId && x.Registration == lessonId && !x.Voided).Select(x => x.Verb).Distinct().ToListAsync(ct);
+        if (verbs.Contains(Cmi5Rules.Satisfied) && !verbs.Contains(Cmi5Rules.Completed) && !verbs.Contains(Cmi5Rules.Passed)) return;   // satisfied do chính LMS ghi
+        if (!Cmi5Rules.IsSatisfied(pkg.MoveOn, verbs.Contains(Cmi5Rules.Completed), verbs.Contains(Cmi5Rules.Passed))) return;
+        await MarkSatisfiedAsync(userId, lessonId, pkg, ct);
+    }
+
+    /// <summary>Ghi "satisfied" (nếu chưa có) và hoàn thành bài học. Gọi cả khi khởi chạy AU moveOn = NotApplicable.</summary>
+    public async Task MarkSatisfiedAsync(Guid userId, Guid lessonId, ContentPackage pkg, CancellationToken ct = default)
+    {
+        if (!await db.Set<XapiStatement>().AnyAsync(x => x.UserId == userId && x.Registration == lessonId && x.Verb == Cmi5Rules.Satisfied, ct))
+        {
+            var actor = await db.Set<XapiStatement>().AsNoTracking().Where(x => x.UserId == userId && x.Registration == lessonId).OrderBy(x => x.Timestamp)
+                .Select(x => x.Raw).FirstOrDefaultAsync(ct);
+            var actorJson = actor is null ? null : JsonDocument.Parse(actor).RootElement.GetProperty("actor").GetRawText();
+            if (actorJson is not null)
+            {
+                var raw = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["actor"] = System.Text.Json.Nodes.JsonNode.Parse(actorJson),
+                    ["verb"] = new System.Text.Json.Nodes.JsonObject { ["id"] = Cmi5Rules.Satisfied, ["display"] = new System.Text.Json.Nodes.JsonObject { ["en-US"] = "satisfied" } },
+                    ["object"] = new System.Text.Json.Nodes.JsonObject { ["objectType"] = "Activity", ["id"] = pkg.ActivityId },
+                    ["context"] = new System.Text.Json.Nodes.JsonObject
+                    {
+                        ["registration"] = lessonId.ToString(),
+                        ["contextActivities"] = new System.Text.Json.Nodes.JsonObject
+                        {
+                            ["category"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject { ["id"] = Cmi5Rules.MoveOnCategory }),
+                        },
+                    },
+                    ["timestamp"] = clock.UtcNow.ToString("O"),
+                }.ToJsonString();
+                using var d = JsonDocument.Parse(raw);
+                var (ak, acts, ags) = XapiIndex.Related(d.RootElement);
+                db.Add(new XapiStatement
+                {
+                    StatementId = Guid.NewGuid(), UserId = userId, Verb = Cmi5Rules.Satisfied, ActivityId = pkg.ActivityId ?? "", Registration = lessonId,
+                    Raw = d.RootElement.GetRawText(), Timestamp = clock.UtcNow, ActorKey = ak, RelatedActivities = XapiIndex.Pack(acts), RelatedAgents = XapiIndex.Pack(ags),
+                });
+                await db.SaveChangesAsync(ct);
+            }
+        }
+        await CompleteLessonAsync(userId, lessonId, ct);
+    }
+
+    /// <summary>Hoàn thành bài; người xem thử (quản trị chưa ghi danh) thì bỏ qua thay vì làm hỏng việc lưu statement.</summary>
+    private async Task CompleteLessonAsync(Guid userId, Guid lessonId, CancellationToken ct)
+    {
+        try { await progress.CompleteByIdAsync(userId, lessonId, ct); }
+        catch (Lms.SharedKernel.Errors.AppException) { }
     }
 
     /// <summary>Lấy một statement theo id. voided = true để lấy statement đã bị vô hiệu (voidedStatementId); false để lấy statement còn hiệu lực.</summary>
@@ -169,7 +235,16 @@ public sealed class XapiService(DbContext db, IClock clock, ProgressService prog
     {
         var limit = Math.Clamp(f.Limit <= 0 ? 50 : f.Limit, 1, XapiRules.MaxLimit);
         var q = db.Set<XapiStatement>().AsNoTracking().Where(x => !x.Voided && (userId == null || x.UserId == userId));
-        if (f.Activity is { Length: > 0 } a) q = q.Where(x => x.ActivityId == a);
+        if (f.Activity is { Length: > 0 } a)
+        {
+            var needle = XapiIndex.Needle(a);
+            q = f.RelatedActivities ? q.Where(x => x.RelatedActivities.Contains(needle)) : q.Where(x => x.ActivityId == a);
+        }
+        if (f.AgentKey is { Length: > 0 } ag)
+        {
+            var needle = XapiIndex.Needle(ag);
+            q = f.RelatedAgents ? q.Where(x => x.RelatedAgents.Contains(needle)) : q.Where(x => x.ActorKey == ag);
+        }
         if (f.Verb is { Length: > 0 } v) q = q.Where(x => x.Verb == v);
         if (f.Registration is { } r) q = q.Where(x => x.Registration == r);
         if (f.Since is { } since) q = q.Where(x => x.Timestamp > since);

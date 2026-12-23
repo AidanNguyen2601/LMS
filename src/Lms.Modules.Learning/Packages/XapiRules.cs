@@ -5,8 +5,9 @@ using Lms.Modules.Learning.Domain;
 namespace Lms.Modules.Learning.Packages;
 
 /// <summary>Bộ lọc truy vấn statement (GET /xapi/statements).</summary>
+/// <summary>AgentKey: định danh agent (XapiIndex.AgentKey). RelatedActivities/RelatedAgents: mở rộng lọc activity/agent sang mọi vị trí liên quan (xAPI §7.2.3).</summary>
 public sealed record StatementFilter(string? Activity = null, string? Verb = null, Guid? Registration = null, DateTime? Since = null, DateTime? Until = null,
-    bool Ascending = false, int Limit = 50, string? Cursor = null);
+    bool Ascending = false, int Limit = 50, string? Cursor = null, string? AgentKey = null, bool RelatedActivities = false, bool RelatedAgents = false);
 
 /// <summary>Quy tắc xAPI thuần (kiểm thử được): vô hiệu hoá, so sánh statement trùng id, con trỏ phân trang.</summary>
 public static class XapiRules

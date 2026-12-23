@@ -39,7 +39,7 @@ public static class Labels
         LessonType.Video => "Video", LessonType.Document => "Tài liệu", LessonType.Text => "Bài đọc", LessonType.Package => "SCORM / xAPI",
         LessonType.Exam => "Bài thi", LessonType.LiveSession => "Lớp trực tuyến", _ => "Liên kết",
     };
-    public static string Of(PackageStandard s) => s switch { PackageStandard.Scorm12 => "SCORM 1.2", PackageStandard.Scorm2004 => "SCORM 2004", _ => "xAPI (Tin Can)" };
+    public static string Of(PackageStandard s) => s switch { PackageStandard.Scorm12 => "SCORM 1.2", PackageStandard.Scorm2004 => "SCORM 2004", PackageStandard.Cmi5 => "cmi5", _ => "xAPI (Tin Can)" };
 
     public static string Icon(LessonType t) => t switch
     {

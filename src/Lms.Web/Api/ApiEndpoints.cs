@@ -359,6 +359,11 @@ public static class ApiEndpoints
         var x = app.MapGroup("/xapi").RequireAuthorization().WithTags("xAPI");
         x.MapGet("/about", () => Results.Ok(new { version = new[] { "1.0.3" } })).AllowAnonymous();
         x.MapDocuments(); // State, Activity Profile, Agent Profile
+        // cmi5: AU gọi fetch (POST) một lần để lấy token xác thực LRS. LRS vẫn xác thực bằng cookie phiên học (AU chạy cùng origin); token chỉ dùng một lần
+        x.MapPost("/cmi5/fetch", (string? token, ICurrentUser u, Microsoft.Extensions.Caching.Memory.IMemoryCache cache) =>
+            Cmi5Fetch.Redeem(cache, token, u.RequireUserId()) is { } auth
+                ? Results.Json(new Dictionary<string, string> { ["auth-token"] = auth })
+                : Results.Json(new Dictionary<string, string> { ["error-code"] = "1", ["error-text"] = "fetch URL đã được dùng hoặc hết hạn." }));
         x.MapPost("/statements", async (HttpContext http, ICurrentUser u, XapiService s, CancellationToken ct) =>
         {
             var body = await JsonSerializer.DeserializeAsync<JsonElement>(http.Request.Body, cancellationToken: ct);
@@ -384,8 +389,15 @@ public static class ApiEndpoints
             if (q.ContainsKey("since") && Time("since") is null || q.ContainsKey("until") && Time("until") is null) return Results.BadRequest("since/until phải là thời điểm ISO 8601.");
             Guid? reg = Guid.TryParse(q["registration"], out var rg) ? rg : null;
             if (q.ContainsKey("registration") && reg is null) return Results.BadRequest("registration không hợp lệ.");
-            var filter = new StatementFilter(q["activity"], q["verb"], reg, Time("since"), Time("until"), string.Equals(q["ascending"], "true", StringComparison.OrdinalIgnoreCase),
-                int.TryParse(q["limit"], out var lim) ? lim : 50, q["cursor"]);
+            string? agentKey = null;
+            if (q.ContainsKey("agent") && (agentKey = XapiIndex.AgentKeyFromJson(q["agent"])) is null) return Results.BadRequest("agent phải là JSON Agent/Group có định danh (mbox, mbox_sha1sum, openid hoặc account).");
+            var format = q.TryGetValue("format", out var fmt) ? fmt.ToString() : "exact";
+            if (!XapiFormat.All.Contains(format)) return Results.BadRequest("format phải là ids, exact hoặc canonical.");
+            bool Flag(string key) => string.Equals(q[key], "true", StringComparison.OrdinalIgnoreCase);
+            var filter = new StatementFilter(q["activity"], q["verb"], reg, Time("since"), Time("until"), Flag("ascending"),
+                int.TryParse(q["limit"], out var lim) ? lim : 50, q["cursor"], agentKey, Flag("related_activities"), Flag("related_agents"));
+            var languages = http.Request.Headers.AcceptLanguage.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(l => l.Split(';')[0]).Where(l => l.Length > 0 && l != "*").ToList();
             var (list, next) = await s.QueryAsync(u.UserId, filter, ct);
             string more = "";
             if (next is not null)
@@ -393,7 +405,7 @@ public static class ApiEndpoints
                 var keep = q.Where(kv => kv.Key != "cursor").Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value.ToString())}").Append($"cursor={next}");
                 more = "/xapi/statements?" + string.Join("&", keep);
             }
-            return Results.Text("{\"statements\":[" + string.Join(",", list.Select(XapiOutput.Render)) + "],\"more\":" + JsonSerializer.Serialize(more) + "}", "application/json");
+            return Results.Text("{\"statements\":[" + string.Join(",", list.Select(st => XapiFormat.Apply(XapiOutput.Render(st), format, languages))) + "],\"more\":" + JsonSerializer.Serialize(more) + "}", "application/json");
         });
     }
 }

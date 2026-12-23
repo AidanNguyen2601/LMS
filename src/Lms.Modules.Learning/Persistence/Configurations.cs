@@ -154,6 +154,8 @@ internal sealed class PackageConfig : IEntityTypeConfiguration<ContentPackage>
         b.Property(x => x.LaunchPath).HasMaxLength(1000);
         b.Property(x => x.ActivityId).HasMaxLength(1000);
         b.Property(x => x.OriginalFileName).HasMaxLength(300);
+        b.Property(x => x.MoveOn).HasMaxLength(30);
+        b.Property(x => x.MasteryScore).HasPrecision(5, 4);
     }
 }
 
@@ -180,6 +182,8 @@ internal sealed class XapiConfig : IEntityTypeConfiguration<XapiStatement>
         b.Property(x => x.Raw).HasColumnType("jsonb");
         b.HasIndex(x => x.StatementId).IsUnique();
         b.HasIndex(x => new { x.TenantId, x.UserId, x.ActivityId });
+        b.Property(x => x.ActorKey).HasMaxLength(500);
+        b.HasIndex(x => new { x.TenantId, x.ActorKey });
     }
 }
 
