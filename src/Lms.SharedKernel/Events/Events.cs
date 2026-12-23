@@ -32,3 +32,9 @@ public sealed record LearningPathCompleted(Guid TenantId, Guid UserId, Guid Lear
 public sealed record ExamPassed(Guid TenantId, Guid UserId, Guid ExamId, Guid AttemptId, decimal ScorePercent, bool Perfect) : IIntegrationEvent;
 public sealed record SessionAttended(Guid TenantId, Guid UserId, Guid SessionId, Guid? LessonId) : IIntegrationEvent;
 public sealed record CertificateIssued(Guid TenantId, Guid UserId, Guid CertificateId, string Code, string Title, DateTime IssuedAt, DateTime? ExpiresAt) : IIntegrationEvent;
+
+/// <summary>Một bài thi trong khoá vừa sao chép từ khoá mẫu dùng chung: bài mới (doanh nghiệp đích) và đề thi gốc (doanh nghiệp nền tảng).</summary>
+public sealed record CopiedExamLesson(Guid NewLessonId, Guid SourceExamId);
+
+/// <summary>Học tập phát khi tạo khoá từ khoá mẫu dùng chung; Đánh giá sao chép ngân hàng câu hỏi + đề thi rồi gắn vào bài thi.</summary>
+public sealed record SharedCourseCopied(Guid TenantId, Guid SourceTenantId, Guid CourseId, IReadOnlyList<CopiedExamLesson> ExamLessons) : IIntegrationEvent;

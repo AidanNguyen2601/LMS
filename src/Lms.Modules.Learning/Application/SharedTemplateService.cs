@@ -34,10 +34,11 @@ public static partial class SharedTemplateRules
 /// <summary>
 /// Thư viện khoá mẫu dùng chung: quản trị nền tảng soạn khoá trong doanh nghiệp nền tảng, đặt làm khoá mẫu và chia sẻ; mọi doanh nghiệp tạo khoá
 /// của mình từ đó. Bản tạo ra là bản sao độc lập trong doanh nghiệp đích (file bài giảng, gói SCORM/xAPI/cmi5, ảnh nội dung được sao chép;
-/// video/tài liệu Office chuyển đổi lại). Đề thi thuộc module Đánh giá nên không sao chép: bài thi giữ lại, cần chọn đề thi của doanh nghiệp.
+/// video/tài liệu Office chuyển đổi lại). Đề thi thuộc module Đánh giá: phát sự kiện SharedCourseCopied để module đó sao chép đề + ngân hàng câu hỏi và gắn vào bài thi.
 /// Truy vấn liên doanh nghiệp có chủ đích, luôn lọc theo TenantId của doanh nghiệp nền tảng.
 /// </summary>
-public sealed class SharedTemplateService(DbContext db, IFileStorage storage, ITenantContext tenant, ICurrentUser user, IVideoTranscoder transcoder, IDocumentConverter documents)
+public sealed class SharedTemplateService(DbContext db, IFileStorage storage, ITenantContext tenant, ICurrentUser user, IVideoTranscoder transcoder, IDocumentConverter documents,
+    Lms.SharedKernel.Events.IEventBus events)
 {
     private Task<Guid?> PlatformTenantIdAsync(CancellationToken ct) =>
         db.Set<Tenant>().AsNoTracking().Where(t => t.IsPlatform).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct);
@@ -107,7 +108,7 @@ public sealed class SharedTemplateService(DbContext db, IFileStorage storage, IT
             packageMap[pkg.Id] = np.Id;
         }
 
-        var examLessons = 0;
+        var examLessons = new List<Lms.SharedKernel.Events.CopiedExamLesson>();
         var savedFiles = new List<string>();
         try
         {
@@ -123,7 +124,7 @@ public sealed class SharedTemplateService(DbContext db, IFileStorage storage, IT
                         IsRequired = l.IsRequired, IsPreview = l.IsPreview, Body = Rewrite(l.Body), MediaUrl = l.MediaUrl, ExternalUrl = l.ExternalUrl,
                         MinWatchPercent = l.MinWatchPercent, PackageId = l.PackageId is { } p && packageMap.TryGetValue(p, out var np) ? np : null,
                     };
-                    if (l.Type == LessonType.Exam) examLessons++;   // đề thi không sao chép được: chọn đề thi của doanh nghiệp sau
+                    if (l.Type == LessonType.Exam && l.ExamId is { } srcExam) examLessons.Add(new(nl.Id, srcExam));   // module Đánh giá sao chép đề thi (sự kiện)
                     if (l.FileKey is { } key && await storage.OpenReadAsync(key, ct) is { } stream)
                     {
                         await using (stream) nl.FileKey = await storage.SaveAsync(stream, $"{target}/lessons/{copy.Id}", l.FileName ?? Path.GetFileName(key), ct);
@@ -144,7 +145,10 @@ public sealed class SharedTemplateService(DbContext db, IFileStorage storage, IT
                 if (File.Exists(from) && !File.Exists(to)) { Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(from, to); }
             }
             db.Add(copy);
+            var copied = new Lms.SharedKernel.Events.SharedCourseCopied(target, pid, copy.Id, examLessons);
+            if (examLessons.Count > 0) events.Stage(copied);   // outbox: lưu cùng giao dịch với khoá học
             await db.SaveChangesAsync(ct);
+            if (examLessons.Count > 0) await events.PublishAsync(copied, ct);
         }
         catch
         {
@@ -153,7 +157,9 @@ public sealed class SharedTemplateService(DbContext db, IFileStorage storage, IT
             foreach (var d in copiedFolders) await storage.DeleteFolderAsync(d, CancellationToken.None);
             throw;
         }
-        return new SharedCopyResult(copy, examLessons);
+        // Bài thi còn thiếu đề: khoá mẫu chưa gắn đề, hoặc sao chép đề lỗi (sự kiện được chạy lại tự động)
+        var missing = await db.Set<Lesson>().CountAsync(l => l.CourseId == copy.Id && l.Type == LessonType.Exam && l.ExamId == null, ct);
+        return new SharedCopyResult(copy, missing);
     }
 
     private static void CopyDirectory(string from, string to)

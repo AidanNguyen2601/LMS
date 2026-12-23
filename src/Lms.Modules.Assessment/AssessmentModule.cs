@@ -18,6 +18,7 @@ public static class AssessmentModule
         services.AddScoped<CertificateService>();
         services.AddScoped<IEventHandler<CourseCompleted>, CourseCertificateHandler>();
         services.AddScoped<IEventHandler<LearningPathCompleted>, PathCertificateHandler>();
+        services.AddScoped<IEventHandler<SharedCourseCopied>, SharedCourseExamCopyHandler>();
         return services;
     }
 }

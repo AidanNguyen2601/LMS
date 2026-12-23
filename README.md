@@ -79,7 +79,7 @@ Chạy không cần Docker cho web (vẫn dùng PostgreSQL trong Docker): `docke
 
 ### Nền tảng & tích hợp
 - **Multi-tenant**: mỗi doanh nghiệp dữ liệu riêng, thương hiệu (màu, **logo**), múi giờ, tên miền riêng; trang quản trị nền tảng tạo doanh nghiệp; trang *Theo dõi hệ thống* (quản trị nền tảng) xem nhịp chạy job nền, sự kiện lỗi, outbox kẹt, webhook, email/job lỗi và hàng đợi chuyển đổi file của mọi doanh nghiệp
-- **Thư viện khoá mẫu** (*Khoá học → Khoá mẫu*): đặt khoá làm mẫu, tạo khoá mới (Nháp) từ mẫu. Quản trị nền tảng (mã `system`) đặt khoá mẫu → menu *Chia sẻ cho mọi doanh nghiệp*: mọi doanh nghiệp thấy ở mục "Khoá mẫu dùng chung" và tạo bản sao riêng (file, gói SCORM/xAPI/cmi5, ảnh nội dung được sao chép; đề thi không đi kèm, bài thi cần chọn đề thi của doanh nghiệp).
+- **Thư viện khoá mẫu** (*Khoá học → Khoá mẫu*): đặt khoá làm mẫu, tạo khoá mới (Nháp) từ mẫu. Quản trị nền tảng (mã `system`) đặt khoá mẫu → menu *Chia sẻ cho mọi doanh nghiệp*: mọi doanh nghiệp thấy ở mục "Khoá mẫu dùng chung" và tạo bản sao riêng (file, gói SCORM/xAPI/cmi5, ảnh nội dung được sao chép, đề thi kèm ngân hàng câu hỏi).
 - **Bảo mật tài khoản**: quên mật khẩu qua email (link 30 phút, dùng một lần), **xác thực 2 lớp** bằng Google/Microsoft Authenticator + 10 mã dự phòng (*Tài khoản → Xác thực 2 lớp*; quản trị tắt giúp khi nhân viên mất điện thoại)
 - **Phân quyền** theo tính năng (16 quyền, gồm *Lập kế hoạch đào tạo* và *Duyệt kế hoạch*), 5 vai trò mẫu, vai trò tuỳ chỉnh
 - **SSO** Microsoft Entra ID (Azure AD) & Google (OpenID Connect), giới hạn theo tên miền email, tự tạo tài khoản

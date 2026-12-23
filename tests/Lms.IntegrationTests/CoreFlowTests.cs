@@ -2764,7 +2764,7 @@ public class SharedTemplateTests(LmsFixture f)
         await using (var s0 = f.Scope(Guid.Empty))
             platformId = await s0.ServiceProvider.GetRequiredService<LmsDbContext>().Set<Lms.Modules.Organization.Domain.Tenant>().Where(t => t.IsPlatform).Select(t => t.Id).FirstAsync();
         var img = "0123456789abcdef0123456789abcdef_img.png";
-        Guid templateId; string? srcFileKey; Guid? copyId = null;
+        Guid templateId; string? srcFileKey; Guid? copyId = null; Guid sourceExamId = default, sourceBankId = default;
         await using (var sp = f.Scope(platformId))
         {
             var courses = sp.ServiceProvider.GetRequiredService<CourseAdminService>();
@@ -2777,7 +2777,17 @@ public class SharedTemplateTests(LmsFixture f)
             await courses.SaveLessonAsync(t.Id, null, new LessonInput { SectionId = section.Id, Title = "Bài đọc", Type = LessonType.Text, Body = $"<p>Xem ảnh</p><img src=\"/files/editor/{platformId}/{img}\">" });
             var doc = await courses.SaveLessonAsync(t.Id, null, new LessonInput { SectionId = section.Id, Title = "Tài liệu", Type = LessonType.Document });
             await courses.AttachLessonFileAsync(t.Id, doc.Id, new MemoryStream("nội dung"u8.ToArray()), "tai-lieu.txt", 12);
-            await courses.SaveLessonAsync(t.Id, null, new LessonInput { SectionId = section.Id, Title = "Bài thi", Type = LessonType.Exam });
+            // Đề thi của khoá mẫu: 1 câu cố định + quy tắc lấy ngẫu nhiên từ cùng ngân hàng
+            var banks = sp.ServiceProvider.GetRequiredService<QuestionBankService>();
+            var bank = await banks.SaveAsync(null, "PW Ngân hàng mẫu " + Guid.NewGuid().ToString("N")[..4], null);
+            var q1 = await banks.SaveQuestionAsync(bank.Id, null, new QuestionInput { Type = QuestionType.TrueFalse, Text = "PW câu 1", Points = 1, Options = [new() { Text = "Đúng", IsCorrect = true }, new() { Text = "Sai" }] });
+            await banks.SaveQuestionAsync(bank.Id, null, new QuestionInput { Type = QuestionType.TrueFalse, Text = "PW câu 2", Points = 1, Options = [new() { Text = "Đúng" }, new() { Text = "Sai", IsCorrect = true }] });
+            var examsAdmin = sp.ServiceProvider.GetRequiredService<ExamAdminService>();
+            var exam = await examsAdmin.SaveAsync(null, new ExamInput { Title = "PW Đề mẫu", PassScorePercent = 60, MaxAttempts = 2 });
+            await examsAdmin.AddQuestionsAsync(exam.Id, [q1.Id]);
+            await examsAdmin.SetStatusAsync(exam.Id, ExamStatus.Published);
+            sourceExamId = exam.Id; sourceBankId = bank.Id;
+            await courses.SaveLessonAsync(t.Id, null, new LessonInput { SectionId = section.Id, Title = "Bài thi", Type = LessonType.Exam, ExamId = exam.Id });
             srcFileKey = (await courses.GetAsync(t.Id)).Lessons.First(l => l.Title == "Tài liệu").FileKey;
             await courses.SetTemplateAsync(t.Id, true);
             await sp.ServiceProvider.GetRequiredService<Lms.Modules.Learning.Application.SharedTemplateService>().SetSharedAsync(t.Id, true);
@@ -2792,7 +2802,7 @@ public class SharedTemplateTests(LmsFixture f)
             Assert.Equal(3, item.LessonCount);
             var r = await shared.CreateFromSharedAsync(templateId, "PW-FROM-SHARED", "Khoá từ mẫu dùng chung");
             copyId = r.Course.Id;
-            Assert.Equal(1, r.ExamLessonsToFix);
+            Assert.Equal(0, r.ExamLessonsToFix);                                                        // đề thi đã được sao chép và gắn vào bài
             var db = s.ServiceProvider.GetRequiredService<LmsDbContext>();
             var lessons = await db.Set<Lesson>().AsNoTracking().Where(l => l.CourseId == copyId).ToListAsync();
             Assert.Equal(3, lessons.Count);
@@ -2804,6 +2814,16 @@ public class SharedTemplateTests(LmsFixture f)
             var body = lessons.Single(l => l.Title == "Bài đọc").Body!;
             Assert.Contains($"/files/editor/{f.DemoTenantId}/{img}", body);
             Assert.True(File.Exists(storage.GetPhysicalPath($"{Lms.Modules.Learning.Application.EditorImageService.Folder(f.DemoTenantId)}/{img}")));
+            var examLesson = lessons.Single(l => l.Title == "Bài thi");
+            Assert.NotNull(examLesson.ExamId);
+            Assert.NotEqual(sourceExamId, examLesson.ExamId);
+            var copiedExam = await db.Set<Exam>().AsNoTracking().Include(x => x.Questions).SingleAsync(x => x.Id == examLesson.ExamId);   // lọc tenant: thuộc doanh nghiệp demo
+            Assert.Equal("PW Đề mẫu", copiedExam.Title);
+            Assert.Equal(ExamStatus.Published, copiedExam.Status);
+            Assert.Single(copiedExam.Questions);
+            var copiedQ = await db.Set<Question>().AsNoTracking().SingleAsync(x => x.Id == copiedExam.Questions[0].QuestionId);
+            Assert.Equal(2, await db.Set<Question>().CountAsync(x => x.BankId == copiedQ.BankId));             // cả ngân hàng được sao chép
+            Assert.NotEqual(sourceBankId, copiedQ.BankId);
             await Assert.ThrowsAsync<ValidationException>(() => shared.CreateFromSharedAsync(templateId, "PW-FROM-SHARED", "Trùng mã"));
         }
         finally
