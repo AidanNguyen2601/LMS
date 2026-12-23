@@ -24,6 +24,31 @@
     <div class="form-text">Mỗi máy chủ một dòng (số lượt đếm từ khi máy chủ đó khởi động; nhiều máy chủ thì mỗi lượt chỉ một máy chạy job). Báo khi cả ứng dụng ngừng chạy cần công cụ bên ngoài gọi <code>/health</code>.</div>
 </div></div>
 
+<div class="card mb-4"><div class="card-header">Sao lưu</div><div class="card-body">
+    @if (Model.Backup.LastBackup is null)
+    {
+        <div class="small text-muted">Chưa có kết quả sao lưu. Container <code>backup</code> (docker-compose) ghi kết quả vào đây sau mỗi lần sao lưu và kiểm tra khôi phục.</div>
+    }
+    else
+    {
+        @foreach (var p in Model.BackupProblems) { <div class="alert alert-danger py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>@p</div> }
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th></th><th>Lúc</th><th>Kết quả</th><th>File</th><th class="text-end">Dung lượng</th><th class="text-end">Thời gian</th><th>Chi tiết</th></tr></thead><tbody>
+            @foreach (var (label, b) in new[] { ("Sao lưu gần nhất", Model.Backup.LastBackup), ("Kiểm tra khôi phục gần nhất", Model.Backup.LastVerify) })
+            {
+                <tr><td>@label</td>
+                    @if (b is null) { <td colspan="6" class="text-muted small">Chưa có</td> }
+                    else
+                    {
+                        <td class="small">@Time.Format(b.CreatedAt)</td><td>@Labels.Badge(b.Ok ? "Đạt" : "Lỗi", b.Ok ? "success" : "danger")</td><td class="small">@b.File</td>
+                        <td class="text-end small">@(b.SizeBytes > 0 ? (b.SizeBytes / 1024.0 / 1024).ToString("0.#") + " MB" : "")</td><td class="text-end small">@((b.DurationMs / 1000.0).ToString("0.#")) giây</td>
+                        <td class="small text-break" style="max-width:28rem">@b.Message</td>
+                    }</tr>
+            }</tbody></table></div>
+        <div class="form-text">Sao lưu mỗi @Model.Backup.LastBackup.IntervalHours giờ; kiểm tra khôi phục @(Model.Backup.LastBackup.VerifyDays > 0 ? $"mỗi {Model.Backup.LastBackup.VerifyDays} ngày (khôi phục vào database tạm, so số dòng bảng chính với database thật — khôi phục/thật)" : "đang tắt (BACKUP_VERIFY_DAYS = 0)"). Lỗi hoặc ngừng sao lưu được báo cho quản trị nền tảng và email vận hành.</div>
+    }
+</div></div>
+
 <div class="card"><div class="card-header">Theo doanh nghiệp</div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
     <thead><tr><th>Doanh nghiệp</th><th>Tình trạng</th><th class="text-end" title="Sự kiện chờ chạy lại / đã hết lượt">Sự kiện lỗi</th><th class="text-end" title="Outbox chưa phát sau 10 phút">Outbox kẹt</th>
         <th class="text-end" title="Đang chờ gửi / thất bại 24h / địa chỉ tự tắt">Webhook</th><th class="text-end" title="Đang chờ gửi (quá 15 phút) / lỗi 24h">Email</th><th class="text-end">Job lỗi</th>

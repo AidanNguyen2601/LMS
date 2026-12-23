@@ -154,6 +154,25 @@ public sealed class JobHeartbeatRecord : Entity
     public DateTime? LastErrorAt { get; set; }
 }
 
+/// <summary>
+/// Kết quả sao lưu / kiểm tra khôi phục do container backup ghi (scripts/backup.sh, qua psql). Không thuộc doanh nghiệp nào.
+/// Kind: "backup" (pg_dump) hoặc "verify" (khôi phục thử vào database tạm, so số dòng).
+/// </summary>
+[NotAudited]
+public sealed class BackupCheck : Entity
+{
+    public string Kind { get; set; } = "";
+    public bool Ok { get; set; }
+    public string? File { get; set; }
+    public long SizeBytes { get; set; }
+    public long DurationMs { get; set; }
+    /// <summary>Chu kỳ sao lưu đang cấu hình (giờ) — để biết sao lưu đã ngừng.</summary>
+    public int IntervalHours { get; set; }
+    /// <summary>Số ngày giữa hai lần kiểm tra khôi phục (0 = tắt).</summary>
+    public int VerifyDays { get; set; }
+    public string? Message { get; set; }
+}
+
 public sealed class JobTitle : TenantEntity
 {
     public string Code { get; set; } = "";

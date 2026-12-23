@@ -51,11 +51,13 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
     private async Task RunTenantsAsync(CancellationToken ct)
     {
         List<Guid> tenantIds;
+        Guid? platformId = null;
         try
         {
             using var scope = scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DbContext>();
             tenantIds = await db.Set<Tenant>().Where(t => t.IsActive).Select(t => t.Id).ToListAsync(ct);
+            platformId = await db.Set<Tenant>().Where(t => t.IsPlatform).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct);
         }
         catch (Exception ex)
         {
@@ -105,6 +107,9 @@ public sealed class LmsBackgroundWorker(IServiceScopeFactory scopes, IDistribute
             // Cảnh báo chạy riêng: job chính lỗi vẫn báo được cho quản trị
             await TenantStepAsync(tenantId, "cảnh báo hệ thống", sp => sp.GetRequiredService<SystemAlertService>().RunAsync(ct), ct);
         }
+        // Sao lưu (toàn hệ thống): chạy trong scope doanh nghiệp nền tảng để báo quản trị nền tảng
+        if (platformId is { } pid)
+            await TenantStepAsync(pid, "kiểm tra sao lưu", sp => sp.GetRequiredService<BackupMonitorService>().RunAsync(ct), ct);
     }
 
     /// <summary>Chạy một bước trong scope riêng của doanh nghiệp; lỗi chỉ ghi log (không làm dừng các doanh nghiệp khác).</summary>

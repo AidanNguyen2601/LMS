@@ -118,6 +118,7 @@ services:
       BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
       BACKUP_FILES: ${BACKUP_FILES:-false}
+      BACKUP_VERIFY_DAYS: ${BACKUP_VERIFY_DAYS:-7}
     volumes:
       - ${BACKUP_DIR:-./backups}:/backups
       - ./scripts/backup.sh:/backup.sh:ro

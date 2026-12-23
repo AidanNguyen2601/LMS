@@ -186,6 +186,8 @@ Cổng 8090 của ứng dụng vẫn chỉ mở trên `127.0.0.1` (không truy c
 
 Service `backup` trong docker-compose tự chạy `pg_dump` khi khởi động và sau đó **mỗi 24 giờ**, lưu vào thư mục `backups/` của dự án (đã nằm trong `.gitignore`), tự xoá bản cũ hơn 14 ngày. Xem nhật ký: `docker compose logs backup`.
 
+**Tự kiểm tra khôi phục**: sau lần sao lưu đầu tiên và sau đó mỗi 7 ngày, container khôi phục bản vừa tạo vào database tạm `lms_verify` (cùng máy chủ PostgreSQL, cần dung lượng trống ~ bằng database), so số dòng các bảng chính (doanh nghiệp, người dùng, khoá học, ghi danh, tiến độ, lượt thi, chứng chỉ, nhật ký) với database thật rồi xoá database tạm. Kết quả sao lưu và kiểm tra hiện ở *Theo dõi hệ thống* (quản trị nền tảng); sao lưu lỗi, ngừng quá 2 chu kỳ, hoặc khôi phục thử thất bại → chuông + email cho quản trị nền tảng và email vận hành (`ALERT_EMAIL`), tối đa 6 giờ một lần.
+
 **Xuất dữ liệu một doanh nghiệp** (khác sao lưu toàn hệ thống): quản trị doanh nghiệp vào *Hệ thống → Xuất dữ liệu* (quyền cấu hình hệ thống) bấm *Tạo file xuất dữ liệu*; job nền tạo file (lưu ở `exports/` trong kho file, ngoài thư mục của doanh nghiệp), báo chuông + email khi xong, tải trong 24 giờ rồi file tự xoá. File zip gồm mỗi bảng một file CSV (người dùng, khoá học, ghi danh, tiến độ, kết quả thi, chứng chỉ, đợt giao, nhật ký kiểm toán...), README.txt giải thích cách đọc; tuỳ chọn kèm mọi file đã tải lên. Quản trị nền tảng xuất được từng doanh nghiệp ở trang *Doanh nghiệp* (nút tải, chỉ CSV). Không xuất mật khẩu băm, mã bí mật 2 lớp, khoá ký webhook, mã SCIM. Mỗi lần xuất ghi nhật ký kiểm toán (hành động "Xuất dữ liệu").
 
 **Ẩn danh hoá nhân viên nghỉ việc** (Nghị định 13/2023): ở trang sửa người dùng đã *Ngưng hoạt động* bấm *Ẩn danh hoá* (quyền quản lý người dùng), hoặc bật tự động ở *Cấu hình → Tự ẩn danh hoá nhân viên nghỉ việc sau (tháng)* (job nền chạy, tính từ lúc ngưng hoạt động). Hệ thống thay họ tên ("Người dùng đã ẩn danh …"), email; xoá điện thoại, mã nhân viên, liên kết SSO/SCIM, mật khẩu, 2FA, ghi chú bài học, thông báo, email chờ gửi, thiết bị nhận thông báo, ảnh giám sát thi; thay tên trên chứng chỉ, hồ sơ giảng viên nội bộ và statement xAPI; xoá chi tiết thay đổi trong nhật ký kiểm toán của tài khoản. Giữ phòng ban, chức danh, ghi danh, tiến độ, lượt thi, điểm, chứng chỉ (mã tra cứu vẫn hợp lệ) để báo cáo. Không hoàn tác, tài khoản không sửa/kích hoạt lại được. Chưa xử lý: tên người này nằm trong nội dung thông báo đã gửi cho người khác (VD email báo quản lý), dữ liệu gói SCORM tự lưu.
@@ -206,6 +208,7 @@ Nhập giữ nguyên Id, một giao dịch (lỗi thì không nhập gì), từ 
 | `BACKUP_INTERVAL_HOURS` | 24 | Chu kỳ sao lưu (giờ) |
 | `BACKUP_KEEP_DAYS` | 14 | Giữ bản sao lưu trong bao nhiêu ngày |
 | `BACKUP_FILES` | false | `true` = nén thêm file bài giảng (video, tài liệu, SCORM) thành `files-*.tar.gz` — có thể rất lớn |
+| `BACKUP_VERIFY_DAYS` | 7 | Kiểm tra khôi phục bản sao lưu mỗi N ngày (`0` = tắt) |
 | `BACKUP_DIR` | ./backups | Thư mục lưu trên máy (nên trỏ sang ổ khác / thư mục đồng bộ OneDrive, NAS) |
 
 **Sao lưu ngay** (ngoài lịch): `docker compose restart backup`.

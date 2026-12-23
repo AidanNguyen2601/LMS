@@ -90,6 +90,7 @@ public static class DependencyInjection
 
         services.AddSingleton<JobHeartbeat>();
         services.AddScoped<PlatformMonitorService>();
+        services.AddScoped<BackupMonitorService>();
         services.AddSingleton<LmsBackgroundWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<LmsBackgroundWorker>());
         return services;

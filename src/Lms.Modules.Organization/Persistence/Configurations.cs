@@ -220,3 +220,15 @@ internal sealed class DataExportConfig : IEntityTypeConfiguration<DataExport>
         b.HasIndex(x => new { x.TenantId, x.CreatedAt });
     }
 }
+
+internal sealed class BackupCheckConfig : IEntityTypeConfiguration<BackupCheck>
+{
+    public void Configure(EntityTypeBuilder<BackupCheck> b)
+    {
+        b.ToTable("backup_checks", Schema.Name);
+        b.Property(x => x.Kind).HasMaxLength(20);
+        b.Property(x => x.File).HasMaxLength(300);
+        b.Property(x => x.Message).HasMaxLength(2000);
+        b.HasIndex(x => new { x.Kind, x.CreatedAt });
+    }
+}

@@ -2266,4 +2266,12 @@
   <data name="File xuất thiếu dòng doanh nghiệp." xml:space="preserve"><value>The export file is missing the company row.</value></data>
   <data name="Đã có doanh nghiệp mã {s0} (hoặc cùng Id) trên máy chủ này." xml:space="preserve"><value>A company with code {s0} (or the same Id) already exists on this server.</value></data>
   <data name="File hỏng: bảng {s0} có dòng sai số cột." xml:space="preserve"><value>Corrupt file: table {s0} has a row with the wrong number of columns.</value></data>
+  <data name="Sao lưu" xml:space="preserve"><value>Backups</value></data>
+  <data name="Chưa có kết quả sao lưu. Container backup (docker-compose) ghi kết quả vào đây sau mỗi lần sao lưu và kiểm tra khôi phục." xml:space="preserve"><value>No backup results yet. The backup container (docker-compose) records results here after each backup and restore check.</value></data>
+  <data name="Sao lưu gần nhất" xml:space="preserve"><value>Latest backup</value></data>
+  <data name="Kiểm tra khôi phục gần nhất" xml:space="preserve"><value>Latest restore check</value></data>
+  <data name="Lúc" xml:space="preserve"><value>At</value></data>
+  <data name="Kết quả" xml:space="preserve"><value>Result</value></data>
+  <data name="Chưa có" xml:space="preserve"><value>None yet</value></data>
+  <data name="Cảnh báo sao lưu" xml:space="preserve"><value>Backup alert</value></data>
 </root>
