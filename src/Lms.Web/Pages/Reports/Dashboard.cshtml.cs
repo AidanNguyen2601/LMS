@@ -9,5 +9,12 @@ namespace Lms.Web.Pages.Reports;
 public sealed class DashboardModel(DashboardService dashboard) : LmsPageModel
 {
     public DashboardData D { get; private set; } = null!;
-    public async Task OnGetAsync() => D = await dashboard.BuildAsync(Ct);
+    public DateTime GeneratedAt { get; private set; }
+    [Microsoft.AspNetCore.Mvc.BindProperty(SupportsGet = true)] public bool Refresh { get; set; }
+
+    public async Task OnGetAsync()
+    {
+        var cached = await dashboard.BuildCachedAsync(Refresh);   // lưu tạm 2 phút, nhiều người mở cùng lúc chỉ tính một lần
+        (D, GeneratedAt) = (cached.Value, cached.GeneratedAt);
+    }
 }

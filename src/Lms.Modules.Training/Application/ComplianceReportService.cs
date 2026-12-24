@@ -19,8 +19,14 @@ public sealed record ComplianceReport(ComplianceGroup Totals, IReadOnlyList<Comp
 public sealed record CourseStat(Guid CourseId, string Code, string Title, int Enrolled, int InProgress, int Completed, decimal CompletionRate, int AvgProgress);
 
 /// <summary>Báo cáo tuân thủ đào tạo theo phòng ban/đợt giao, báo cáo nhóm cho quản lý, thống kê khoá học.</summary>
-public sealed class ComplianceReportService(DbContext db, AssignmentService assignments, UserDirectory directory, IClock clock)
+public sealed class ComplianceReportService(DbContext db, AssignmentService assignments, UserDirectory directory, IClock clock,
+    ReportCache cache, ITenantContext tenant)
 {
+    /// <summary>Báo cáo tuân thủ lưu tạm 2 phút, gộp yêu cầu trùng (trang báo cáo, file xuất, API). refresh = tính lại ngay.</summary>
+    public Task<CachedReport<ComplianceReport>> BuildCachedAsync(ComplianceFilter filter, bool refresh = false) =>
+        cache.GetAsync(ReportCache.Key("compliance", tenant.TenantId, filter.UserIds, filter.AssignmentId, filter.DepartmentId, filter.GroupId, filter.MandatoryOnly),
+            refresh, () => BuildAsync(filter, CancellationToken.None));
+
     public async Task<ComplianceReport> BuildAsync(ComplianceFilter filter, CancellationToken ct = default)
     {
         var aq = db.Set<TrainingAssignment>().AsNoTracking().Where(a => a.Status != AssignmentStatus.Archived);

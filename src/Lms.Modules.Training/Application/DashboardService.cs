@@ -31,8 +31,13 @@ public sealed record DashboardData(
     List<MonthPoint> Trend, List<ComplianceGroup> Departments, List<DepartmentRisk> DepartmentRisks, List<AtRiskRow> AtRiskRows);
 
 /// <summary>Bảng điều khiển cho lãnh đạo/bộ phận đào tạo: chỉ số chính, xu hướng 12 tháng, so sánh phòng ban, dự báo rủi ro quá hạn.</summary>
-public sealed class DashboardService(DbContext db, IClock clock, ComplianceReportService compliance, UserDirectory directory)
+public sealed class DashboardService(DbContext db, IClock clock, ComplianceReportService compliance, UserDirectory directory,
+    ReportCache cache, ITenantContext tenant)
 {
+    /// <summary>Bảng điều khiển lưu tạm 2 phút, gộp yêu cầu trùng. refresh = tính lại ngay.</summary>
+    public Task<CachedReport<DashboardData>> BuildCachedAsync(bool refresh = false) =>
+        cache.GetAsync(ReportCache.Key("dashboard", tenant.TenantId, null), refresh, () => BuildAsync(CancellationToken.None));
+
     public async Task<DashboardData> BuildAsync(CancellationToken ct = default)
     {
         var now = clock.UtcNow;

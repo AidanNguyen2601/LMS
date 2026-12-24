@@ -13,6 +13,8 @@ public static class TrainingModule
         services.AddScoped<AssignmentService>();
         services.AddScoped<TrainingJobs>();
         services.AddScoped<ComplianceReportService>();
+        services.AddMemoryCache();   // ReportCache (gọi nhiều lần không sao)
+        services.AddSingleton<ReportCache>();
         services.AddScoped<SessionService>();
         services.AddScoped<TrainingPlanService>();
         services.AddScoped<EvaluationService>();
