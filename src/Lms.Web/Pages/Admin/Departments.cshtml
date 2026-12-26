@@ -24,8 +24,8 @@
         {
             <tr class="@(d.IsActive ? "" : "opacity-50")"><td style="padding-left:@(0.75 + d.Depth * 1.25)rem">@(d.Depth > 0 ? "└ " : "")<span class="fw-medium">@d.Name</span></td><td class="small">@d.Code</td>
                 <td class="small">@d.ManagerName</td><td class="text-end">@d.UserCount</td>
-                <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" asp-route-editId="@d.Id"><i class="bi bi-pencil"></i></a>
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id" class="d-inline" data-confirm="Xoá phòng ban?"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+                <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" asp-route-editId="@d.Id" title="Sửa"><i class="bi bi-pencil"></i></a>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id" class="d-inline" data-confirm="Xoá phòng ban?"><button class="btn btn-sm btn-light text-danger" title="Xoá"><i class="bi bi-trash"></i></button></form></td></tr>
         }
         </tbody>
     </table></div></div>

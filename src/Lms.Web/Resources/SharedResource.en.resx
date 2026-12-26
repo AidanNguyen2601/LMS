@@ -2302,4 +2302,10 @@
   <data name="Tải về" xml:space="preserve"><value>Download</value></data>
   <data name="Dòng nhật ký cũ hơn thời hạn lưu (Cấu hình → Lưu nhật ký thao tác) được nén thành CSV (.csv.gz, mở bằng 7-Zip rồi Excel) rồi xoá khỏi hệ thống." xml:space="preserve"><value>Audit entries older than the retention period (Settings → Keep audit log) are compressed into CSV (.csv.gz, open with 7-Zip then Excel) and removed from the system.</value></data>
   <data name="Số liệu lúc {0} (lưu tạm 2 phút)" xml:space="preserve"><value>Data as of {0} (cached for 2 minutes)</value></data>
+  <data name="Chọn file" xml:space="preserve"><value>Choose file</value></data>
+  <data name="Chọn file logo" xml:space="preserve"><value>Choose logo file</value></data>
+  <data name="Thêm thao tác" xml:space="preserve"><value>More actions</value></data>
+  <data name="Làm lại" xml:space="preserve"><value>Retry</value></data>
+  <data name="Xem" xml:space="preserve"><value>View</value></data>
+  <data name="Từ ngày" xml:space="preserve"><value>From date</value></data>
 </root>

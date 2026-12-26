@@ -183,6 +183,11 @@ Kịch bản chạy trên dữ liệu demo của máy (có thể đánh dấu ho
 
 Job `security` chạy mỗi lần đẩy code và **mỗi thứ Hai** (lỗ hổng mới công bố kể cả khi không sửa code), báo lỗi khi có lỗ hổng mức cao/nghiêm trọng: gói NuGet (`dotnet list package --vulnerable`), gói npm của kiểm thử giao diện (`npm audit`), thư viện JS chép sẵn trong `wwwroot/lib` (Retire.js), bí mật lộ trong mã nguồn và image Docker (Trivy). Dependabot (`.github/dependabot.yml`) tự mở pull request nâng phiên bản NuGet, npm, image Docker, GitHub Actions mỗi tuần — CI chạy đủ test trên PR trước khi gộp. Thư viện JS trong `wwwroot/lib` chép tay nên Dependabot không nâng được: khi Retire.js báo lỗi, tải bản mới thay vào thư mục đó.
 
+### Khả năng truy cập (WCAG 2.1 AA)
+
+Kịch bản `tests/e2e/specs/a11y.spec.js` quét bằng axe các trang chính (đăng nhập, học viên, quản trị, báo cáo) và báo lỗi khi có vi phạm mức nặng/nghiêm trọng. Quy ước khi viết trang mới: màu chữ dùng biến `--lms-muted` (chữ phụ) thay vì xám nhạt tự chọn; nhãn `<label class="form-label">` đặt ngay trước ô nhập (đoạn JS trong `site.js` tự gắn nhãn, đặt tên cho hộp lọc không nhãn theo lựa chọn đầu tiên, nút chỉ có biểu tượng theo biểu tượng — biểu tượng mới thì thêm vào `ICON_NAMES`, hoặc ghi `title="..."` trên nút); link dùng màu chủ đạo doanh nghiệp. Màu chủ đạo doanh nghiệp tự chọn quá nhạt có thể làm link khó đọc — nên chọn màu đậm.
+
+
 ## 7. Đưa lên Internet (HTTPS)
 
 Service `proxy` (Caddy) đứng trước ứng dụng, **tự xin và gia hạn chứng chỉ Let's Encrypt**, chuyển HTTP → HTTPS, bật HSTS, nén. Chỉ chạy khi bật profile `proxy`, nên môi trường phát triển không bị ảnh hưởng.

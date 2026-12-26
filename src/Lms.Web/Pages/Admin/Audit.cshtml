@@ -6,7 +6,7 @@
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4"><select class="form-select" name="entityType"><option value="">Mọi loại dữ liệu</option>
         @foreach (var t in Model.Types) { <option value="@t" selected="@(t == Model.EntityType)">@t</option> }</select></div>
-    <div class="col-md-3"><input class="form-control" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-md-3"><input class="form-control" type="date" name="from" aria-label="Từ ngày" value="@Model.From?.ToString("yyyy-MM-dd")" /></div>
     <div class="col-md-2"><button class="btn btn-outline-primary w-100">Lọc</button></div>
 </form>
 <div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
